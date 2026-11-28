@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8方向 案くらべ</title>
+<style>
+  :root { --bg: #f6f3ee; --fg: #2a2622; --sub: #8a8177; --card: #fffdf9; --line: #e4ddd2; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1d1b19; --fg: #eee8e0; --sub: #9a9086; --card: #262320; --line: #3a3530; } }
+  body { margin: 0; padding: 20px 16px 40px; background: var(--bg); color: var(--fg);
+         font: 14px/1.6 "Hiragino Sans", system-ui, sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p.lead { color: var(--sub); margin: 0 0 18px; }
+  .plan { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
+  .plan h2 { font-size: 15px; margin: 0; }
+  .plan p { margin: 2px 0 8px; color: var(--sub); }
+  .row { display: flex; flex-wrap: wrap; gap: 4px; }
+  figure { margin: 0; text-align: center; }
+  figcaption { font-size: 16px; color: var(--sub); line-height: 1; }
+  canvas { width: 120px; height: 120px; image-rendering: pixelated; background: #e9e3d8; border-radius: 6px; }
+  @media (prefers-color-scheme: dark) { canvas { background: #34302b; } }
+</style>
+</head>
+<body>
+<h1>8方向に走る: 向きの描き方 3案</h1>
+<p class="lead">走りの1コマ目(右脚を前に出したところ)を8方向で並べた静止画。上がキャラ A、下がキャラ B。矢印は進む向き。</p>
+<div id="plans"></div>
+<script src="defs.js"></script>
+<script src="sprite.js"></script>
+<script src="run.js"></script>
+<script>
+  const PLANS = [
+    ['案1 まるごと回す', 'turn', '体も顔も同じだけ回す。斜め前は奥の目が細くなり、真横は片目、斜め後ろは頬だけ見える。'],
+    ['案2 顔は正面寄り', 'soft', '体は回すが、顔は回り方が遅い。斜め前でも両目がほぼ見える。真横と後ろは案1と同じ。'],
+    ['案3 絵は4方向', 'four', '斜めの絵を持たない。↘↗ も → の絵で走る(↓↑ はそのまま)。描く絵は4種で済む。'],
+  ];
+  const FRAME = 0;
+  document.getElementById('plans').innerHTML = PLANS.map(([name, mode, note]) =>
+    `<div class="plan"><h2>${name}</h2><p>${note}</p>` +
+    ['A', 'B'].map(ck => '<div class="row">' + DIRS.map(d =>
+      `<figure><canvas width="48" height="48" data-c="${ck}" data-m="${mode}" data-y="${d.yaw}"></canvas>` +
+      `<figcaption>${d.k}</figcaption></figure>`).join('') + '</div>').join('') + '</div>').join('');
+  for (const cv of document.querySelectorAll('canvas')) {
+    const px = makeSprite(CHARS[cv.dataset.c], runPose(FRAME, +cv.dataset.y, cv.dataset.m));
+    cv.getContext('2d').putImageData(new ImageData(px, 48, 48), 0, 0);
+  }
+</script>
+</body>
+</html>

@@ -27,24 +27,27 @@
 | 21 | ネズミの壁のぼり(Three.js)| [`21_mouse_climb/index.html`](https://kilphis.github.io/hundred-challenge/21_mouse_climb/index.html) |
 | 22 | TDA 分析チュートリアル(Three.js)| [`22_tda_tutorial/index.html`](https://kilphis.github.io/hundred-challenge/22_tda_tutorial/index.html) |
 | 23 | 画像解析タスク看板 | [`23_task_board/index.html`](https://kilphis.github.io/hundred-challenge/23_task_board/index.html) |
+| 24 | (欠番) | — |
 | 25 | 多将戦(Rust + macroquad)| `25_tashousen/`(`cargo run --release`)|
 | 26 | Boids で並列処理を学ぶ(Rust + macroquad + rayon)| `26_boids/`(`cargo run --release`)|
 | 27 | VTuber アバター(PixiJS)| `27_vtuber/index.html` |
-| 28 | 青い球 | `28_blue_ball/index.html` |
+| 28 | 青い球 | [`28_blue_ball/index.html`](https://kilphis.github.io/hundred-challenge/28_blue_ball/index.html) |
 | 29 | 加工所と4マーケット(Rust + Bevy)| `29_markets/`(`cargo run`)|
 | 30 | 分岐予測器を外から測る(C + clang, Apple M4)| `30_branch_predictor/`(`./run.sh`)|
-| 31 | ゾンビ街のコンビニ | `31_zombie_konbini/index.html` |
+| 31 | ゾンビ街のコンビニ | [`31_zombie_konbini/index.html`](https://kilphis.github.io/hundred-challenge/31_zombie_konbini/index.html) |
 | 32 | Boids GPU 版(Rust + wgpu)| `32_boids_gpu/`(`cargo run --release`)|
-| 33 | 円に集まる100体(ピクミン風、2D)| `33_pikmin_circle/index.html` |
+| 33 | 円に集まる100体(ピクミン風、2D)| [`33_pikmin_circle/index.html`](https://kilphis.github.io/hundred-challenge/33_pikmin_circle/index.html) |
 | 34 | ダンジョン探索(Python、端末)| `34_dungeon/`(`uv run 34_dungeon/dungeon.py`)|
-| 35 | コンビニ店員 × ゾンビ街(3D版)| `35_konbini_3d/index.html` |
+| 35 | コンビニ店員 × ゾンビ街(3D版)| [`35_konbini_3d/index.html`](https://kilphis.github.io/hundred-challenge/35_konbini_3d/index.html) |
 | 36 | Ruby と Lisp の比較(コイン集めゲーム)| `36_ruby_lisp/`(`ruby 36_ruby_lisp/main.rb`)|
 | 37 | 砂のボス戦(Rust + Bevy)| `37_sand_boss/`(`cargo run --release`)|
 | 38 | 筏で川下り(Rust + Bevy、一人称)| `38_raft_river/`(`cargo run --release`)|
 | 39 | メイクテン 2人対戦(Swift)| `39_make_ten/`(`swift run`)|
 | 40 | 金のフレーズ単語帳(各単語のイメージ効果、HTML)| `40_image_cards/`(`open 40_image_cards/index.html`)|
-| 41 | 歩く灯籠(多脚の彫刻を IK で歩かせ、脚の付け根の曲げを見る。Three.js)| `41_walking_lantern/`(`open 41_walking_lantern/index.html`)|
+| 41 | 歩く灯籠(多脚の彫刻を IK で歩かせ、脚の付け根の曲げを見る。Three.js)| [`41_walking_lantern/index.html`](https://kilphis.github.io/hundred-challenge/41_walking_lantern/index.html) |
 | 42 | 津波避難シミュレータ(Julia + Agents.jl + GLMakie)| `42_tsunami_evacuation/`(`julia --project=. run.jl`)|
+| 43 | Programmer Dvorak のチートシート(SwiftUI)| `43_dvorak_sheet/`(`cd 43_dvorak_sheet && swift run`)|
+| 44 | ドット絵のダンスと草原ラン(48x48、スカートの女性2キャラ。キャラ作成パネル、Zig → WASM のゲーム)| [`44_pixel_dance/index.html`](https://kilphis.github.io/hundred-challenge/44_pixel_dance/index.html), [`44_pixel_dance/game.html`](https://kilphis.github.io/hundred-challenge/44_pixel_dance/game.html) |
 
 ブラウザで動く日は表のリンクから遊べる(GitHub Pages)。
 

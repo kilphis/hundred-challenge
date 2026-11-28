@@ -19,3 +19,6 @@ proposals.md
 
 # C
 30*/bp
+
+# SwiftPM(絶対パスを抱えるので改名後は作り直し)
+.build/

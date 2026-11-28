@@ -21,11 +21,27 @@ kbd{display:inline-block;min-width:1.4em;text-align:center;border:1px solid #6a6
 .row{display:flex;justify-content:space-between;color:var(--mute);font-size:12px}
 #mini{display:block;width:180px;height:180px;margin:4px auto 0}
 .note{color:var(--mute);font-size:12px;margin:4px 0 0}
+#editor{left:14px;width:292px;max-height:calc(100vh - 150px);overflow:auto}
+#editor[hidden]{display:none}
+#editor h2{font-size:14px;margin:2px 0 6px}
+#editor h3{font-size:13px;margin:10px 0 4px;color:var(--acc);font-weight:600}
+#editor .mute{color:var(--mute);font-weight:400;font-size:12px}
+#editor canvas{display:block;border-radius:6px;cursor:default;touch-action:none}
+.btns{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.btns button{background:rgba(255,255,255,.08);color:var(--ink);border:1px solid #5a564f;border-radius:5px;padding:2px 8px;font:12px "Hiragino Sans",sans-serif;cursor:pointer}
+.btns button:hover{background:rgba(255,255,255,.16)}
+.btns button.on{background:var(--acc);color:#1a1712;border-color:var(--acc)}
+.legs button{min-width:2.4em}
+.sl{display:grid;grid-template-columns:1fr 110px 3em;align-items:center;gap:6px;font-size:12px;color:var(--mute);height:22px}
+.sl input{width:100%;accent-color:var(--acc)}
+.sl output{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
 @media (max-width:700px){#side{top:auto;bottom:14px;width:auto;left:14px}#help{max-width:none;right:14px}#mini{display:none}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="defs.js"></script>
+<script src="legs.js"></script>
+<script src="models/veins.js"></script>
 <script src="models/sculpt_c.js"></script>
 <script src="curve.js"></script>
 <script src="gait.js"></script>
@@ -37,7 +53,9 @@ kbd{display:inline-block;min-width:1.4em;text-align:center;border:1px solid #6a6
   <p><span id="gait"></span> ・ 脚: <span id="variant"></span></p>
   <p><kbd>M</kbd>曲げを色で見る <kbd>I</kbd>IK の三角形 <kbd>Space</kbd>止める</p>
   <p><kbd>↑</kbd><kbd>↓</kbd>速さ <kbd>V</kbd>脚の種類 ・ ドラッグで回す</p>
+  <p><kbd>E</kbd>脚を1本ずつ手直し(しなり・脈)</p>
 </div>
+<div class="panel" id="editor" hidden></div>
 <div class="panel" id="side">
   <h2>脚の付け根の曲げ</h2>
   <div id="bars"></div>
@@ -49,5 +67,6 @@ kbd{display:inline-block;min-width:1.4em;text-align:center;border:1px solid #6a6
   <canvas id="mini" width="360" height="360"></canvas>
   <p class="note" id="margin"></p>
 </div>
+<script src="editor.js"></script>
 <script src="main.js"></script>
 </body></html>

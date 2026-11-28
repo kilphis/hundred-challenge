@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>48px ドット絵スタジオ</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <span class="brand">48px ドット絵</span>
+  <nav id="nav">
+    <a href="#sec-grid">2×2</a><a href="#sec-dance">ダンス</a><a href="#sec-maker">キャラを作る</a>
+  </nav>
+</header>
+<main>
+<div class="hero">
+  <h1>5つの関数 + 1つの関数 → 2キャラ × 2ポーズ</h1>
+  <p>48×48 px。キャラ(色・髪型・スカートの形)とポーズ(関節の位置)は defs.js のデータだけ。描く関数はどちらも同じ。</p>
+</div>
+
+<section id="sec-grid">
+  <div class="wrap">
+    <table id="grid"></table>
+    <div class="panel">
+      <h2>makeSprite(キャラ, ポーズ) が呼ぶ5つ</h2>
+      <div id="funcs"></div>
+      <div class="sep"></div>
+      <h2>後処理</h2>
+      <label><input type="checkbox" id="shade" checked> 陰影(左上から光・落ち影)</label>
+      <label><input type="checkbox" id="outline" checked> 輪郭(隣の色を暗く)</label>
+      <div class="sep"></div>
+      <h2>表示</h2>
+      <label><input type="radio" name="view" value="color" checked> 色</label>
+      <label><input type="radio" name="view" value="part"> どの関数が描いたか</label>
+    </div>
+  </div>
+</section>
+
+<section id="sec-dance">
+  <h2 class="title">ダンス</h2>
+  <p class="lead">DANCE.frames の8コマを順に表示。1コマ = 同じ5つの関数で描いた1枚(B は左右反転)</p>
+  <div class="panel">
+    <div class="dance-row">
+      <canvas id="danceA" width="48" height="48"></canvas>
+      <canvas id="danceB" width="48" height="48"></canvas>
+    </div>
+    <label style="margin-top:8px"><input type="checkbox" id="play" checked> 踊る
+      <input type="range" id="fps" min="2" max="12" value="6" style="width:140px"> <span id="fpsv">6</span> コマ/秒</label>
+    <h2 style="margin-top:10px">コマ一覧(クリックでそのコマに止める)</h2>
+    <div id="strip"></div>
+  </div>
+</section>
+
+<section id="sec-maker">
+  <h2 class="title">キャラクター C を作る</h2>
+  <p class="lead">色・形・スカートを変えると、同じ5つの関数で C が描き直される。左のプレビューは画面に残るので、スクロールしながら調整できる。</p>
+  <div id="maker"></div>
+</section>
+</main>
+
+<script src="defs.js"></script>
+<script src="sprite.js"></script>
+<script src="dance.js"></script>
+<script>
+  const names = ['drawLegs', 'drawSkirt', 'drawBody', 'drawHead', 'drawHair'];
+  const notes = ['脚・靴', 'スカート', '首・胴・腕', '顔・目・口', '後ろ髪+前髪'];
+  const hex = c => '#' + c.toString(16).padStart(6, '0');
+  document.getElementById('funcs').innerHTML = names.map((n, i) =>
+    `<label><input type="checkbox" data-i="${i}" checked>
+     <span class="sw" style="background:${hex(PART_COLORS[i + 1])}"></span>
+     <code>${n}</code><span style="color:var(--sub)">${notes[i]}</span></label>`).join('');
+
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '<tr><th></th>' + Object.values(POSES).map(p => `<th>${p.name}</th>`).join('') + '</tr>' +
+    Object.entries(CHARS).map(([ck, c]) => `<tr><th class="row">${c.name}</th>` +
+      Object.keys(POSES).map(pk => `<td><canvas width="48" height="48" data-c="${ck}" data-p="${pk}"></canvas></td>`).join('') +
+      '</tr>').join('');
+
+  function options() {
+    return {
+      on: [...document.querySelectorAll('#funcs input')].map(e => e.checked),
+      shade: document.getElementById('shade').checked,
+      outline: document.getElementById('outline').checked,
+      view: document.querySelector('input[name=view]:checked').value,
+    };
+  }
+  function draw() {
+    const opt = options();
+    for (const cv of grid.querySelectorAll('canvas')) {
+      const px = makeSprite(CHARS[cv.dataset.c], POSES[cv.dataset.p], opt);
+      cv.getContext('2d').putImageData(new ImageData(px, 48, 48), 0, 0);
+    }
+  }
+  document.querySelectorAll('input').forEach(e => e.addEventListener('change', draw));
+  draw();
+
+  // ダンス: コマを順に切り替える
+  const N = DANCE.frames.length, PAIRS = [['A', false], ['B', true]];
+  const paint = (cv, ck, mirror, i, opt) =>
+    cv.getContext('2d').putImageData(new ImageData(makeSprite(CHARS[ck], dancePose(i, mirror), opt), 48, 48), 0, 0);
+  const strip = document.getElementById('strip');
+  strip.innerHTML = PAIRS.map(([ck]) => '<div class="strip-row">' +
+    DANCE.frames.map((_, i) => `<canvas class="cell" width="48" height="48" data-c="${ck}" data-i="${i}"
+      title="${i + 1}コマ目"></canvas>`).join('') + '</div>').join('');
+  let frame = 0;
+  function showFrame() {
+    const opt = options();
+    paint(document.getElementById('danceA'), 'A', false, frame, opt);
+    paint(document.getElementById('danceB'), 'B', true, frame, opt);
+    for (const cv of strip.querySelectorAll('canvas')) {
+      const i = +cv.dataset.i;
+      cv.style.outline = i === frame ? '2px solid #e8b43a' : 'none';
+    }
+  }
+  function drawStrip() {
+    const opt = options();
+    for (const cv of strip.querySelectorAll('canvas')) paint(cv, cv.dataset.c, cv.dataset.c === 'B', +cv.dataset.i, opt);
+  }
+  const fps = document.getElementById('fps'), play = document.getElementById('play');
+  fps.addEventListener('input', () => { document.getElementById('fpsv').textContent = fps.value; });
+  strip.addEventListener('click', e => {
+    if (!e.target.dataset.i) return;
+    play.checked = false; frame = +e.target.dataset.i; showFrame();
+  });
+  document.querySelectorAll('#funcs input, #shade, #outline, input[name=view]').forEach(e =>
+    e.addEventListener('change', () => { drawStrip(); showFrame(); }));
+  let lastT = 0;
+  (function loop(now) {
+    if (play.checked && now - lastT >= 1000 / fps.value) { lastT = now; frame = (frame + 1) % N; showFrame(); }
+    requestAnimationFrame(loop);
+  })(0);
+  // 撮影用: ?f=コマ番号 で止めて表示
+  const qf = new URLSearchParams(location.search).get('f');
+  if (qf !== null) { play.checked = false; frame = +qf; }
+  drawStrip(); showFrame();
+
+  // ナビ: 見ているセクションを強調
+  const links = [...document.querySelectorAll('#nav a')];
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting)
+    links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id)); }),
+    { rootMargin: '-40% 0px -55% 0px' });
+  document.querySelectorAll('section').forEach(x => io.observe(x));
+</script>
+<script src="charmaker.js"></script>
+</body>
+</html>

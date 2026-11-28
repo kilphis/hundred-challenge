@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><title>day44 フィールド案くらべ</title>
+<style>
+  body { background:#1d1f27; color:#ddd; font:14px/1.6 system-ui,sans-serif; margin:20px; }
+  h1 { font-size:18px; } .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(640px,1fr)); gap:20px; }
+  figure { margin:0; } canvas { width:640px; height:400px; image-rendering:pixelated; display:block; border-radius:6px; }
+  figcaption { margin-top:6px; } b { color:#fff; }
+</style>
+<h1>フィールド案くらべ(静止画)— 少し上から見下ろし、走る2人を置いた1画面ぶん</h1>
+<div class="grid" id="g"></div>
+<script src="defs.js"></script><script src="sprite.js"></script><script src="run.js"></script>
+<script>
+const LW = 320, LH = 200;
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const hex = (c) => '#' + c.toString(16).padStart(6, '0');
+
+function sprite(ck, i, yaw) {
+  const px = makeSprite(CHARS[ck], runPose(i, yaw, 'soft'), {});
+  const c = document.createElement('canvas'); c.width = c.height = 48;
+  c.getContext('2d').putImageData(new ImageData(px, 48, 48), 0, 0); return c;
+}
+const R = (g, col, x, y, w, h) => { g.fillStyle = col; g.fillRect(x | 0, y | 0, w | 0, h | 0); };
+const shadow = (g, x, y, rx = 9, ry = 3) => { g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
+const tree = (g, x, y, s = 1, leaf = '#2f7a3a', hi = '#4aa04e') => {
+  shadow(g, x, y, 13 * s, 4 * s); R(g, '#6a4528', x - 2 * s, y - 14 * s, 4 * s, 14 * s);
+  for (const [dx, dy, r, c] of [[0, -28, 14, leaf], [-8, -22, 10, leaf], [8, -22, 10, leaf], [-3, -32, 8, hi]]) {
+    g.fillStyle = c; g.beginPath(); g.arc(x + dx * s, y + dy * s, r * s, 0, 7); g.fill(); }
+};
+const place = g => { // 走る2人(奥のものから描く)
+  const L = [['A', 1, 90, 90, 118], ['B', 2, -45, 200, 80], ['A', 4, 135, 230, 150]];
+  L.sort((a, b) => a[4] - b[4]);
+  for (const [ck, i, yaw, x, y] of L) { shadow(g, x, y + 4); g.drawImage(sprite(ck, i, yaw), x - 24, y - 43); }
+};
+
+const fields = [
+  { name: '1 草原', note: '芝に草の点と花、木と岩。いちばん素朴。', draw(g) {
+    R(g, '#5fae52', 0, 0, LW, LH);
+    for (let i = 0; i < 700; i++) R(g, rnd() < .5 ? '#6dbd5d' : '#4e9945', rnd() * LW, rnd() * LH, 2, 1);
+    for (let i = 0; i < 40; i++) { const x = rnd() * LW, y = rnd() * LH; R(g, ['#f4e04a', '#fff', '#f08aa0'][i % 3], x, y, 2, 2); }
+    g.fillStyle = '#8d8d96'; g.beginPath(); g.ellipse(60, 160, 14, 8, 0, 0, 7); g.fill(); R(g, '#a9a9b3', 50, 154, 14, 5);
+    tree(g, 30, 70); tree(g, 285, 60, 1.2); tree(g, 270, 185, 1); tree(g, 150, 40, .9);
+  } },
+  { name: '2 校庭', note: '土のグラウンドに白線のトラック。走る場所だと一目で分かる。', draw(g) {
+    R(g, '#c9a273', 0, 0, LW, LH);
+    for (let i = 0; i < 900; i++) R(g, rnd() < .5 ? '#d4b182' : '#b8905f', rnd() * LW, rnd() * LH, 2, 1);
+    g.strokeStyle = '#f6f2e6'; g.lineWidth = 2;
+    for (const k of [0, 14]) { g.beginPath(); g.ellipse(160, 100, 130 - k, 70 - k * .6, 0, 0, 7); g.stroke(); }
+    R(g, '#f6f2e6', 158, 30, 2, 140);
+    R(g, '#5a8f4c', 0, 0, LW, 16); for (let x = 6; x < LW; x += 20) R(g, '#3e7a3a', x, 4, 8, 12);
+    R(g, '#8a8a92', 0, 16, LW, 3);
+  } },
+  { name: '3 街の広場', note: '石畳に噴水とベンチ、植え込み。障害物が置ける。', draw(g) {
+    R(g, '#b9b4a8', 0, 0, LW, LH);
+    for (let y = 0; y < LH; y += 12) for (let x = (y / 12 % 2) * 12; x < LW; x += 24) { R(g, '#a39e92', x, y, 24, 1); R(g, '#a39e92', x, y, 1, 12); }
+    g.fillStyle = '#7e8fa3'; g.beginPath(); g.ellipse(160, 100, 40, 17, 0, 0, 7); g.fill();
+    g.fillStyle = '#9fd3e8'; g.beginPath(); g.ellipse(160, 97, 33, 13, 0, 0, 7); g.fill();
+    R(g, '#d8d4c8', 156, 70, 8, 28); R(g, '#bfe6f4', 152, 66, 16, 6);
+    for (const [x, y] of [[30, 40], [250, 40], [30, 170], [250, 170]]) { R(g, '#6a4528', x, y, 36, 5); R(g, '#8a5e38', x, y - 6, 36, 4); }
+    for (const x of [100, 200]) for (const y of [20, 185]) { R(g, '#8a6a4a', x - 12, y, 24, 8); R(g, '#3f8a45', x - 12, y - 4, 24, 6); }
+  } },
+  { name: '4 砂浜', note: '砂と波打ち際。水に入れない線が自然に引ける。', draw(g) {
+    R(g, '#ecd9a6', 0, 0, LW, LH);
+    for (let i = 0; i < 500; i++) R(g, rnd() < .5 ? '#f5e7bd' : '#d9c48c', rnd() * LW, rnd() * LH, 2, 1);
+    R(g, '#3b9bd1', 0, 0, LW, 38); R(g, '#62b8e3', 0, 30, LW, 8);
+    g.fillStyle = '#fff'; for (let x = 0; x < LW; x += 4) R(g, '#fff', x, 40 + Math.sin(x / 11) * 3, 4, 2);
+    R(g, '#c9b27a', 0, 46, LW, 2);
+    g.fillStyle = '#e8605a'; g.beginPath(); g.ellipse(70, 160, 24, 12, 0, Math.PI, 0); g.fill();
+    R(g, '#6a4528', 69, 150, 2, 20); R(g, '#fff', 56, 154, 28, 3);
+    for (const [x, y] of [[250, 150], [280, 90], [40, 100]]) { R(g, '#f2a0b8', x, y, 6, 4); R(g, '#fff', x + 1, y + 1, 2, 1); }
+    tree(g, 290, 175, 1, '#3f9a4a', '#66bd62');
+  } },
+];
+
+for (const f of fields) {
+  seed = 7;
+  const fig = document.createElement('figure');
+  const c = document.createElement('canvas'); c.width = LW; c.height = LH;
+  const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  f.draw(g); place(g);
+  fig.append(c); fig.insertAdjacentHTML('beforeend', `<figcaption><b>${f.name}</b> — ${f.note}</figcaption>`);
+  document.getElementById('g').append(fig);
+}
+</script></html>

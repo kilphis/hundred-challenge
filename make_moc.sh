@@ -12,7 +12,7 @@ cd "$(dirname "$0")"
   echo
   for d in $(ls -d [0-9]* 2>/dev/null | sort -n); do
     [ -d "$d" ] || continue
-    n=${d%%_*}
+    n=$((10#${d%%_*}))   # 01 → 1(README の Day 欄に合わせる)
     what=$(awk -F'|' -v n="$n" '$2 ~ "^ *"n" *$" {gsub(/^ +| +$/,"",$3); print $3; exit}' README.md)
     [ -n "$what" ] || what=$d
     if [ -f "$d/okimochi.md" ] && grep -q '[^[:space:]]' "$d/okimochi.md"; then

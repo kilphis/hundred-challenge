@@ -48,14 +48,28 @@
   function load(name) {
     const wasOn = bend ? bend.on : Q.get('bend') === '1';
     if (model) { S.remove(model); if (ikLines) S.remove(ikLines); }
-    model = window.MODELS[name](); CURVE.curveLegs(model); S.add(model);
+    const shapes = EDITOR.shapes;                     // 脚ごとの形(legs.js か、手直しの途中)
+    model = window.MODELS[name](shapes); CURVE.curveLegs(model, shapes); S.add(model);
     walker = GAIT.createWalker(model);
     bend = BEND.createBend(walker); bend.setOn(wasOn);
     buildIK();
     document.getElementById('variant').textContent = name.replace('sculpt_c_', '') + `(V で切替 ${variants.length}種)`;
     document.getElementById('gait').textContent = `${walker.n}本 / ${walker.gait.name}`;
     buildBars();
+    EDITOR.onModel();
   }
+  // 脚の形を手直ししたあと、曲げの計算(骨の中心線・付け根の太さ)を作り直す。呼ぶ前に色は外しておく
+  function refreshBend(on) {
+    const old = []; model.traverse(o => { if (o.isMesh && o.userData.seg) old.push(o.geometry); });
+    bend = BEND.createBend(walker); bend.setOn(on);
+    old.forEach(g => g.dispose());
+    buildBars();
+  }
+  const APP = {
+    scene: S, camera: cam, renderer: R, refreshBend, reload: () => load(variants[vi]),
+    get model() { return model; }, get walker() { return walker; }, get bend() { return bend; },
+  };
+  window.APP = APP;   // 手直しパネルと、コンソールからの確かめ用
 
   // IK の三角形(付け根・膝・足先)を線で見せる
   function buildIK() {
@@ -143,6 +157,7 @@
 
   // --- 操作 ---
   addEventListener('keydown', e => {
+    if (e.target instanceof HTMLInputElement) return;   // 手直しパネルのつまみを操作中(矢印キーはつまみへ)
     if (e.code === 'Space') { walker.paused = !walker.paused; e.preventDefault(); }
     if (e.key === 'm' || e.key === 'M') bend.setOn(!bend.on);
     if (e.key === 'i' || e.key === 'I') { showIK = !showIK; ikLines.visible = showIK; }
@@ -152,10 +167,11 @@
   });
   addEventListener('resize', () => { R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); });
 
+  EDITOR.init(APP);
   load(variants[vi]);
   const center = V(0, 0, 0), last = V(0, 0, 0);
   function frame(dt) {
-    walker.update(dt); bend.update(); updateIK();
+    walker.update(dt); bend.update(); updateIK(); EDITOR.frame();
     model.getWorldPosition(center); center.y = 450;
     cam.position.add(tmp.copy(center).sub(last)); oc.target.copy(center); last.copy(center);
     sun.position.set(center.x + 1400, 2600, center.z + 900); sun.target.position.copy(center);

@@ -68,3 +68,16 @@ tags: [100日チャレンジ]
 ```つぶやき 2026-11-26 18:53 session:cbf68d28
 Your claude.ai usage limit has reset. Continue the task you were working on when the limit was reached; do not repeat work that is already complete.
 ```
+
+
+```つぶやき 2026-11-27 18:26 session:54cf264a
+次の百チャレの1日分から、SNS投稿文をJSONだけで返せ(前置き・コードフェンス禁止)。
+ルール: ユーザーの言葉(okimochi)を残して短くする。盛らない・煽らない・アイデアを足さない。文末は常体。
+形式: {"x":"140字以内、ハッシュタグ #100日チャレンジ","bluesky":"300字以内","youtube":{"title":"60字以内 #Shorts","description":"..."},"zenn":{"title":"...","body":"Markdown。思い/困難/学びの順。okimochiの原文を引用として含める"}}
+--- okimochi.md ---
+- 思い: 数値シミュレーションをやってみたかった。claudeがjuliaはどう？と提案したのでやってみた。
+- 困難: シミュレータを作るっつっても目的のないシミュレートなんて評価の仕様がないし難しいよね。ピクサーの雪のシミュレータだって、現実の雪雪崩の再現ができないと評価しにくいわけだし。micro2macroとか、シワから立体を作るものとか、折り紙工学的なもののシミュレータとか作ってみたいのだけど、「何を作りたいのか」が言葉にできなくて難しい。
+- 学び: まず何をするシミュレーションなのか、というものがあるよね。人が詰まって津波に追い付かれて一気に食われたのは衝撃だった。
+
+--- README.md ---
+```

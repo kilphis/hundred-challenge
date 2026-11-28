@@ -265,54 +265,7 @@
     list.push(tubeGeo(L, Math.ceil(nz / 2), 12, (th, z) => 0.5 * rFn(z), 10, 5));
     return mergeGeos(list);
   }
-  // 2. 浮き出た脈: 太い芯に枝分かれする脈(2段階で割れる)
-  const VEINS = (function () {
-    const R = rng(77), list = [], M = 8;
-    for (let m = 0; m < M; m++) {
-      const zs1 = 80 + R() * 330;
-      list.push({ base: 2 * PI * m / M + 0.2, zs1, zs2: zs1 + 160 + R() * 360, ph1: R() * 6.28, ph2: R() * 6.28, ph3: R() * 6.28, m });
-    }
-    return list;
-  })();
-  function angd(a, b) { let d = (a - b) % (2 * PI); if (d > PI) d -= 2 * PI; if (d < -PI) d += 2 * PI; return d; }
-  // 戻り値 [h: 脈の高さ 0..1, g: 光る芯 0..1]
-  function veinField(th, zg) {
-    let h = 0, g = 0;
-    for (const v of VEINS) {
-      const c = v.base + 0.0016 * zg + 0.32 * Math.sin(zg * 0.011 + v.ph1) + 0.18 * Math.sin(zg * 0.029 + v.ph2);
-      const s1 = smooth(v.zs1, v.zs1 + 160, zg), s2 = smooth(v.zs2, v.zs2 + 160, zg);
-      const ch = [[c - 0.3 * s1, 1.0], [c + 0.3 * s1 - 0.22 * s2, 0.92], [c + 0.3 * s1 + 0.22 * s2, 0.88]];
-      for (let q = 0; q < 3; q++) {
-        const w = 0.15 - 0.045 * s1 - 0.02 * s2, d = angd(th, ch[q][0]);
-        const e = Math.exp(-(d / w) * (d / w)) * ch[q][1];
-        if (e > h) h = e;
-        if (q > 0 || v.m % 3 === 0) {
-          const gl = Math.exp(-(d / (w * 0.3)) * (d / (w * 0.3))) * ch[q][1] * (0.35 + 0.65 * s1) * (0.55 + 0.45 * Math.sin(zg * 0.04 + v.ph3));
-          if (gl > g) g = gl;
-        }
-      }
-    }
-    return [h, g];
-  }
-  const veinRad = (rFn, zOff) => (th, z) => rFn(z) * (0.86 + 0.17 * veinField(th, zOff + z)[0]);
-  function paintVein(W, H, L, zOff, seed) {
-    const R = rng(seed);
-    const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); return [c, x, x.createImageData(W, H)]; };
-    const [c1, x1, i1] = mk(), [c2, x2, i2] = mk();
-    for (let py = 0; py < H; py++) {
-      const v = 1 - (py + 0.5) / H, z = v * L;
-      for (let px = 0; px < W; px++) {
-        const u = (px + 0.5) / W, f = veinField(u * 2 * PI, zOff + z), o = (py * W + px) * 4;
-        const mot = 0.5 + 0.25 * Math.sin(u * 37 + v * 11) + 0.25 * Math.sin(u * 13 - v * 29 + 1.3), n = (R() - 0.5) * 12;
-        const rust = Math.max(0, Math.sin(u * 17 + v * 9) * Math.sin(u * 5 - v * 23) - 0.5) * 60;
-        i1.data[o] = 30 + mot * 16 + f[0] * 46 + rust + n; i1.data[o + 1] = 27 + mot * 13 + f[0] * 38 + rust * 0.45 + n; i1.data[o + 2] = 24 + mot * 11 + f[0] * 32 + rust * 0.2 + n; i1.data[o + 3] = 255;
-        const g = f[1];
-        i2.data[o] = 255 * g; i2.data[o + 1] = 125 * g; i2.data[o + 2] = 30 * g * g; i2.data[o + 3] = 255;
-      }
-    }
-    x1.putImageData(i1, 0, 0); x2.putImageData(i2, 0, 0);
-    return [new THREE.CanvasTexture(c1), new THREE.CanvasTexture(c2)];
-  }
+  // 2. 浮き出た脈: 脚ごとに付き方が違う(models/veins.js。中身は legs.js の vein)
   // 3. 筋の束: 縦の畝(フルート)ごとに膨らみとくびれ。ゆるくねじれる
   const NF = 10, MW = 0.0011;
   const hsh = (k, s) => { const t = Math.sin(k * 12.9898 + s * 78.233) * 43758.5453; return t - Math.floor(t); };
@@ -344,7 +297,8 @@
   }
 
   window.MODELS = window.MODELS || {};
-  function buildLantern(kind) {
+  // shapes = 脚ごとの形(legs.js)。ここで使うのは脈(vein)だけ。しなりは curve.js が後から曲げる
+  function buildLantern(kind, shapes) {
     const g = new THREE.Group();
     const body = new THREE.Group(); body.position.y = 600; g.add(body); g.userData.body = body;
     const addMesh = (parent, geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
@@ -431,39 +385,71 @@
     let legMatT = legMatF, femurGeo, tibiaGeo;
     if (kind === 'strand') {
       femurGeo = strandBone(L1, rFem, 0, 140); tibiaGeo = strandBone(L2, rTib, L1, 240);
-    } else if (kind === 'vein') {
-      femurGeo = tubeGeo(L1, 140, 96, veinRad(rFem, 0), 30, 18);
-      tibiaGeo = tubeGeo(L2, 300, 96, veinRad(rTib, L1), 18, 6);
-      const [cf, ef] = paintVein(256, 512, L1, 0, 5), [ct, et] = paintVein(256, 1024, L2, L1, 6);
-      const mm = (m, e) => new THREE.MeshStandardMaterial({ map: m, roughness: 0.5, metalness: 0.5, emissive: 0xffffff, emissiveMap: e, emissiveIntensity: 0.8 });
-      legMatF = mm(cf, ef); legMatT = mm(ct, et);
-    } else {
+    } else if (kind === 'muscle') {
       femurGeo = tubeGeo(L1, 150, 120, muscleRad(rFem, L1, 0, 3), 30, 18);
       tibiaGeo = tubeGeo(L2, 300, 120, muscleRad(rTib, L2, L1, 9), 18, 6);
     }
+    // 脈の脚は1本ずつ作る。preview = つまみを動かしている間の粗い版(模様の格子を縦横半分)
+    const mm = (m, e, glow) => new THREE.MeshStandardMaterial({ map: m, roughness: 0.5, metalness: 0.5, emissive: 0xffffff, emissiveMap: e, emissiveIntensity: glow });
+    function veinParts(v, preview) {
+      const q = preview ? 2 : 1, Y = VEIN41.layout(v, L1 + L2);
+      const gF = VEIN41.grid(Y, 256 / q, 512 / q, L1, 0), gT = VEIN41.grid(Y, 256 / q, 1024 / q, L2, L1);
+      const [cf, ef] = VEIN41.paint(gF, v.height, 5), [ct, et] = VEIN41.paint(gT, v.height, 6);
+      return {
+        femurGeo: tubeGeo(L1, 140, 96, VEIN41.radFn(rFem, gF, v.height), 30, 18), matF: mm(cf, ef, v.glow),
+        tibiaGeo: tubeGeo(L2, 300, 96, VEIN41.radFn(rTib, gT, v.height), 18, 6), matT: mm(ct, et, v.glow),
+      };
+    }
+    // 節の間(上の骨・下の骨)ごとの太さ: 骨の軸(z)はそのままに、断面(x, y)だけ s 倍した写しを作る。元の形は共有のまま残す
+    const thicken = (geo, s) => { const c = geo.clone(); if (s !== 1) c.scale(s, s, 1); return c; };
     const brkGeo = bracketGeo(), knkGeo = knuckleGeo(), ftGeo = footGeo(2.2);
 
     g.userData.legs = [];
     for (let i = 0; i < 6; i++) {
       const ph = hipAng[i];
+      const p = kind === 'vein' ? veinParts(shapes[i].vein) : { femurGeo, tibiaGeo, matF: legMatF, matT: legMatT };
+      const th = Object.assign({ femur: 1, tibia: 1 }, shapes[i].thick);
       const hip = new THREE.Object3D(); hip.position.set(rhoH * Math.sin(ph), hipY, rhoH * Math.cos(ph)); body.add(hip);
       addMesh(hip, brkGeo, ironMat);
       const femur = new THREE.Object3D(); hip.add(femur);
-      const fm = addMesh(femur, femurGeo, legMatF); fm.userData.seg = 1; fm.userData.leg = i;
+      const fm = addMesh(femur, thicken(p.femurGeo, th.femur), p.matF); fm.userData.seg = 1; fm.userData.leg = i;
       const knee = new THREE.Object3D(); knee.position.set(0, 0, L1); femur.add(knee);
       addMesh(knee, knkGeo, ironMat);
-      const tm = addMesh(knee, tibiaGeo, legMatT); tm.userData.seg = 2; tm.userData.leg = i;
+      const tm = addMesh(knee, thicken(p.tibiaGeo, th.tibia), p.matT); tm.userData.seg = 2; tm.userData.leg = i;
       const ft = addMesh(knee, ftGeo, ironMat); ft.position.z = L2;
-      g.userData.legs.push({ hip, femur, knee, L1, L2, foot: new THREE.Vector3(600 * Math.sin(ph), 0, 600 * Math.cos(ph)) });
+      g.userData.legs.push({ hip, femur, knee, L1, L2, fm, tm, matF: p.matF, matT: p.matT, geoF0: p.femurGeo, geoT0: p.tibiaGeo, thick: th, foot: new THREE.Vector3(600 * Math.sin(ph), 0, 600 * Math.cos(ph)) });
     }
     g.updateMatrixWorld(true);
     g.userData.legs.forEach(l => solveLeg(l, l.foot));
     g.updateMatrixWorld(true);
-    g.userData.info = { name: '鋳鉄の灯籠', legStyle: kind, L1, L2, ribs: RIBS, windows: RIBS };
+
+    // 手直し用: 脚 i の脈を作り直す(脈の脚のときだけ true)。曲げの色が付いていない状態で呼ぶこと
+    const swap = (o, geo, mat) => {
+      o.geometry.dispose(); o.geometry = geo; o.userData.base = null;
+      for (const k of ['map', 'emissiveMap']) if (o.material[k]) o.material[k].dispose();
+      o.material.dispose(); o.material = mat;
+    };
+    g.userData.rebuildLeg = (i, v, preview) => {
+      if (kind !== 'vein') return false;
+      const l = g.userData.legs[i], p = veinParts(v, preview);
+      l.geoF0.dispose(); l.geoT0.dispose(); l.geoF0 = p.femurGeo; l.geoT0 = p.tibiaGeo;
+      swap(l.fm, thicken(p.femurGeo, l.thick.femur), p.matF); swap(l.tm, thicken(p.tibiaGeo, l.thick.tibia), p.matT); l.matF = p.matF; l.matT = p.matT;
+      return true;
+    };
+    // 手直し用: 脚 i の太さ { femur, tibia } を変える(どの脚の種類でも)。曲げの色が付いていない状態で呼ぶこと
+    g.userData.setThick = (i, t) => {
+      const l = g.userData.legs[i]; l.thick = Object.assign({}, t);
+      for (const [o, g0, s] of [[l.fm, l.geoF0, t.femur], [l.tm, l.geoT0, t.tibia]]) { o.geometry.dispose(); o.geometry = thicken(g0, s); o.userData.base = null; }
+    };
+    g.userData.setGlow = (i, glow) => { const l = g.userData.legs[i]; if (kind === 'vein') l.matF.emissiveIntensity = l.matT.emissiveIntensity = glow; };
+    g.userData.info = {
+      name: '鋳鉄の灯籠', legStyle: kind, L1, L2, ribs: RIBS, windows: RIBS, rFem, rTib,
+      pose: { hip: [hip0.x, hip0.y], knee: [knee0.x, knee0.y], foot: [foot0.x, foot0.y] },   // 横から見た脚(水平の外向き, 高さ)
+    };
     return g;
   }
-  window.MODELS.sculpt_c_strand = function () { return buildLantern('strand'); };
-  window.MODELS.sculpt_c_vein = function () { return buildLantern('vein'); };
-  window.MODELS.sculpt_c_muscle = function () { return buildLantern('muscle'); };
-  window.MODELS.sculpt_c = function () { return window.MODELS.sculpt_c_vein(); };
+  window.MODELS.sculpt_c_strand = shapes => buildLantern('strand', shapes);
+  window.MODELS.sculpt_c_vein = shapes => buildLantern('vein', shapes);
+  window.MODELS.sculpt_c_muscle = shapes => buildLantern('muscle', shapes);
+  window.MODELS.sculpt_c = shapes => buildLantern('vein', shapes);
 })();

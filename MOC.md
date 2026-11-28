@@ -28,7 +28,7 @@ tags: [100日チャレンジ]
 - [x] Day 21 [[70_hundred_challenge/21_mouse_climb/okimochi|21_mouse_climb]] — ネズミの壁のぼり(Three.js)
 - [x] Day 22 [[70_hundred_challenge/22_tda_tutorial/okimochi|22_tda_tutorial]] — TDA 分析チュートリアル(Three.js)
 - [x] Day 23 [[70_hundred_challenge/23_task_board/okimochi|23_task_board]] — 画像解析タスク看板
-- [x] Day 24 [[70_hundred_challenge/24/okimochi|24]] — 24
+- [x] Day 24 [[70_hundred_challenge/24/okimochi|24]] — (欠番)
 - [x] Day 25 [[70_hundred_challenge/25_tashousen/okimochi|25_tashousen]] — 多将戦(Rust + macroquad)
 - [x] Day 26 [[70_hundred_challenge/26_boids/okimochi|26_boids]] — Boids で並列処理を学ぶ(Rust + macroquad + rayon)
 - [x] Day 27 [[70_hundred_challenge/27_vtuber/okimochi|27_vtuber]] — VTuber アバター(PixiJS)
@@ -47,3 +47,6 @@ tags: [100日チャレンジ]
 - [x] Day 40 [[70_hundred_challenge/40_image_cards/okimochi|40_image_cards]] — 金のフレーズ単語帳(各単語のイメージ効果、HTML)
 - [x] Day 41 [[70_hundred_challenge/41_walking_lantern/okimochi|41_walking_lantern]] — 歩く灯籠(多脚の彫刻を IK で歩かせ、脚の付け根の曲げを見る。Three.js)
 - [x] Day 42 [[70_hundred_challenge/42_tsunami_evacuation/okimochi|42_tsunami_evacuation]] — 津波避難シミュレータ(Julia + Agents.jl + GLMakie)
+- [x] Day 43 [[70_hundred_challenge/43_dvorak_sheet/okimochi|43_dvorak_sheet]] — Programmer Dvorak のチートシート(SwiftUI)
+- [x] Day 44 [[70_hundred_challenge/44/okimochi|44]] — ドット絵のダンスと草原ラン(48x48、スカートの女性2キャラ。キャラ作成パネル、Zig → WASM のゲーム)
+- [x] Day 44 [[70_hundred_challenge/44_pixel_dance/okimochi|44_pixel_dance]] — ドット絵のダンスと草原ラン(48x48、スカートの女性2キャラ。キャラ作成パネル、Zig → WASM のゲーム)
