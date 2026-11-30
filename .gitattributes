@@ -1,0 +1,14 @@
+# GitHub の言語比率から外す(手書きのコードは外さない)
+
+# スクリプトが吐き出した成果物・データ
+22_tda_tutorial/zigzag_report/report.html linguist-generated
+22_tda_tutorial/zigzag_report/neuron/neuron.html linguist-generated
+_assetsearch/report.html linguist-generated
+22_tda_tutorial/data.js linguist-generated
+40_image_cards/data.js linguist-generated
+03_bookstore/fetched.js linguist-generated
+# GLB を base64 で埋め込んだもの
+35_konbini_3d/models/picks.js linguist-generated
+
+# 他人のライブラリ
+40_image_cards/lib/** linguist-vendored
