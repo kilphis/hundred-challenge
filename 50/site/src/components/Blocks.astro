@@ -1,0 +1,14 @@
+---
+import Blocks from "./Blocks.astro";
+const { items } = Astro.props; const base = import.meta.env.BASE_URL;
+---
+{items.map((b: any) =>
+  typeof b === "string" ? <p style="margin-bottom:1em;line-height:1.9">{b}</p>
+  : "h" in b ? <h2 class="serif" style="font-size:20px;margin:2em 0 .6em">{b.h}</h2>
+  : "code" in b ? <pre style="background:#0001;border-radius:8px;padding:14px 16px;margin-bottom:1em;overflow-x:auto;font-size:14px;line-height:1.7"><code>{b.code}</code></pre>
+  : "link" in b ? <p style="margin-bottom:1em"><a href={`${base}posts/${b.link}`} target="_blank" rel="noopener" style="color:var(--accent)">→ {b.text}</a></p>
+  : <details style="border:1px solid #0002;border-radius:8px;padding:10px 16px;margin-bottom:1em">
+      <summary style="cursor:pointer;font-weight:600">{b.fold}</summary>
+      <div style="margin-top:12px"><Blocks items={b.body} /></div>
+    </details>
+)}

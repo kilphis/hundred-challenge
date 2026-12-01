@@ -1,5 +1,107 @@
-// 記事。本文は段落の配列。新しい記事は先頭に足す。
-export const POSTS = [
+// 記事。本文は配列で、文字列=段落、{h:"..."}=見出し、{code:"..."}=コマンド枠。新しい記事は先頭に足す。
+export type Block = string | { h: string } | { code: string } | { link: string; text: string } | { fold: string; body: Block[] };
+export type Post = { slug: string; date: string; title: string; body: Block[]; sub?: boolean };
+export const POSTS: Post[] = [
+  {
+    slug: "mac-homebrew",
+    sub: true,
+    date: "2026-12-01",
+    title: "Mac:Homebrew の入れ方と使い方",
+    body: [
+      "Homebrew は、Mac に道具(uv や cargo など)を入れるための「アプリストア のコマンド版」です。名前を打つだけで、ダウンロードから設定まで済ませてくれます。折りたたみの見出しをクリックすると開きます。",
+      { fold: "1. Homebrew を入れる", body: [
+        "ターミナルを開いて、次の1行を貼り付けて Enter。パスワードを聞かれたら、Mac のログインパスワードを打ちます(打っても画面には何も出ませんが、入力はされています)。",
+        { code: "/bin/bash -c \"$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\"" },
+        "終わりぎわに「Next steps」として、2行ほどのコマンドが表示されます。それをそのままコピーして実行してください。これをやらないと、次回ターミナルを開いたときに brew が見つかりません。Apple Silicon(M1 以降)の Mac では、たとえば次のような内容です。",
+        { code: "echo 'eval \"$(/opt/homebrew/bin/brew shellenv)\"' >> ~/.zprofile\neval \"$(/opt/homebrew/bin/brew shellenv)\"" },
+        "確認は brew --version です。バージョンが出れば入っています。ターミナルは一度閉じて開き直しておくと確実です。",
+      ] },
+      { fold: "2. 道具を入れる", body: [
+        "作品を動かすのに使う道具は、次のとおりです。自分が動かしたい作品の分だけ入れれば十分です。",
+        { code: "brew install git                  # git clone に必要\nbrew install uv                   # Python の作品用\nbrew install rust                 # Rust の作品用(cargo が入る)\nbrew install --cask dotnet-sdk    # C# の作品用(dotnet が入る)" },
+        "インストールの途中で文字がたくさん流れますが、気にしなくて大丈夫です。プロンプト(入力待ちの行)が戻ってきたら完了です。",
+      ] },
+      { fold: "3. 入れたあとに動かす", body: [
+        "たとえば Rust の Boids(26 日目)は、こうなります。初回は部品を集めて作るので数分かかります。",
+        { code: "cd hundred-challenge/26_boids\ncargo run --release" },
+      ] },
+      { fold: "4. よく使うコマンド", body: [
+        { code: "brew search 名前     # 入れられるか探す\nbrew list            # 入れたものの一覧\nbrew upgrade         # 入れたものを最新にする\nbrew uninstall 名前  # 消す" },
+      ] },
+      { fold: "5. うまくいかないとき", body: [
+        "「brew: command not found」:第1節の「Next steps」のコマンドをまだ実行していないか、ターミナルを開き直していません。",
+        "「xcode-select」や「Command Line Tools」という言葉が出たら、Mac の開発用ツールを入れるか聞かれています。「インストール」を選び、終わるまで待ってからもう一度やり直します。",
+      ] },
+    ],
+  },
+  {
+    slug: "windows-guide",
+    sub: true,
+    date: "2026-12-01",
+    title: "Windows 向けの解説(PowerShell と winget)",
+    body: [
+      "Windows でも、ほとんどの作品は動かせます。ただし Swift の作品(43 日目の Dvorak シートなど)のように、Mac でしか動かないものもあります。まずは HTML の作品と、Python・Rust・C# の作品から試すのがおすすめです。折りたたみの見出しをクリックすると開きます。",
+      { fold: "1. PowerShell を開く", body: [
+        "スタートメニューを開いて「PowerShell」と打ち、Enter。青か黒の画面が開きます。pwd(いまの場所)・ls(中身の一覧)・cd 名前(フォルダに入る)は、Mac と同じように使えます。",
+        "この記事のコマンドは、PowerShell の中で打ってください。昔ながらの「コマンドプロンプト」でも多くは動きますが、PowerShell のほうが Mac に近く、迷いません。",
+      ] },
+      { fold: "2. winget で道具を入れる", body: [
+        "winget は、Windows 10 / 11 に最初から入っている、道具のインストール用コマンドです(Mac の Homebrew にあたります)。まず winget --version で、バージョンが出るか確認します。",
+        { code: "winget install Git.Git                 # git clone に必要\nwinget install astral-sh.uv            # Python の作品用\nwinget install Rustlang.Rustup         # Rust の作品用\nwinget install Microsoft.DotNet.SDK.8  # C# の作品用" },
+        "途中で「このアプリがデバイスに変更を加えることを許可しますか?」と出たら「はい」を選びます。入れ終わったら、PowerShell をいったん閉じて開き直してください。開き直さないと、入れたコマンドが見つかりません。",
+        "Rust は、もう一つ準備が要ります。Rustup を入れるときに「Visual Studio C++ Build Tools」が必要だと案内されたら、その案内に従って一緒に入れてください。ここが一番時間がかかります。",
+      ] },
+      { fold: "3. 作品を動かす", body: [
+        "フォルダの手に入れ方は Mac と同じです。入れたあとの動かし方も、基本は同じコマンドです。",
+        { code: "git clone https://github.com/kilphis/hundred-challenge.git\ncd hundred-challenge\nuv run 34_dungeon/dungeon.py" },
+        "フォルダの区切りは、PowerShell では / でも \\ でも通ります。HTML の作品は、エクスプローラーで index.html をダブルクリックすれば開きます。",
+      ] },
+      { fold: "4. うまくいかないとき", body: [
+        "「認識されません」(command not found にあたる):入れた直後に開き直していないか、入れ忘れています。PowerShell を開き直してもう一度試します。",
+        "「スクリプトの実行が無効」と出たとき:PowerShell の設定の問題です。そのまま検索するか、AI にエラー文を貼って聞いてください。",
+        "動かないものは、Mac 専用の作品かもしれません。作品のページの技術欄を見てください。",
+      ] },
+    ],
+  },
+  {
+    slug: "how-to-run",
+    date: "2026-12-01",
+    title: "ターミナルを触ったことがない人へ:作品を動かすには",
+    body: [
+      "このサイトに並んでいる作品は、「遊ぶ」ボタンのあるものならリンクを押すだけで動きます。この記事は、その先の「自分のパソコンで動かしたい」人向けです。ターミナルを開いたことがなくても大丈夫です。",
+      { h: "1. まず、ターミナルって何?" },
+      "ターミナルは、マウスの代わりに「文字」でパソコンに命令する画面です。フォルダを開く、プログラムを動かす、といったことを、文章を打って頼みます。見た目は地味ですが、やっていることはダブルクリックと同じです。",
+      "Mac なら、Spotlight(⌘ + スペース)で「ターミナル」と打って Enter。Windows なら、スタートメニューで「PowerShell」と打って Enter。黒か白の画面が開けば成功です。この記事のコマンドは、Mac と PowerShell の両方でほぼ同じように動きます。",
+      { h: "2. 3つだけ覚える" },
+      "ターミナルには「いま自分がいるフォルダ」があります。命令は、そのフォルダの中で実行されます。覚えるのはこの3つだけです。",
+      { code: "pwd        # いまどこにいる? を表示\nls         # このフォルダの中身を一覧\ncd 名前    # その名前のフォルダに入る。戻るときは cd .." },
+      "# から右は説明のメモなので、打たなくて大丈夫です。コマンドは、打ち終わったら Enter で実行します。間違えても、たいていは「エラーが出るだけ」で何も壊れません。",
+      "長い名前は、途中まで打って Tab キーを押すと残りを補ってくれます。これは本当によく使います。",
+      { h: "3. 作品のフォルダを手に入れる" },
+      "作品は GitHub という場所に置いてあります。そこから丸ごとコピーしてくるのが git clone です。",
+      { code: "git clone https://github.com/kilphis/hundred-challenge.git\ncd hundred-challenge" },
+      "この解説は、私の作品(hundred-challenge)を動かすための具体例です。以降のコマンドも、このフォルダの中で打つ前提で書いています。",
+      "git が入っていない場合は、Mac は初回に自動で入れるか聞かれます。聞かれたら「インストール」を選びます。GitHub のページの緑色の「Code」ボタン →「Download ZIP」でも手に入ります。その場合は ZIP をダブルクリックで開いて、そのフォルダにターミナルで cd します。",
+      { h: "4. 作品ごとの動かし方" },
+      "作品の種類(使った言語)によって、動かす命令が違います。各作品のページには「実行コマンド」が書いてあるので、基本はそれをコピーして貼るだけです。",
+      "ブラウザで動くもの(HTML・JavaScript):フォルダの中の index.html をダブルクリックするだけで動くものがほとんどです。カメラやマイクを使う作品は、小さなサーバを立てて開く必要があります。その手順は、その作品のページに書いてあります。",
+      "Python の作品:uv というツールで動かします。Python 本体や必要な部品を、uv が自動で用意してくれます。",
+      { code: "uv run 34_dungeon/dungeon.py" },
+      "Rust の作品:cargo というツールを使います。初回は部品を集めて作るので、数分かかります。ここで止まっているように見えても、待てば進みます。",
+      { code: "cd 26_boids\ncargo run --release" },
+      "C# の作品は dotnet run、Swift は swift run、Odin は odin run . と、「言語名 + run」の形がほとんどです。",
+      { h: "5. 道具(uv・cargo など)が無いと言われたら" },
+      "「command not found」(Windows なら「認識されません」)と出たら、その道具がまだ入っていないというだけです。Mac では Homebrew というインストール用のツールを使うと楽です。Windows では winget を使います。",
+      { link: "mac-homebrew", text: "Mac:Homebrew の入れ方と使い方" },
+      { link: "windows-guide", text: "Windows 向けの解説(PowerShell と winget)" },
+      { code: "brew install uv        # Python の作品用\nbrew install rust      # Rust の作品用\nbrew install --cask dotnet-sdk   # C# の作品用" },
+      "道具の入れ方は公式サイトにも書いてあります。「uv install」のように検索すれば出てきます。",
+      { h: "6. 止めたいとき、困ったとき" },
+      "動いているプログラムを止めるには、ターミナルで Ctrl + C(Control キーを押しながら C)。ゲームのウィンドウは、普通に閉じるボタンでも終わります。",
+      "エラーが出たら、赤い文字を落ち着いて読んでみてください。たいてい、最後の数行に原因が書いてあります。意味が分からなければ、その文章をそのまま検索するか、AI に貼って聞くと、ほぼ答えが返ってきます。",
+      "最初の1回は緊張しますが、同じ操作を3回やると体が覚えます。まずは pwd と ls を打つところから始めてみてください。",
+    ],
+  },
   {
     slug: "kikkake",
     date: "2026-12-01",

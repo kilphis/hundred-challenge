@@ -1,32 +1,95 @@
 ---
-import { DAYS, dayHref } from "../data/days";
+import { DAYS, GITHUB_TREE } from "../data/days";
 const base = import.meta.env.BASE_URL;
+const data = Object.fromEntries(DAYS.map(d => [d.n, {
+  title: d.title, tech: d.tech,
+  thumb: d.thumb ? `${base}thumbs/${d.thumb}` : null,
+  video: d.video ? `${base}videos/${d.video}` : null,
+  github: GITHUB_TREE + d.dir,
+  excerpt: d.okimochi.replace(/^#+\s.*\n/gm, "").replace(/\s+/g, " ").trim().slice(0, 160),
+  article: d.okimochi ? `${base}days/${d.n}/` : null,
+  play: d.url,
+}]));
 ---
 <section class="tl">
   <h2>作った順に</h2>
-  <div class="line">
-    {DAYS.map(d => (
-      <a class="e" href={dayHref(d, base)} target="_blank" rel="noopener">
-        <span class="n">{d.n}</span>
-        <div class="im">{d.thumb ? <img src={`${base}thumbs/${d.thumb}`} alt="" loading="lazy" /> : <i>{(d.tech || d.title).split(/[、+]/)[0].trim()}</i>}</div>
-        <em><b>{d.title}</b>{d.tech}</em>
-        {d.okimochi && <p class="tip">{d.okimochi}</p>}
-      </a>
-    ))}
+  <div class="wrap">
+    <div class="line">
+      {DAYS.map(d => (
+        <button type="button" class="e" data-n={d.n}>
+          <span class="n">{d.n}</span>
+          <div class="im">{d.thumb ? <img src={`${base}thumbs/${d.thumb}`} alt="" loading="lazy" /> : <i>{(d.tech || d.title).split(/[、+]/)[0].trim()}</i>}</div>
+          <em><b>{d.title}</b>{d.tech}</em>
+        </button>
+      ))}
+    </div>
+    <aside class="pv" id="pv">
+      <div class="scr"><video id="pvv" muted loop playsinline preload="none"></video><img id="pvi" alt="" /><p id="pvx">左から作品を選んでください</p></div>
+      <h3 id="pvt"></h3><small id="pvm"></small>
+      <div class="btns">
+        <a id="bg" target="_blank" rel="noopener">GitHub へ飛ぶ</a>
+        <a id="ba" target="_blank" rel="noopener">記事を読む</a>
+        <a id="bp" target="_blank" rel="noopener" class="main">実際にプレイする</a>
+      </div>
+      <p class="ex" id="pvex" hidden></p>
+    </aside>
   </div>
+  <script type="application/json" id="tl-data" set:html={JSON.stringify(data)} />
 </section>
+<script>
+  const D = JSON.parse(document.getElementById("tl-data")!.textContent!);
+  const $ = (id: string) => document.getElementById(id)!;
+  const v = $("pvv") as HTMLVideoElement, im = $("pvi") as HTMLImageElement;
+  const set = (a: HTMLElement, href: string | null) => { if (href) a.setAttribute("href", href); else a.removeAttribute("href"); a.toggleAttribute("hidden", !href); };
+  function pick(n: string) {
+    const d = D[n]; if (!d) return;
+    document.querySelectorAll(".tl .e").forEach(e => e.classList.toggle("on", (e as HTMLElement).dataset.n === n));
+    $("pvx").hidden = true;
+    $("pvt").textContent = `Day ${n}　${d.title}`; $("pvm").textContent = d.tech;
+    if (d.video) { v.hidden = false; im.hidden = true; v.poster = d.thumb ?? ""; v.src = d.video; v.play().catch(() => {}); }
+    else { v.pause(); v.removeAttribute("src"); v.hidden = true; im.hidden = !d.thumb; if (d.thumb) im.src = d.thumb; }
+    $("pvex").hidden = !d.excerpt; $("pvex").textContent = d.excerpt ?? "";
+    set($("bg"), d.github); set($("ba"), d.article); set($("bp"), d.play);
+    $("pv").classList.add("sel");
+  }
+  document.querySelectorAll(".tl .e").forEach(e => e.addEventListener("click", () => pick((e as HTMLElement).dataset.n!)));
+  v.hidden = true; im.hidden = true;
+  const first = [...document.querySelectorAll<HTMLElement>(".tl .e")].find(e => D[e.dataset.n!]?.video) ?? document.querySelector<HTMLElement>(".tl .e");
+  if (first) pick(first.dataset.n!);
+</script>
 <style>
 .tl{background:#fff;padding:56px 44px}
 h2{font-size:22px;margin-bottom:24px}
-.line{border-left:2px solid #111;margin-left:34px;max-width:760px}
-.e{display:grid;grid-template-columns:64px 130px minmax(0,1fr);gap:16px;align-items:center;padding:10px 0;position:relative;text-decoration:none}
+.wrap{display:grid;grid-template-columns:minmax(0,640px) minmax(0,1fr);gap:40px;align-items:start}
+.line{border-left:2px solid #111;margin-left:34px}
+.e{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:64px 130px minmax(0,1fr);gap:16px;align-items:center;padding:10px 0;position:relative}
 .e::before{content:"";position:absolute;left:-7px;width:12px;height:12px;border-radius:50%;background:var(--accent)}
 .n{font:700 20px monospace;margin-left:10px}
 .im{height:72px;border-radius:4px;overflow:hidden;background:#222;display:grid;place-items:center}
 .im i{font-style:normal;color:#8b90a0;font-size:12px;padding:4px;text-align:center}
 em{font-style:normal;color:#444;word-break:auto-phrase;text-wrap:pretty}em b{display:block;color:#111}
-.e:hover b{color:var(--accent)}
-.tip{display:none;position:absolute;left:210px;right:0;top:calc(100% - 6px);z-index:5;background:#111;color:#eee;font-size:12px;line-height:1.7;padding:12px 14px;border-radius:6px;white-space:pre-wrap;max-height:260px;overflow:hidden;box-shadow:0 8px 24px #0006;pointer-events:none}
-.e:hover .tip{display:block}
-@media (max-width:600px){.tl{padding:40px 16px}.im{height:64px}.e{padding:8px 0}em{font-size:14px}.line{margin-left:8px}.e{grid-template-columns:44px 96px minmax(0,1fr);gap:10px}.tip{left:20px}}
+.e:hover b,.e.on b{color:var(--accent)}
+.e.on::before{box-shadow:0 0 0 4px #e4572e44}
+.e:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pv{position:sticky;top:24px;background:#0e0f12;color:#eee;border-radius:10px;padding:16px}
+.scr{aspect-ratio:16/10;background:#000;border-radius:6px;overflow:hidden;display:grid;place-items:center}
+.scr video,.scr img{width:100%;height:100%;object-fit:contain}
+.scr p{color:#8b90a0;font-size:13px}
+.pv h3{font-size:16px;margin:14px 0 2px}
+.pv small{color:#8b90a0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.btns a{padding:8px 14px;border:1px solid #444;border-radius:6px;text-decoration:none;font-size:14px;color:#eee}
+.btns a.main{background:var(--accent);border-color:var(--accent);color:#fff}
+.btns a:hover{filter:brightness(1.25)}
+.ex{margin-top:14px;padding-top:12px;border-top:1px solid #2a2c33;font-size:13px;line-height:1.8;color:#b8bcc8;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+[hidden]{display:none!important}
+@media (max-width:860px){
+  .tl{padding:40px 16px}
+  .wrap{display:flex;flex-direction:column-reverse;gap:16px}
+  .pv{position:sticky;top:0;z-index:5;padding:10px;width:100%}
+  .scr{aspect-ratio:16/8;max-height:34vh}
+  .pv h3{font-size:14px;margin-top:8px}
+  .btns{margin-top:8px}.ex{display:none}.btns a{padding:6px 10px;font-size:13px}
+  .im{height:64px}.e{padding:8px 0;grid-template-columns:44px 96px minmax(0,1fr);gap:10px}em{font-size:14px}.line{margin-left:8px}
+}
 </style>

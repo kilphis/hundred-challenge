@@ -4,7 +4,7 @@ const base = import.meta.env.BASE_URL;
 ---
 <section class="posts">
   <h2 class="serif">記事</h2>
-  <ul>{POSTS.map(p => (
+  <ul>{POSTS.filter(p => !p.sub).map(p => (
     <li><a href={`${base}posts/${p.slug}`} target="_blank" rel="noopener"><time>{p.date}</time><span>{p.title}</span></a></li>
   ))}</ul>
 </section>

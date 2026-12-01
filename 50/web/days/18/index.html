@@ -1,0 +1,10 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Day 18 雲の巨人</title><style>@import "https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap";:root{--paper:#f4efe6;--ink:#222;--mute:#666;--dark:#0e0f12;--accent:#e4572e}*{box-sizing:border-box;margin:0}body{letter-spacing:.08em;color:var(--ink);background:var(--paper);font:15px/1.9 Zen Kaku Gothic New,Hiragino Sans,system-ui,sans-serif}a{color:inherit}body{overflow-x:hidden}img{object-fit:cover;width:100%;height:100%;display:block}.serif,h1,h2,h3{letter-spacing:.12em;font-family:Shippori Mincho,Georgia,Hiragino Mincho ProN,serif}
+</style></head><body><main style="max-width:760px;margin:0 auto;padding:40px 16px"><p><a href="/hundred-challenge/50/web/">← 一覧</a></p><h1 class="serif" style="margin:16px 0 4px">Day 18　雲の巨人</h1><p style="color:var(--mute)">PixiJS</p><div style="margin:24px 0;aspect-ratio:4/3;border-radius:6px;overflow:hidden"><img src="/hundred-challenge/50/web/thumbs/18.jpg" alt=""></div><section style="margin:24px 0"><h2 style="font-size:16px;margin-bottom:8px">作ったときの気持ち</h2><p style="white-space:pre-wrap;color:#333">高校生の頃に閃いた雲のおじさんをvtuberみたいに動かしたら面白いのではないか、というのを、svgで2Dを描写するpixiJSを知ったことをきっかけに実装してみた。
+
+イラストを作る、自分のイメージを落とし込むというのが本当に難しい。そもそも雲をお題として親しみのあるキャラクターを作成するのが難しかった。技術的にも、小さいボディから大きなボディへと変形するときの整合性を保つのも難しいだろう。しかしそれよりも、雲だけで顔を作るのが本当に難しい。
+
+とりあえずカメラから表情を取得してそれに合わせてキャラクターを動かすというのはできた。いや待って、眉毛とか口とかをどうやって認識しているの？！それさらっと実装できちゃったけどなんか壁を一つ知らないうちに超えてない？
+
+生成AIにも「ラフ案を制作して」でいい感じのものができるのが確認できた。geminiにおじさんの線画を作らせたが、良さげな感じではあった。人間ではなく、雲のおじさんを出しても雰囲気はいい感じだった。でも、pixijsで絵にするところでダメだった。
+
+次は3Dで作ったモデルに光を当てて、2次元で描写するようにすると横向いた時とかもうまくいくのかもしれない。</p></section></main></body></html>

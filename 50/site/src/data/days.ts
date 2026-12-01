@@ -1,7 +1,7 @@
 // 日ごとのデータ。生成元は days.generated.json(`node tools/gen_days.mjs`)。文言を直すときは OVERRIDES だけ触る。
 import raw from "./days.generated.json";
 
-export type Day = { n: number; okimochi: string; dir: string; title: string; tech: string; thumb: string | null; url: string | null; run: string | null };
+export type Day = { n: number; okimochi: string; dir: string; title: string; tech: string; thumb: string | null; video: string | null; url: string | null; run: string | null };
 
 // 自己紹介(B)。名前・肩書・リンクはここで直す。
 export const PROFILE = {
@@ -27,8 +27,11 @@ const seen = new Map<number, Day>();
 for (const d of raw as Day[]) {
   if (d.n === 50 || !d.title) continue;
   const prev = seen.get(d.n);
-  if (!prev || d.dir.length > prev.dir.length) seen.set(d.n, { ...d, ...OVERRIDES[d.n] });
+  // okimochi は数字だけのフォルダ側にしか無い日がある(43・44)ので、空なら相手から借りる
+  if (!prev || d.dir.length > prev.dir.length) seen.set(d.n, { ...d, okimochi: d.okimochi || prev?.okimochi || "", ...OVERRIDES[d.n] });
+  else if (!prev.okimochi) prev.okimochi = d.okimochi;
 }
 export const DAYS: Day[] = [...seen.values()].sort((a, b) => a.n - b.n);
 export const byN = (n: number) => DAYS.find(d => d.n === n)!;
 export const dayHref = (d: Day, base: string) => d.url ?? `${base}days/${d.n}/`;
+export const GITHUB_TREE = "https://github.com/kilphis/hundred-challenge/tree/main/";
