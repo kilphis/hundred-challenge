@@ -1,0 +1,30 @@
+---
+import { DAYS, dayHref } from "../data/days";
+const base = import.meta.env.BASE_URL;
+---
+<section class="ga">
+  <header><h2>HUNDRED CHALLENGE</h2><small>{DAYS.length} / 100 days</small></header>
+  <div class="grid">
+    {DAYS.map(d => (
+      <a class="t" href={dayHref(d, base)} target="_blank" rel="noopener">
+        {d.thumb ? <img src={`${base}thumbs/${d.thumb}`} alt="" loading="lazy" /> : <p class="txt">{d.tech || d.title}</p>}
+        <i>{d.n}</i><b>{d.title}</b>
+        {d.okimochi && <p class="tip">{d.okimochi}</p>}
+      </a>
+    ))}
+  </div>
+</section>
+<style>
+.ga{background:var(--dark);color:#eee;padding:56px 44px}
+header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:24px}
+h2{font-size:28px;letter-spacing:.04em}small{color:#999}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.t{position:relative;aspect-ratio:4/3;border-radius:6px;overflow:hidden;background:#1d1f25;display:block;text-decoration:none}
+.t b{position:absolute;left:0;bottom:0;right:0;padding:18px 10px 8px;background:linear-gradient(transparent,#000c);font-size:12px;font-weight:500}
+.t i{position:absolute;top:6px;left:8px;font:700 12px monospace;text-shadow:0 0 4px #000;z-index:2}
+.txt{padding:28px 14px;color:#8b90a0;font-size:13px}
+.tip{position:absolute;inset:0;z-index:1;padding:28px 12px 34px;background:#000d;font-size:11px;line-height:1.6;white-space:pre-wrap;overflow:hidden;opacity:0;transition:opacity .2s;pointer-events:none}
+.t:hover .tip{opacity:1}
+.t:hover img{transform:scale(1.04)}img{transition:transform .3s}
+@media (max-width:600px){.ga{padding:40px 16px}.grid{grid-template-columns:repeat(2,1fr)}}
+</style>

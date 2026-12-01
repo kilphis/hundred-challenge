@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>筆の清書 案くらべ</title>
+<style>
+  :root { --bg:#ece7dc; --paper:#f8f4ea; --ink:#1b1a18; --sub:#6b655a; --line:#d6cfbf; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Hiragino Mincho ProN","Yu Mincho",serif; }
+  header { padding:20px 24px 8px; }
+  h1 { font-size:20px; margin:0 0 4px; letter-spacing:.08em; }
+  header p { margin:0; color:var(--sub); font-size:13px; font-family:system-ui,sans-serif; }
+  .bar { display:flex; gap:8px; padding:8px 24px 4px; flex-wrap:wrap; }
+  button { font:13px system-ui,sans-serif; padding:6px 12px; border:1px solid var(--line); background:var(--paper); border-radius:6px; cursor:pointer; }
+  button:hover { border-color:var(--sub); }
+  .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; padding:12px 24px 32px; }
+  figure { margin:0; background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:12px 12px 10px; }
+  figcaption { display:flex; gap:10px; align-items:baseline; margin-top:6px; }
+  figcaption b { font-size:16px; letter-spacing:.06em; }
+  figcaption span { color:var(--sub); font:12px system-ui,sans-serif; }
+  canvas { width:100%; aspect-ratio:480/300; display:block; touch-action:none; cursor:crosshair; border-bottom:1px solid var(--line); }
+</style>
+</head>
+<body>
+<header>
+  <h1>筆の清書 — 4つの筆モデル</h1>
+  <p>どの枠に描いても、離した瞬間に4つの筆で同時に清書されます。ゆっくり止めると「止め」、速く抜くと「払い」。</p>
+</header>
+<div class="bar">
+  <button id="undo">1画もどす</button>
+  <button id="clear">ぜんぶ消す</button>
+  <button id="sample">見本にもどす</button>
+</div>
+<div class="grid" id="grid"></div>
+
+<script>
+// ---------- 共通 ----------
+const W = 480, H = 300, DPR = Math.min(2, window.devicePixelRatio || 1);
+const W0 = 14;            // 筆の基本の太さ
+const VMAX = 2.0;         // 速さ(px/ms)の上限の目安
+const clamp = (x,a,b) => Math.max(a, Math.min(b, x));
+const smooth = (a,b,x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+function rng(seed){ let s = seed>>>0; return () => { s = (s + 0x6D2B79F5)>>>0; let t = s; t = Math.imul(t ^ t>>>15, t|1); t ^= t + Math.imul(t ^ t>>>7, t|61); return ((t ^ t>>>14)>>>0)/4294967296; }; }
+function hash2(x,y,s){ let h = (x*374761393 + y*668265263 + s*982451653)|0; h = Math.imul(h ^ h>>>13, 1274126177); return ((h ^ h>>>16)>>>0)/4294967296; }
+function noise1(seed, x){ const i = Math.floor(x), f = x - i, u = f*f*(3-2*f); return hash2(i,0,seed)*(1-u) + hash2(i+1,0,seed)*u; }
+function noise2(x,y,s){ const ix=Math.floor(x), iy=Math.floor(y), fx=x-ix, fy=y-iy, ux=fx*fx*(3-2*fx), uy=fy*fy*(3-2*fy);
+  const a=hash2(ix,iy,s), b=hash2(ix+1,iy,s), c=hash2(ix,iy+1,s), d=hash2(ix+1,iy+1,s);
+  return (a*(1-ux)+b*ux)*(1-uy) + (c*(1-ux)+d*ux)*uy; }
+
+// ---------- 見本の線(永字八法ふうの試し書き) ----------
+function circlePts(cx,cy,r,a0,sweep,n){ const p=[]; for(let i=0;i<=n;i++){ const a=(a0+sweep*i/n)*Math.PI/180; p.push([cx+r*Math.cos(a), cy+r*Math.sin(a)]); } return p; }
+const SAMPLE = [
+  { pts:[[40,72],[90,66],[150,63],[205,67]], end:'tome' },
+  { pts:[[262,38],[263,110],[261,200]], end:'harai' },
+  { pts:[[150,108],[143,158],[118,205],[72,242]], end:'harai' },
+  { pts:circlePts(372,140,58,-100,330,24), end:'tome' },
+  { pts:[[60,276],[140,256],[220,286],[300,258],[400,281],[452,264]], end:'harai' },
+];
+
+// ---------- 線 → 1px刻みの点列 {x,y,u,v,w,nx,ny} ----------
+function catmull(pts){
+  const out=[]; const P=[pts[0],...pts,pts[pts.length-1]];
+  for(let i=1;i<P.length-2;i++){ for(let k=0;k<40;k++){ const t=k/40, t2=t*t, t3=t2*t;
+    const f=(a,b,c,d)=>0.5*(2*b+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);
+    out.push({x:f(P[i-1][0],P[i][0],P[i+1][0],P[i+2][0]), y:f(P[i-1][1],P[i][1],P[i+1][1],P[i+2][1])}); } }
+  out.push({x:pts[pts.length-1][0], y:pts[pts.length-1][1]}); return out;
+}
+function resample(pts){ // 弧長1px刻み。t があれば補間
+  const out=[{...pts[0]}]; let acc=0;
+  for(let i=1;i<pts.length;i++){ const a=pts[i-1], b=pts[i]; const d=Math.hypot(b.x-a.x,b.y-a.y); if(d===0) continue;
+    let s = 1-acc; while(s<=d){ const r=s/d; out.push({x:a.x+(b.x-a.x)*r, y:a.y+(b.y-a.y)*r, t:a.t!=null? a.t+(b.t-a.t)*r : undefined}); s+=1; }
+    acc = d-(s-1); }
+  return out;
+}
+function pressure(u, end){
+  let p = 0.4 + 0.6*smooth(0,0.07,u);            // 入り
+  if(end==='harai') p *= 1 - 0.95*smooth(0.6,1,u); // 払い
+  else p *= 1 + 0.15*smooth(0.9,1,u);              // 止めでぐっと押す
+  return p;
+}
+function prepare(stroke){
+  let P;
+  if(stroke.raw){ // マウスで描いた線: 速さは実測
+    const r = stroke.raw; const sm = r.map((p,i)=>{ const a=r[Math.max(0,i-1)], c=r[Math.min(r.length-1,i+1)]; return {x:(a.x+p.x+c.x)/3, y:(a.y+p.y+c.y)/3, t:p.t}; });
+    P = resample(sm); const n=P.length;
+    for(let i=0;i<n;i++){ const a=P[Math.max(0,i-6)], b=P[Math.min(n-1,i+6)]; const dt=Math.max(1,b.t-a.t); P[i].v = clamp((Math.min(n-1,i+6)-Math.max(0,i-6))/dt,0,VMAX*1.5); }
+    if(!stroke.end){ const tail=P.slice(Math.floor(n*0.85)); const vt = tail.reduce((s,p)=>s+p.v,0)/Math.max(1,tail.length); stroke.end = vt>0.7 ? 'harai':'tome'; }
+    P.forEach((p,i)=>p.u = n>1? i/(n-1) : 0);
+  } else {
+    P = resample(catmull(stroke.pts)); const n=P.length;
+    P.forEach((p,i)=>{ const u = n>1? i/(n-1):0; p.u=u;
+      p.v = stroke.end==='harai' ? 0.15 + 1.6*Math.pow(u,1.3) : 0.15 + 1.3*Math.pow(Math.sin(Math.PI*u),0.8); });
+  }
+  const n=P.length;
+  for(let i=0;i<n;i++){ const a=P[Math.max(0,i-2)], b=P[Math.min(n-1,i+2)]; let dx=b.x-a.x, dy=b.y-a.y; const L=Math.hypot(dx,dy)||1;
+    P[i].nx=-dy/L; P[i].ny=dx/L;
+    P[i].w = W0 * pressure(P[i].u, stroke.end) * (1 - 0.45*clamp(P[i].v/VMAX,0,1)); }
+  return P;
+}
+
+// ---------- 4つの筆 ----------
+function drawTaper(ctx, P, color){ ctx.fillStyle=color; for(const p of P){ ctx.beginPath(); ctx.arc(p.x,p.y,Math.max(0.3,p.w/2),0,Math.PI*2); ctx.fill(); } }
+
+// A: 入り・抜きだけ(太さ = 筆圧 × 速さ)
+function brushTaper(ctx, strokes){ strokes.forEach(P=>drawTaper(ctx,P,'#1b1a18')); }
+
+// B: 毛の束。毛ごとに墨が減り、速いと・端の毛ほど早くかすれる
+function drawBristles(ctx, P, seed, N=42){
+  const R = rng(seed);
+  for(let b=0;b<N;b++){
+    const off = (b/(N-1)-0.5) + (R()-0.5)*0.02, phase=R()*6.28, cap=0.75+0.5*R(), ns=seed*97+b;
+    let ink = cap; ctx.beginPath(); let pen=false;
+    ctx.lineWidth = Math.max(0.9, W0*2.2/N); ctx.strokeStyle='rgba(27,26,24,0.9)'; ctx.lineCap='round';
+    for(let i=0;i<P.length;i++){
+      const p=P[i], vn=clamp(p.v/VMAX,0,1);
+      ink -= (0.0011 + 0.0022*vn) * (1 + 1.6*Math.abs(off));
+      const dry = clamp(1-ink,0,1);
+      const show = noise1(ns, i/16) > dry*1.05 + 0.35*vn - 0.25;
+      const o = off + 0.03*Math.sin(i/30+phase);
+      const x=p.x+p.nx*o*p.w, y=p.y+p.ny*o*p.w;
+      if(show){ pen? ctx.lineTo(x,y) : ctx.moveTo(x,y); pen=true; } else pen=false;
+    }
+    ctx.stroke();
+  }
+}
+function brushBristle(ctx, strokes){ strokes.forEach((P,k)=>drawBristles(ctx,P,k+1)); }
+
+// C: にじみ。墨が紙に広がる輪 + 墨の濃淡(後半ほど薄い)
+function brushBleed(ctx, strokes, c){
+  const m = document.createElement('canvas'); m.width=c.width; m.height=c.height; const mc=m.getContext('2d'); mc.setTransform(DPR,0,0,DPR,0,0);
+  strokes.forEach(P=>drawTaper(mc,P,'#000'));
+  ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.imageSmoothingQuality='high';
+  for(const [k,a] of [[10,0.28],[4,0.30]]){ const s=document.createElement('canvas'); s.width=Math.ceil(m.width/k); s.height=Math.ceil(m.height/k);
+    const sc=s.getContext('2d'); sc.imageSmoothingQuality='high'; sc.drawImage(m,0,0,s.width,s.height);
+    ctx.globalAlpha=a; ctx.drawImage(s,0,0,m.width,m.height); }
+  ctx.restore();
+  strokes.forEach(P=>{ for(const p of P){ const ink = 0.95 - 0.45*p.u; ctx.fillStyle=`rgba(27,26,24,${ink})`; ctx.beginPath(); ctx.arc(p.x,p.y,Math.max(0.3,p.w/2*0.92),0,Math.PI*2); ctx.fill(); } });
+}
+
+// D: 紙目。毛の束を、紙の凹凸で墨が乗らない所だけ抜く
+let paperCache=null;
+function paperField(w,h){
+  if(paperCache && paperCache.w===w && paperCache.h===h) return paperCache.f;
+  const f=new Float32Array(w*h);
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const X=x/DPR, Y=y/DPR;
+    f[y*w+x] = 0.55*noise2(X/2.2,Y/2.2,7) + 0.30*noise2(X/7,Y/7,11) + 0.15*noise2(X/1.2,Y/18,13); // 細かい凹凸 + うねり + 縦の繊維
+  }
+  paperCache={w,h,f}; return f;
+}
+function brushPaper(ctx, strokes, c){
+  const o=document.createElement('canvas'); o.width=c.width; o.height=c.height; const oc=o.getContext('2d'); oc.setTransform(DPR,0,0,DPR,0,0);
+  strokes.forEach((P,k)=>drawBristles(oc,P,k+1));
+  const img=oc.getImageData(0,0,o.width,o.height), d=img.data, f=paperField(o.width,o.height);
+  for(let i=0;i<f.length;i++){ const a=d[i*4+3]/255; if(a===0) continue; if(a*0.95 < f[i]*0.85+0.08) d[i*4+3]*=0.1; }
+  oc.putImageData(img,0,0);
+  ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.drawImage(o,0,0); ctx.restore();
+}
+
+const MODELS = [
+  { name:'A 入り・抜き', note:'太さ = 筆圧 × 速さ。いちばん素直', draw:brushTaper },
+  { name:'B 毛の束', note:'毛42本が別々に墨を減らす。速い所・線の端がかすれる', draw:brushBristle },
+  { name:'C にじみ', note:'墨が紙に広がる輪と、描き終わりほど薄い濃淡', draw:brushBleed },
+  { name:'D 紙目', note:'B を紙の凹凸で抜く。乾いた筆のざらつき', draw:brushPaper },
+];
+
+// ---------- 画面 ----------
+let strokes = SAMPLE.map(s=>({...s}));
+const panels = MODELS.map(m=>{
+  const fig=document.createElement('figure'), c=document.createElement('canvas');
+  c.width=W*DPR; c.height=H*DPR;
+  fig.appendChild(c); const cap=document.createElement('figcaption'); cap.innerHTML=`<b>${m.name}</b><span>${m.note}</span>`; fig.appendChild(cap);
+  document.getElementById('grid').appendChild(fig);
+  return { m, c, ctx:c.getContext('2d') };
+});
+function renderAll(){
+  const prepared = strokes.map(prepare);
+  for(const {m,c,ctx} of panels){ ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#f8f4ea'; ctx.fillRect(0,0,c.width,c.height); ctx.setTransform(DPR,0,0,DPR,0,0); m.draw(ctx, prepared, c); }
+}
+let live=null;
+for(const {c,ctx} of panels){
+  const pos=e=>{ const r=c.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height, t:e.timeStamp}; };
+  c.addEventListener('pointerdown',e=>{ c.setPointerCapture(e.pointerId); live={raw:[pos(e)], ctx}; });
+  c.addEventListener('pointermove',e=>{ if(!live||live.ctx!==ctx) return; const evs = e.getCoalescedEvents? e.getCoalescedEvents() : [e];
+    for(const ev of evs){ const p=pos(ev), q=live.raw[live.raw.length-1]; live.raw.push(p);
+      ctx.strokeStyle='rgba(27,26,24,0.45)'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(q.x,q.y); ctx.lineTo(p.x,p.y); ctx.stroke(); } });
+  c.addEventListener('pointerup',()=>{ if(!live) return; if(live.raw.length>2) strokes.push({raw:live.raw}); live=null; renderAll(); });
+}
+document.getElementById('undo').onclick=()=>{ strokes.pop(); renderAll(); };
+document.getElementById('clear').onclick=()=>{ strokes=[]; renderAll(); };
+document.getElementById('sample').onclick=()=>{ strokes=SAMPLE.map(s=>({...s})); renderAll(); };
+renderAll();
+</script>
+</body>
+</html>

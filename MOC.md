@@ -47,6 +47,13 @@ tags: [100日チャレンジ]
 - [x] Day 40 [[70_hundred_challenge/40_image_cards/okimochi|40_image_cards]] — 金のフレーズ単語帳(各単語のイメージ効果、HTML)
 - [x] Day 41 [[70_hundred_challenge/41_walking_lantern/okimochi|41_walking_lantern]] — 歩く灯籠(多脚の彫刻を IK で歩かせ、脚の付け根の曲げを見る。Three.js)
 - [x] Day 42 [[70_hundred_challenge/42_tsunami_evacuation/okimochi|42_tsunami_evacuation]] — 津波避難シミュレータ(Julia + Agents.jl + GLMakie)
+- [x] Day 43 [[70_hundred_challenge/43/okimochi|43]] — Programmer Dvorak のチートシート(SwiftUI)
 - [x] Day 43 [[70_hundred_challenge/43_dvorak_sheet/okimochi|43_dvorak_sheet]] — Programmer Dvorak のチートシート(SwiftUI)
 - [x] Day 44 [[70_hundred_challenge/44/okimochi|44]] — ドット絵のダンスと草原ラン(48x48、スカートの女性2キャラ。キャラ作成パネル、Zig → WASM のゲーム)
 - [x] Day 44 [[70_hundred_challenge/44_pixel_dance/okimochi|44_pixel_dance]] — ドット絵のダンスと草原ラン(48x48、スカートの女性2キャラ。キャラ作成パネル、Zig → WASM のゲーム)
+- [x] Day 45 [[70_hundred_challenge/45_ppap_apple/okimochi|45_ppap_apple]] — PPAP のネタ動画(ピコ太郎の動画に Apple を足す)
+- [x] Day 46 [[70_hundred_challenge/46_devil_shooter/okimochi|46_devil_shooter]] — 小悪魔シューティング(エフェクト重視の3D、Babylon.js)
+- [x] Day 47 [[70_hundred_challenge/47_unit_battle/okimochi|47_unit_battle]] — ユニット召喚の陣取りバトル(Odin + raylib)
+- [x] Day 48 [[70_hundred_challenge/48_brush_love/okimochi|48_brush_love]] — 筆書きアプリ(保存と取り消しだけ、Lua + LÖVE)
+- [x] Day 49 [[70_hundred_challenge/49_ice_puck/okimochi|49_ice_puck]] — アイスホッケー風の駒飛ばし対戦(iPad の Web、Go)
+- [x] Day 50 [[70_hundred_challenge/50/okimochi|50]] — 50

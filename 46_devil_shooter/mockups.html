@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>day46 キャラ案くらべ</title>
+<script src="https://cdn.jsdelivr.net/npm/babylonjs@7.31.0/babylon.js"></script>
+<script src="girl.js"></script>
+<style>
+  body { margin: 0; background: #08050c; color: #f4eaff; font-family: "Hiragino Sans", sans-serif; }
+  h1 { font-size: 18px; font-weight: 600; margin: 16px 20px 4px; letter-spacing: .08em; }
+  p.note { margin: 0 20px 12px; font-size: 13px; opacity: .7; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 20px 20px; }
+  .card { background: #120c18; border: 1px solid #2a2034; border-radius: 10px; overflow: hidden; }
+  canvas { width: 100%; height: 340px; display: block; outline: none; }
+  .cap { padding: 8px 12px 12px; font-size: 13px; line-height: 1.6; }
+  .cap b { font-size: 16px; margin-right: 8px; }
+</style>
+</head>
+<body>
+<h1>day46 キャラ案 — 1つ選んでください</h1>
+<p class="note">静止画(ドラッグで回せます)。弾とヒットの光は各案の雰囲気見本です。</p>
+<div class="grid" id="grid"></div>
+<script>
+const { V, C, fan, SHAPES } = GIRL;
+const DESIGNS = [
+  { key: "A", title: "ハートの魔法少女", desc: "ピンクのツインテール、ステッキ。ハートと星の弾。",
+    skin: "#ffe8de", hair: "#ff8fc8", eye: "#d0308a", top: "#ffffff", sleeve: "#ffd0e8", skirt: "#ff5fa8", frill: "#ffffff",
+    ribbon: "#ff2f7f", legs: "#ffffff", shoes: "#ff5fa8", line: "#6a2048", style: "twintail", acc: ["starclip"],
+    weapon: "wand", fx: "#ff4fb0", fx2: "#ffe14f", bullet: "heart", bg: "#1c0822" },
+  { key: "B", title: "メカ少女", desc: "銀髪ボブ、白とシアンの装甲、背中のスラスター。レーザー。",
+    skin: "#ffe8de", hair: "#cfdcff", eye: "#20b8ff", top: "#f4f8ff", sleeve: "#2a3550", skirt: "#2a3550", skirtH: 0.13, skirtW: 0.34,
+    ribbon: "#20e0ff", legs: "#1c2236", shoes: "#e8eef8", line: "#1a2438", style: "bob", acc: ["headset", "thrusters"],
+    weapon: "gun", fx: "#30e0ff", fx2: "#ffffff", bullet: "laser", bg: "#050c1a" },
+  { key: "C", title: "巫女", desc: "黒髪ロング、赤い袴と大きなリボン。お札と花びら。",
+    skin: "#ffe8de", hair: "#1e1624", eye: "#b02030", top: "#ffffff", sleeve: "#ffffff", sleeveR: 0.05, skirt: "#d01c2c", skirtH: 0.5, skirtW: 0.42,
+    ribbon: "#e0202c", legs: "#ffffff", shoes: "#7a4a2a", line: "#2a1418", style: "long", acc: ["bigbow"],
+    weapon: "ofuda", fx: "#ffd860", fx2: "#ff9ac0", bullet: "ofuda", bg: "#160a08" },
+  { key: "D", title: "小悪魔", desc: "角とコウモリの羽、黒と紫のドレス。紫の炎の弾。",
+    skin: "#fbe4e0", hair: "#3a2050", eye: "#ff3060", top: "#1a1020", sleeve: "#1a1020", skirt: "#1a1020", frill: "#a040ff",
+    ribbon: "#a040ff", legs: "#120a18", shoes: "#2a1a30", line: "#0a040e", style: "long", acc: ["horns", "batwings"],
+    weapon: "claw", fx: "#b040ff", fx2: "#ff3080", bullet: "flame", bg: "#0c0414" },
+];
+
+// 固定シードの乱数(静止画を毎回同じにする)
+function rng(seed) { return () => ((seed = (seed * 16807) % 2147483647) / 2147483647); }
+
+function glowMat(scene, hex, k = 1, alpha) {
+  const m = new BABYLON.StandardMaterial("g" + hex + k + alpha, scene);
+  m.diffuseColor = C("#000000"); m.specularColor = C("#000000");
+  m.emissiveColor = C(hex).scale(k); m.disableLighting = true; m.backFaceCulling = false;
+  if (alpha != null) m.alpha = alpha;
+  return m;
+}
+function put(mesh, mat, pos, s = 1, rot) {
+  mesh.material = mat; mesh.position = pos;
+  mesh.scaling = typeof s === "number" ? V(s, s, s) : V(...s);
+  if (rot) mesh.rotation = V(...rot);
+  return mesh;
+}
+
+// 弾・銃口・ヒットの見本(静止)
+function effects(scene, d, muzzle) {
+  const R = rng(d.key.charCodeAt(0) * 97 + 7);
+  const dir = V(-1, 0.04, 0), hit = muzzle.add(dir.scale(2.3));
+  const main = glowMat(scene, d.fx, 1.2), sub = glowMat(scene, d.fx2, 1.1), white = glowMat(scene, "#ffffff", 1.3);
+  const soft = glowMat(scene, d.fx, 0.8, 0.35);
+
+  // 銃口の光
+  put(BABYLON.MeshBuilder.CreateSphere("mz", { diameter: 1 }, scene), white, muzzle, 0.07);
+  put(fan("mzs", SHAPES.star(1, 0.25, 4), scene), main, muzzle, 0.16, [0, 0, 0.3]);
+  put(BABYLON.MeshBuilder.CreateTorus("mzr", { diameter: 1, thickness: 0.04, tessellation: 32 }, scene), soft, muzzle.add(V(-0.05, 0, 0)), 0.22, [0, 0, Math.PI / 2]);
+
+  const N = 7;
+  for (let i = 0; i < N; i++) {
+    const t = 0.25 + i * 0.29, wob = Math.sin(i * 1.7) * 0.06;
+    const p = muzzle.add(dir.scale(t)).add(V(0, wob, Math.cos(i * 1.3) * 0.05));
+    if (d.bullet === "heart") {
+      put(fan("h", SHAPES.heart(), scene), i % 3 === 2 ? sub : main, p, 0.07, [0, 0, -0.2 + R() * 0.4]);
+      put(BABYLON.MeshBuilder.CreateCylinder("tr", { height: 1, diameterTop: 0.04, diameterBottom: 0 }, scene), soft, p.add(V(0.12, 0, 0)), [1, 0.22, 1], [0, 0, Math.PI / 2]);
+    } else if (d.bullet === "ofuda") {
+      put(BABYLON.MeshBuilder.CreateBox("o", { width: 0.06, height: 0.12, depth: 0.004 }, scene), glowMat(scene, "#fff4d0", 1.1), p, 1, [0, 0.3, R() * 1.2 - 0.6]);
+      put(fan("pt", SHAPES.flower(), scene), sub, p.add(V(R() * 0.2 - 0.1, 0.1 + R() * 0.1, 0.05)), 0.03, [0, 0, R() * 3]);
+    } else if (d.bullet === "flame") {
+      put(BABYLON.MeshBuilder.CreateSphere("fl", { diameter: 1 }, scene), main, p, 0.07 + (i % 2) * 0.02);
+      put(BABYLON.MeshBuilder.CreateCylinder("ft", { height: 1, diameterTop: 0, diameterBottom: 0.08 }, scene), glowMat(scene, d.fx2, 0.9, 0.55), p.add(V(0.09, 0.01, 0)), [1, 0.18, 1], [0, 0, -Math.PI / 2 - 0.15]);
+    }
+  }
+  if (d.bullet === "laser") for (const off of [0, 0.07, -0.07]) {
+    const len = 2.3, mid = muzzle.add(dir.scale(len / 2)).add(V(0, off, off * 0.5));
+    put(BABYLON.MeshBuilder.CreateCylinder("lz", { height: len, diameter: off ? 0.012 : 0.022 }, scene), white, mid, 1, [0, 0, Math.PI / 2 - 0.04]);
+    if (!off) put(BABYLON.MeshBuilder.CreateCylinder("lzo", { height: len, diameter: 0.09 }, scene), soft, mid, 1, [0, 0, Math.PI / 2 - 0.04]);
+    if (!off) for (let k = 1; k < 5; k++) put(BABYLON.MeshBuilder.CreateTorus("hx", { diameter: 0.14, thickness: 0.008, tessellation: 6 }, scene), main, muzzle.add(dir.scale(k * 0.45)), 1, [0, 0, Math.PI / 2]);
+  }
+
+  // 粒
+  for (let i = 0; i < 40; i++) {
+    const p = muzzle.add(dir.scale(R() * 2.4)).add(V(0, (R() - 0.5) * 0.45, (R() - 0.5) * 0.4));
+    put(BABYLON.MeshBuilder.CreateSphere("sp", { diameter: 1, segments: 4 }, scene), R() < 0.3 ? white : (R() < 0.5 ? sub : main), p, 0.008 + R() * 0.014);
+  }
+
+  // ヒット: 輪・光の筋・コア
+  put(BABYLON.MeshBuilder.CreateSphere("hc", { diameter: 1 }, scene), white, hit, 0.16);
+  put(BABYLON.MeshBuilder.CreateSphere("hc2", { diameter: 1 }, scene), soft, hit, 0.38);
+  put(BABYLON.MeshBuilder.CreateTorus("hr", { diameter: 1, thickness: 0.03, tessellation: 40 }, scene), main, hit, 0.6, [Math.PI / 2 - 0.3, 0, 0]);
+  put(BABYLON.MeshBuilder.CreateTorus("hr2", { diameter: 1, thickness: 0.02, tessellation: 40 }, scene), sub, hit, 0.85, [0.4, 0.5, 0]);
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2 + R() * 0.2, l = 0.25 + R() * 0.3;
+    put(BABYLON.MeshBuilder.CreateBox("ray", { width: 1, height: 0.012, depth: 0.012 }, scene), i % 2 ? main : white,
+      hit.add(V(Math.cos(a) * (0.2 + l / 2), Math.sin(a) * (0.2 + l / 2), 0)), [l, 1, 1], [0, 0, a]);
+  }
+  put(fan("hs", SHAPES.star(1, 0.3, 4), scene), sub, hit.add(V(0, 0, 0.05)), 0.32, [0, 0, 0.2]);
+}
+
+function card(d) {
+  const el = document.createElement("div");
+  el.className = "card";
+  el.innerHTML = `<canvas></canvas><div class="cap"><b>${d.key}. ${d.title}</b>${d.desc}</div>`;
+  document.getElementById("grid").appendChild(el);
+  const canvas = el.querySelector("canvas");
+  const engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer: true });
+  const scene = new BABYLON.Scene(engine);
+  scene.clearColor = BABYLON.Color4.FromHexString(d.bg + "ff");
+  scene.ambientColor = new BABYLON.Color3(1, 1, 1);
+  const cam = new BABYLON.ArcRotateCamera("cam", Math.PI / 2 + 0.3, 1.4, 2.2, V(-0.6, 0.78, 0), scene);
+  cam.fov = 0.7; cam.attachControl(canvas, true); cam.wheelPrecision = 80;
+  const hemi = new BABYLON.HemisphericLight("h", V(0.2, 1, 0.5), scene);
+  hemi.intensity = 0.55; hemi.groundColor = C(d.bg).scale(3);
+  const dl = new BABYLON.DirectionalLight("d", V(0.3, -0.6, -1), scene); dl.intensity = 0.55;
+  const rim = new BABYLON.DirectionalLight("r", V(0.2, -0.2, 1), scene); rim.intensity = 0.5; rim.diffuse = C(d.fx);
+
+  const g = GIRL.build(scene, d);
+  effects(scene, d, g.muzzle);
+
+  const floor = BABYLON.MeshBuilder.CreateDisc("fl", { radius: 0.55, tessellation: 48 }, scene);
+  floor.rotation.x = Math.PI / 2; floor.position.y = 0.002;
+  floor.material = glowMat(scene, d.fx, 0.25, 0.35);
+  const ring = BABYLON.MeshBuilder.CreateTorus("ring", { diameter: 1.1, thickness: 0.012, tessellation: 64 }, scene);
+  ring.material = glowMat(scene, d.fx, 1);
+
+  const gl = new BABYLON.GlowLayer("glow", scene, { blurKernelSize: 48 });
+  gl.intensity = 0.9;
+  engine.runRenderLoop(() => scene.render());
+  addEventListener("resize", () => engine.resize());
+}
+DESIGNS.forEach(card);
+</script>
+</body>
+</html>

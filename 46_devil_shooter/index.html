@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>day46 小悪魔シューティング</title>
+<script src="https://cdn.jsdelivr.net/npm/babylonjs@7.31.0/babylon.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0c0414; font-family: "Hiragino Sans", sans-serif; color: #f6eaff; }
+  #c { width: 100%; height: 100%; display: block; outline: none; }
+  .hud { position: fixed; pointer-events: none; text-shadow: 0 0 10px #b040ff, 0 0 2px #000; }
+  #tl { top: 18px; left: 22px; font-size: 13px; letter-spacing: .12em; opacity: .9; }
+  #score { font-size: 34px; font-weight: 800; letter-spacing: .04em; display: block; color: #fff; }
+  #cross { left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 2px solid #ff80c0; border-radius: 50%;
+           box-shadow: 0 0 12px #ff3080, inset 0 0 8px #ff3080; }
+  #cross::after { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; background: #fff; border-radius: 50%; }
+  #sp { left: 50%; bottom: 34px; width: 260px; margin-left: -130px; text-align: center; font-size: 12px; letter-spacing: .2em; }
+  #sp .bar { height: 8px; margin-top: 6px; border-radius: 4px; background: #2a1438; overflow: hidden; border: 1px solid #5a2a70; }
+  #spbar { height: 100%; background: linear-gradient(90deg, #b040ff, #ff3080); }
+  #sp.ready { color: #fff; text-shadow: 0 0 12px #ff3080, 0 0 24px #ff3080; }
+  #sp.ready .bar { box-shadow: 0 0 14px #ff3080; }
+  #lock { top: 22px; left: 50%; width: 320px; margin-left: -160px; text-align: center; font-size: 14px; letter-spacing: .15em; display: none; }
+  #lock .bar { height: 6px; margin-top: 6px; background: #300a14; border-radius: 3px; overflow: hidden; }
+  #lockhp { height: 100%; background: linear-gradient(90deg, #ff2a40, #ffb020); transition: width .08s; }
+  #reticle { display: none; transform: translate(-50%, -50%); }
+  #reticle::before, #reticle::after { content: ""; position: absolute; inset: 0; border: 3px dashed #ff3080; border-radius: 50%;
+    animation: spin 1.6s linear infinite; box-shadow: 0 0 14px #ff3080; }
+  #reticle::after { inset: 18%; border: 2px solid #b040ff; border-style: solid none; animation-duration: .9s; animation-direction: reverse; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #help { right: 22px; bottom: 20px; font-size: 12px; line-height: 1.8; text-align: right; opacity: .75; }
+  #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+           background: radial-gradient(circle, #2a0c3acc, #0c0414ee); cursor: pointer; }
+  #start b { font-size: 30px; letter-spacing: .3em; text-shadow: 0 0 18px #ff3080, 0 0 40px #b040ff; }
+  #start span { font-size: 13px; opacity: .8; letter-spacing: .1em; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud" id="tl">SCORE<span id="score">0</span>撃破 <span id="kills">0</span></div>
+<div class="hud" id="cross"></div>
+<div class="hud" id="reticle"></div>
+<div class="hud" id="lock"><span id="lockname"></span><div class="bar"><div id="lockhp"></div></div></div>
+<div class="hud" id="sp">ENTER 必殺<div class="bar"><div id="spbar"></div></div></div>
+<div class="hud" id="help">マウス 視点 ・ 弾は自動<br>ENTER 必殺 ・ SHIFT 注目 オン/オフ<br>注目中 A / D 左右</div>
+<div id="start" onclick="document.getElementById('c').click()"><b>クリックで開始</b><span>マウスで狙う ・ Esc で一時停止</span></div>
+<script src="defs.js"></script>
+<script src="girl.js"></script>
+<script src="fx.js"></script>
+<script src="world.js"></script>
+<script src="enemies.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

@@ -48,6 +48,11 @@
 | 42 | 津波避難シミュレータ(Julia + Agents.jl + GLMakie)| `42_tsunami_evacuation/`(`julia --project=. run.jl`)|
 | 43 | Programmer Dvorak のチートシート(SwiftUI)| `43_dvorak_sheet/`(`cd 43_dvorak_sheet && swift run`)|
 | 44 | ドット絵のダンスと草原ラン(48x48、スカートの女性2キャラ。キャラ作成パネル、Zig → WASM のゲーム)| [`44_pixel_dance/index.html`](https://kilphis.github.io/hundred-challenge/44_pixel_dance/index.html), [`44_pixel_dance/game.html`](https://kilphis.github.io/hundred-challenge/44_pixel_dance/game.html) |
+| 45 | PPAP のネタ動画(ピコ太郎の動画に Apple を足す)| `45_ppap_apple/` |
+| 46 | 小悪魔シューティング(エフェクト重視の3D、Babylon.js)| `46_devil_shooter/index.html` |
+| 47 | ユニット召喚の陣取りバトル(Odin + raylib)| `47_unit_battle/`(`cd 47_unit_battle && odin run .`)|
+| 48 | 筆書きアプリ(保存と取り消しだけ、Lua + LÖVE)| `48_brush_love/`(`./run.sh`)|
+| 49 | アイスホッケー風の駒飛ばし対戦(iPad の Web、Go)| `49_ice_puck/`(`./build_web.sh`)|
 
 ブラウザで動く日は表のリンクから遊べる(GitHub Pages)。
 

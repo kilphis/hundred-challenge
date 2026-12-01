@@ -1,0 +1,21 @@
+---
+import { POSTS } from "../data/posts";
+const base = import.meta.env.BASE_URL;
+---
+<section class="posts">
+  <h2 class="serif">記事</h2>
+  <ul>{POSTS.map(p => (
+    <li><a href={`${base}posts/${p.slug}`} target="_blank" rel="noopener"><time>{p.date}</time><span>{p.title}</span></a></li>
+  ))}</ul>
+</section>
+<style>
+.posts{padding:48px 44px;max-width:900px}
+h2{font-size:22px;margin-bottom:12px}
+ul{list-style:none;padding:0}
+li{border-top:1px solid #0002}
+li:last-child{border-bottom:1px solid #0002}
+a{display:flex;gap:20px;padding:14px 0;text-decoration:none}
+time{color:var(--mute);font-size:13px;white-space:nowrap}
+a:hover span{color:var(--accent)}
+@media (max-width:800px){.posts{padding:36px 16px}a{flex-direction:column;gap:2px}}
+</style>

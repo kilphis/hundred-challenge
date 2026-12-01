@@ -1,0 +1,13 @@
+---
+import { POSTS } from "../../data/posts";
+import "../../styles/global.css";
+export function getStaticPaths() { return POSTS.map(p => ({ params: { slug: p.slug }, props: { p } })); }
+const { p } = Astro.props; const base = import.meta.env.BASE_URL;
+---
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{p.title}</title></head>
+<body><main style="max-width:680px;margin:0 auto;padding:40px 16px">
+<p><a href={base}>← 戻る</a></p>
+<h1 class="serif" style="margin:16px 0 4px;font-size:26px;line-height:1.4">{p.title}</h1>
+<p style="color:var(--mute);margin-bottom:24px">{p.date}</p>
+{p.body.map(t => <p style="margin-bottom:1em">{t}</p>)}
+</main></body></html>

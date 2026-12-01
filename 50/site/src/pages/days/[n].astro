@@ -1,0 +1,15 @@
+---
+import { DAYS } from "../../data/days";
+import "../../styles/global.css";
+export function getStaticPaths() { return DAYS.map(d => ({ params: { n: String(d.n) }, props: { d } })); }
+const { d } = Astro.props; const base = import.meta.env.BASE_URL;
+---
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Day {d.n} {d.title}</title></head>
+<body><main style="max-width:760px;margin:0 auto;padding:40px 16px">
+<p><a href={base}>← 一覧</a></p>
+<h1 class="serif" style="margin:16px 0 4px">Day {d.n}　{d.title}</h1>
+<p style="color:var(--mute)">{d.tech}</p>
+{d.thumb && <div style="margin:24px 0;aspect-ratio:4/3;border-radius:6px;overflow:hidden"><img src={`${base}thumbs/${d.thumb}`} alt="" /></div>}
+{d.okimochi && <section style="margin:24px 0"><h2 style="font-size:16px;margin-bottom:8px">作ったときの気持ち</h2><p style="white-space:pre-wrap;color:#333">{d.okimochi}</p></section>}
+{d.run && <p>実行: <code>{d.run}</code></p>}
+</main></body></html>

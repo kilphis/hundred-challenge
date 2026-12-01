@@ -1,0 +1,522 @@
+[
+ {
+  "n": 1,
+  "dir": "01_shooting",
+  "okimochi": "",
+  "title": "縦スクロール弾幕シューティング",
+  "tech": "ターミナル",
+  "thumb": "01.jpg",
+  "url": null,
+  "run": "uv run 01_shooting/shooting.py"
+ },
+ {
+  "n": 2,
+  "dir": "02_gacha",
+  "okimochi": "",
+  "title": "ガチャ",
+  "tech": "ターミナル ANSI エフェクト",
+  "thumb": "02.jpg",
+  "url": null,
+  "run": "uv run 02_gacha/gacha.py"
+ },
+ {
+  "n": 3,
+  "dir": "03_bookstore",
+  "okimochi": "",
+  "title": "本屋のピックアップコーナー",
+  "tech": "Three.js",
+  "thumb": "03.jpg",
+  "url": "https://kilphis.github.io/hundred-challenge/03_bookstore/bookstore.html",
+  "run": null
+ },
+ {
+  "n": 4,
+  "dir": "04_hakoniwa",
+  "okimochi": "ドアと部屋という設計図を元にゲームを組み立ててみた。\nそこに剣と敵、鍵とドア、スイッチというギミックを追加してみた。\nすっごいゼルダの伝説っぽくなった。\n\nこれは、ゲームのロジックがある程度ゲームデザインを規定することになるという、逆の検証になって面白いのではないか？\n\nいや、ここで最初の剣を無くしてみよう\nそこで部屋とドアを活用するゲームを考えてみる。部屋が5個ある。\nそこで何ができる？\n鬼ごっこができるな。\n\nそう思ったら、このゲームが青鬼に見えてきた。\n\n箱庭型ゲーム、なかなか面白い。\n\n\n### きっかけ\n友人が時のオカリナリメイクの話をし出して、私がゼルダのバグありRTAで使われるガノン城ワープバグについて話した。\nそしてふと何が起こったらそんなバグが、しかも再現性のあるバグ、が起きるのだろうかと疑問に思った。ポインタアドレスのバグだろうか？オーバーフローによるものか？\nコンシスで学んだ知識を元に立てられるようになった仮説を持って、claudeに調べさせると(時オカのような対策でも、機械語からCへの逆変換がされていることを知って驚愕したが)どうやらドアと遷移先、その情報を間にある表が管理していて、その表の参照する場所が違うから起きるのだということを知った。\nはっきり言って面白くない？\nドアの処理一つにプロのエンジニアが苦戦をしている。それだけでも面白いし、確かに複数の部屋を作ろうとしたらドアのロジックに工夫がいるんだというのもわかる。\n\n確かにその部屋から遷移する先の情報が複数あると、どのドアを通ったか、そのドアはどの部屋に遷移するか、っていう情報が必要になる。\n確かにその情報をドア自体に持たせることもできるし、部屋もしくはロジックに持たせることもできる。\nClaudeはここで使っている設計手法をデータ駆動型と言っていた。\n面白い",
+  "title": "箱庭ゲーム",
+  "tech": "pygame-ce",
+  "thumb": "04.jpg",
+  "url": null,
+  "run": "uv run 04_hakoniwa/hakoniwa.py"
+ },
+ {
+  "n": 5,
+  "dir": "05_kaiwa_game",
+  "okimochi": "自分で絵を描いてゲームにした。\nノベルゲー風味# PUKEY GODDESS SHOT TRICK\nに触発されて作ってみたけど、絵が雑すぎてネタ画像になっちった。\n\n最近見た読書バーっぽいのも入っている。\nこのアプリを開いてユーザーが読書をするようになったら面白いなと。\n\n雑談というか、最近の個人的な悩みは議論とか、評論的なのをやりたいんだよね\nだからそれが反映されて、ニュースを取得して世間話を会話にする、みたいなのになったんだと思う。\n確かになんか豆知識を述べるだけのキャラクターにもできたわけだ。\n事故に関するセキュリティインシデントを紹介する店主でも面白そう。\nこのケースで、、、とか。話のオチもつけてくれて、的な",
+  "title": "自作イラストのゲーム",
+  "tech": "",
+  "thumb": "05.jpg",
+  "url": "https://kilphis.github.io/hundred-challenge/05_kaiwa_game/game.html",
+  "run": null
+ },
+ {
+  "n": 6,
+  "dir": "06_image_grid",
+  "okimochi": "",
+  "title": "画像 → グリッド",
+  "tech": "",
+  "thumb": "06.jpg",
+  "url": "https://kilphis.github.io/hundred-challenge/06_image_grid/index.html",
+  "run": null
+ },
+ {
+  "n": 7,
+  "dir": "07_ballgame",
+  "okimochi": "",
+  "title": "跳ね返るボールの最小ゲームループ",
+  "tech": "C#",
+  "thumb": "07.jpg",
+  "url": null,
+  "run": "dotnet run 07_ballgame/ballgame.cs"
+ },
+ {
+  "n": 8,
+  "dir": "08_asset_stack",
+  "okimochi": "",
+  "title": "asset-stack",
+  "tech": "",
+  "thumb": null,
+  "url": null,
+  "run": "08_asset_stack/README.md"
+ },
+ {
+  "n": 9,
+  "dir": "09_drive",
+  "okimochi": "",
+  "title": "自動運転ドライブ",
+  "tech": "",
+  "thumb": "09.jpg",
+  "url": "https://kilphis.github.io/hundred-challenge/09_drive/drive.html",
+  "run": null
+ },
+ {
+  "n": 10,
+  "dir": "10_archery",
+  "okimochi": "",
+  "title": "的当て / 的当て 3D",
+  "tech": "",
+  "thumb": "10.jpg",
+  "url": "https://kilphis.github.io/hundred-challenge/10_archery/archery.html",
+  "run": null
+ },
+ {
+  "n": 11,
+  "dir": "11_cart_archer",
+  "okimochi": "",
+  "title": "馬車とゴースト",
+  "tech": "",
+  "thumb": "11.jpg",
+  "url": "https://kilphis.github.io/hundred-challenge/11_cart_archer/cart_archer.html",
+  "run": null
+ },
+ {
+  "n": 12,
+  "dir": "12_gallery",
+  "okimochi": "",
+  "title": "成果物ギャラリー",
+  "tech": "",
+  "thumb": "12.jpg",
+  "url": "https://kilphis.github.io/hundred-challenge/12_gallery/gallery.html",
+  "run": null
+ },
+ {
+  "n": 13,
+  "dir": "13_typing_battle",
+  "okimochi": "友達が隣でやっている農場経営ゲームを作ってみたくなった。\n\n途中でアイデアが尽きた。でも「人を雇って道を作る」という物流要素を足してみたら面白くなった。\n\nまず、倉庫を持たずフィールドに所持アイテムを置いておく、というアイデアが斬新すぎた。これを",
+  "title": "Rust",
+  "tech": "",
+  "thumb": null,
+  "url": null,
+  "run": "cd 13_typing_battle && cargo run"
+ },
+ {
+  "n": 14,
+  "dir": "14_farm",
+  "okimochi": "騎馬戦のゲーム、急に運動会がフラッシュバックして作りたくなった。\n\nキングダム的な戦争のモデルをゲームに落とし込みたかったのだけど、ゲームテンポが早すぎて知能戦に全然ならない。拡張を続けていけば理想に近づいていくと思う。むしろ、農場ゲームと違って理想が存在している。\n\n今回はRustでゲームを作り、wasmを使ってブラウザで遊べるようにしてみた。取っ組み合いを表現するのが難しい。連打に最初claudeがやったんだけど、それだとゲーム体験が良くないよなと思って長押しにした。\n\nでもそしたら\"一対一になった時に泥沼化する\"という指摘が出た。ノードとして表現するから難しいんだよな。",
+  "title": "farm",
+  "tech": "Rust",
+  "thumb": null,
+  "url": null,
+  "run": "cd 14_farm && cargo run"
+ },
+ {
+  "n": 15,
+  "dir": "15_kibasen",
+  "okimochi": "",
+  "title": "騎馬戦",
+  "tech": "Rust + macroquad, WASM",
+  "thumb": "15.jpg",
+  "url": "https://kilphis.github.io/hundred-challenge/15_kibasen/web/",
+  "run": null
+ },
+ {
+  "n": 16,
+  "dir": "16_robot_surgery",
+  "okimochi": "博士と道化師、という動画で「レースゲームをやりこんだ少年が、天才レーサーとして活躍している」から「ロボット手術をやりこんだ少年が、天才外科医として台頭する可能性がある」という話を聞いて、手術ゲームを作りたくなった。\n\n現実世界をシミュレートする、というのは難しい。まず「何をモデル化するのか」がきちんと定まっていないと、何をすればいいのかわからなくなる。\n\n先に2Dゲームを作ってもらったが、一度形になることでこんな感じか、と\n[[70_hundred_challenge/16_robot_surgery/plan]]\nに書いてあるとおり",
+  "title": "ロボット手術シミュレーション",
+  "tech": "C# + Raylib-cs",
+  "thumb": "16.jpg",
+  "url": null,
+  "run": "cd 16_robot_surgery && dotnet run"
+ },
+ {
+  "n": 17,
+  "dir": "17_mouse_run",
+  "okimochi": "ジャンプができないバグがあったんだけど、下のこの原因好きすぎる\n\n原因\n落下中に床とぶつかると、床から最大1.5cm上で止まることがありました。地面に立っているかの判定は0.05cmまでしか許さないので、隙間がそれより大きいと宙に浮いた扱いになり、ジャンプを受け付けませんでした。",
+  "title": "ネズミになってリビングと壁裏を走るゲーム",
+  "tech": "Three.js",
+  "thumb": "17.jpg",
+  "url": "https://kilphis.github.io/hundred-challenge/17_mouse_run/index.html",
+  "run": null
+ },
+ {
+  "n": 18,
+  "dir": "18_cloud_giant",
+  "okimochi": "高校生の頃に閃いた雲のおじさんをvtuberみたいに動かしたら面白いのではないか、というのを、svgで2Dを描写するpixiJSを知ったことをきっかけに実装してみた。\n\nイラストを作る、自分のイメージを落とし込むというのが本当に難しい。そもそも雲をお題として親しみのあるキャラクターを作成するのが難しかった。技術的にも、小さいボディから大きなボディへと変形するときの整合性を保つのも難しいだろう。しかしそれよりも、雲だけで顔を作るのが本当に難しい。\n\nとりあえずカメラから表情を取得してそれに合わせてキャラクターを動かすというのはできた。いや待って、眉毛とか口とかをどうやって認識しているの？！それさらっと実装できちゃったけどなんか壁を一つ知らないうちに超えてない？\n\n生成AIにも「ラフ案を制作して」でいい感じのものができるのが確認できた。geminiにおじさんの線画を作らせたが、良さげな感じではあった。人間ではなく、雲のおじさんを出しても雰囲気はいい感じだった。でも、pixijsで絵にするところでダメだった。\n\n次は3Dで作ったモデルに光を当てて、2次元で描写するようにすると横向いた時とかもうまくいくのかもしれない。",
+  "title": "雲の巨人",
+  "tech": "PixiJS",
+  "thumb": "18.jpg",
+  "url": "https://kilphis.github.io/hundred-challenge/18_cloud_giant/index.html",
+  "run": null
+ },
+ {
+  "n": 19,
+  "dir": "19_samurai",
+  "okimochi": "",
+  "title": "侍の3Dモデル",
+  "tech": "Three.js",
+  "thumb": "19.jpg",
+  "url": "https://kilphis.github.io/hundred-challenge/19_samurai/motion_check.html",
+  "run": null
+ },
+ {
+  "n": 20,
+  "dir": "20_samurai_duel",
+  "okimochi": "",
+  "title": "侍との立ち合い",
+  "tech": "Three.js",
+  "thumb": "20.jpg",
+  "url": "https://kilphis.github.io/hundred-challenge/20_samurai_duel/index.html",
+  "run": null
+ },
+ {
+  "n": 21,
+  "dir": "21_mouse_climb",
+  "okimochi": "この前のネズミのモデルを有効活用しようと、3Dモデルを2Dゲームとして動かすゲームを作りたかった。\n\n「面白いゲームのアイデア」が全然湧かない。勝ち筋が見えない。上に登るゲームにしようと思ったけど、それでどうしようかって感じ。\n\n指示が具体的すぎるのかな。ギミックとアイデアを同時に行おうとしているからだろうか。最初はもっと曖昧な指示だった気がする。試しに「敵を追加して」ってプロンプトしよう。\n\n次のアイデア: 3階建てのマンションに...",
+  "title": "ネズミの壁のぼり",
+  "tech": "Three.js",
+  "thumb": "21.jpg",
+  "url": "https://kilphis.github.io/hundred-challenge/21_mouse_climb/index.html",
+  "run": null
+ },
+ {
+  "n": 22,
+  "dir": "22_tda_tutorial",
+  "okimochi": "",
+  "title": "TDA 分析チュートリアル",
+  "tech": "Three.js",
+  "thumb": "22.jpg",
+  "url": "https://kilphis.github.io/hundred-challenge/22_tda_tutorial/index.html",
+  "run": null
+ },
+ {
+  "n": 23,
+  "dir": "23_task_board",
+  "okimochi": "",
+  "title": "画像解析タスク看板",
+  "tech": "",
+  "thumb": "23.jpg",
+  "url": "https://kilphis.github.io/hundred-challenge/23_task_board/index.html",
+  "run": null
+ },
+ {
+  "n": 24,
+  "dir": "24",
+  "okimochi": "",
+  "title": "",
+  "tech": "欠番",
+  "thumb": null,
+  "url": null,
+  "run": null
+ },
+ {
+  "n": 25,
+  "dir": "25_tashousen",
+  "okimochi": "前日メモリリーク→Rustによるゲームエンジン→マルチコア並列処理を活用したゲーム開発、というふうに興味関心が進んでいった。そこで、「さまざまなユニットが同時多発的に対戦するゲーム」を題材にしたらよりよく学べるだろう、と考え、将棋をもっと戦争に寄せたような群対群の戦いを作ってみた。\n\nゲーム性を成立させるのは難しかった。あと、マルチコア処理の効果がどれだけ出ているのかはわからなかった。claudeの分析によると処理速度は3.7倍早くなっているらしいが。\n\nクロックで将棋のコマが勝手に動いて面白かった。並列処理というと音楽の処理をやって、イベント処理をやって、位置の計算をやって...という作業かと思っていたが、複数の点の座標計算を同時に行うというのもそれに当たるのだなという学び。\n\n[[Text Substitutions.plist]]",
+  "title": "多将戦",
+  "tech": "Rust + macroquad",
+  "thumb": "25.jpg",
+  "url": null,
+  "run": "25_tashousen/ / cargo run --release"
+ },
+ {
+  "n": 26,
+  "dir": "26_boids",
+  "okimochi": "え、これsakana.aiのホームページで見るようなやつじゃん。おもろ。",
+  "title": "Boids で並列処理を学ぶ",
+  "tech": "Rust + macroquad + rayon",
+  "thumb": "26.jpg",
+  "url": null,
+  "run": "26_boids/ / cargo run --release"
+ },
+ {
+  "n": 27,
+  "dir": "27_vtuber",
+  "okimochi": "カップヘッドの世界観ってどうやって作ってるのだろう？から始まったプロジェクト。そして人型のvtuberをclaudeに作らせてみたのと合わせてその感触を確かめてみた。\n\n実際にあれはアニメと同じ技法でひたすら絵を書いてコマ送りでキャラの動きを書いているっぽく、私が真似するのは無理っぽいという見通しになった。いや、前の絵から数フレーム後の動きを少しずつ作る画像生成AIを何回か通したら、キャラの絵が複数できて、アニメーション調のゲームもいけるのでは？\n\nカップヘッドの世界観はラバーアニメという一昔前のアメリカの映画の表現技法らしい。そして、ゲームとしてそういう昔の表現技法を取り入れたのがカップヘッドという名作であるようだ。そういう一つの文化を取り入れて新しいものを作るのも面白いかもしれない。\n\n新しいギミック、おしゃれなロジック、そこから始まるだけでなく、表現の仕方を工夫する。そういうアートのあり方があるのだなと知った。あと画にエフェクトをかけることで異なる雰囲気を演出できるのは面白かった。",
+  "title": "VTuber アバター",
+  "tech": "PixiJS",
+  "thumb": "27.jpg",
+  "url": null,
+  "run": "27_vtuber/index.html"
+ },
+ {
+  "n": 28,
+  "dir": "28_blue_ball",
+  "okimochi": "",
+  "title": "青い球",
+  "tech": "",
+  "thumb": "28.jpg",
+  "url": "https://kilphis.github.io/hundred-challenge/28_blue_ball/index.html",
+  "run": null
+ },
+ {
+  "n": 29,
+  "dir": "29_markets",
+  "okimochi": "今日は先生に褒められたから、14_farmのゲームをもっと洗練させていこうと思う。人に売る水準のゲームを作ることを目的とする。",
+  "title": "加工所と4マーケット",
+  "tech": "Rust + Bevy",
+  "thumb": "29.jpg",
+  "url": null,
+  "run": "29_markets/ / cargo run"
+ },
+ {
+  "n": 30,
+  "dir": "30_branch_predictor",
+  "okimochi": "予測ビットについて質問してたら「実験して見るかい？」という提案を受けたのでその実験をアプリにしようかと。\n\nいやclaudeくんが先走りすぎてわからん。実験だから可視化するパートが今できていなくて、それを行う必要がある。\n\nこのパソコンのプロセッサは3万までの分岐命令がtrueになるかfalseになるかを記憶することができる。いやこわ。意味わからん。\n\n今回はC言語を使った初めてのプロジェクトになった。CとC#ってどれだけ違うんだろう。",
+  "title": "分岐予測器を外から測る",
+  "tech": "C + clang, Apple M4",
+  "thumb": "30.jpg",
+  "url": null,
+  "run": "30_branch_predictor/ / ./run.sh"
+ },
+ {
+  "n": 31,
+  "dir": "31_zombie_konbini",
+  "okimochi": "",
+  "title": "ゾンビ街のコンビニ",
+  "tech": "",
+  "thumb": "31.jpg",
+  "url": "https://kilphis.github.io/hundred-challenge/31_zombie_konbini/index.html",
+  "run": null
+ },
+ {
+  "n": 32,
+  "dir": "32_boids_gpu",
+  "okimochi": "boidsモデルの速度をgpuを使ったらどうなるのだろうと調べたかった。\n\n最近デバッグのループがどんどん長くなってきている。多分コンテキストを圧迫しているのもここだと思うのだけど、個人的にはできればいいし、バグを探すのも一つの楽しみだと思うので、しばらくはやって欲しくないと感じた。というか処理のオーバーを検証しまくるせいで、パソコンが止まるという弊害が生じるのバカだと思う。\n\ngpuを動かすのは、apiで接続している。それは機種によってmetalだとかvulkanだとか色々あるが、wgpuというライブラリでコーダーは一律で記述できる。そしてcpuの並列よりもgpuの処理は圧倒的にはやい。\n\nアルゴリズムを改良したものだとN = 1280000未満まで追いつける。cpuの並列処理もで320000が限界だったので、機械学習エンジニアはgpuをうまく使う処理を書く能力が必要なのだというのを知った。というかパソコンの処理の限界を知るために、このboidsモデルを使った実験はものすごく教材としていい気がする。",
+  "title": "Boids GPU 版",
+  "tech": "Rust + wgpu",
+  "thumb": "32.jpg",
+  "url": null,
+  "run": "32_boids_gpu/ / cargo run --release"
+ },
+ {
+  "n": 33,
+  "dir": "33_pikmin_circle",
+  "okimochi": "宮本氏のインタビュー記事を読んでたら、確かに単純だと思ってた動き、どうやって実装したのだろう、って思って自分でも作ってみた。\n\nピクミンがオリマーに集まってくる。簡単だが「個々のピクミンが重ならない」かつ「ちゃんと整列する」をどう実装すればいいのか悩んだ。大きな円をオリマーの後ろに配置する、というのは読んだけど、具体的にどうすればいいのかわからなかった。\n\n最初は引力と赤緑で集まる様子を再現してたけど、それだとなんか違かったし、円の中でも後ろ側に集まるという寂しい感じになってしまった。\n\n解決したのは、「円の中に席を作っておいて、そこに前から先着順にピクミンを並ばせる」というものだ。確かにこれならできる。グラフ構造を作る必要は初めからなく、ただ配列のn番目に入れるんだな、ってのに気づいた。そう考えると、ピクミンの隊列というのはある意味で二次元の配列なんだな、とそう感じた。",
+  "title": "円に集まる100体",
+  "tech": "ピクミン風、2D",
+  "thumb": "33.jpg",
+  "url": "https://kilphis.github.io/hundred-challenge/33_pikmin_circle/index.html",
+  "run": null
+ },
+ {
+  "n": 34,
+  "dir": "34_dungeon",
+  "okimochi": "",
+  "title": "ダンジョン探索",
+  "tech": "Python、端末",
+  "thumb": "34.jpg",
+  "url": null,
+  "run": "34_dungeon/ / uv run 34_dungeon/dungeon.py"
+ },
+ {
+  "n": 35,
+  "dir": "35_konbini_3d",
+  "okimochi": "この前作ったのがもっと面白くできる、友達が遊んでこうした方が面白そう、って思ったからやった。\n\nすんごい長い時間開発してた。作り込もうと思ったら際限ないね。修正しよう、って思った時、指示の仕方がわからないものはもつれ込む。商品棚の扱いとか、持ち運ぶ時も扱いとか、難しい。客ゾンビの特性みたいなのはうまく言葉にできて伝わるけど、商品の区分の扱いだとか、少しメタ的なものは伝わらない。そんな時に開発側の言葉で伝えるとある程度やりやすいことに気づいた。「イベント→…／ユーザーの動き→…」と動きの流れで書くなど。\n\n機能を作り込むと確かに面白いのだけど、それを振り返ってみると詰め込みすぎてわかりずらいものになってしまう。ちょうど今きた平川くんにやらせてみると、まず目的がわかんない、操作方法がわからない、私がどこにいるかわからない、左下のログに気づかない、実行中のタスクの内容がピンとこない、といったものにつまづいていた。これらは「チュートリアルが適切じゃない」「難易度の上昇設定が雑」になっていると言えるだろう。チュートリアルが自然なゲームってすごいんやなって。\n\nだから、新しい仕事を学ぶときはゾンビが入ってこないだとか、プレイヤーの操作を奪って指示を読むのに集中させるだとか、そういう工夫が必要だと思う。あとログとか状態が見ずらい、っていう問題もあると思う。\n\nあとなんか全体的に画質がガサガサしてた。古いゲームでももっと見やすいだろって感じ。\n\n今回の開発は、一度にclaudeを4つ開いて、タスクを任せて終わったらclear、終わったらclear、というのを繰り返した。合計32回のclearを行っていた。すご。\n\n3dモデル系は満足のいくモデルに調節するのが難しいね。全然納得がいかないのだけど、さりとて微調整するのも難しい。どうしたものか。",
+  "title": "コンビニ店員 × ゾンビ街",
+  "tech": "3D版",
+  "thumb": "35.jpg",
+  "url": "https://kilphis.github.io/hundred-challenge/35_konbini_3d/index.html",
+  "run": null
+ },
+ {
+  "n": 36,
+  "dir": "36_ruby_lisp",
+  "okimochi": "",
+  "title": "Ruby と Lisp の比較",
+  "tech": "コイン集めゲーム",
+  "thumb": "36.jpg",
+  "url": null,
+  "run": "36_ruby_lisp/ / ruby 36_ruby_lisp/main.rb"
+ },
+ {
+  "n": 37,
+  "dir": "37_sand_boss",
+  "okimochi": "不安定な足場、１人称。これを作ってみたい。例えばゼル伝スカウォのクラーケンとかが思いつく。３人称ではあるがピクミン３のボスにもいる。でも１人称で作るとなると、操作感が難しそう。３人称視点でもいいのかも。\n\nアクションゲームを作る、ボスを作ると言っても、ボスのゲームデザインが難しいことに気づいた。だって、倒す手段は？どんな挙動？プレイヤーは何ができる？といったことも考える必要があるからだ。今回はいい案が浮かばなかったのでとりあえず抽象的なまま開発を続けるという手段をとった。「プレイヤーは棒人間」「LLMの指示は\"ボス\"とだけ伝える。」\n\nボスを作るって言ったけど、それはゲームデザインに関わるものなんだよね。この間読んだ記事ではボスとは２種類いて、そのステージで身につけたギミックの応用としてのボスと、プレイヤーの力量を試すタイプのボスがいるらしい。前者はマリオオデッセイ",
+  "title": "砂のボス戦",
+  "tech": "Rust + Bevy",
+  "thumb": "37.jpg",
+  "url": null,
+  "run": "37_sand_boss/ / cargo run --release"
+ },
+ {
+  "n": 38,
+  "dir": "38_raft_river",
+  "okimochi": "",
+  "title": "筏で川下り",
+  "tech": "Rust + Bevy、一人称",
+  "thumb": "38.jpg",
+  "url": null,
+  "run": "38_raft_river/ / cargo run --release"
+ },
+ {
+  "n": 39,
+  "dir": "39_make_ten",
+  "okimochi": "swiftでアプリ作ってみたかった。1年前から考えていたメイクテンの対戦ゲームができた。嬉しい。\n\n今回は大してなかった。claudeにコミットさせる仕組みに苦戦したくらい。ポーランド記法がなかなか伝わらなかった(もしかしたら私が理解を取り違えている可能性はある)が、ユーザーのさわる手順で指示を出したらうまく作れた。\n\nswiftでゲームが作れて嬉しい。エフェクトなり演出なりを増やせば十分リリースできると思う。なんか今回、対戦ビジュアルがものすごくいいものになっているのだけど、偶然なのか、(そうは思わないけど)指示が良かったからなのか、それともswiftだからおしゃれなのになったのかわからない。\n\nこれをjsやrustで作り直したらどのようになるのだろう。間食としてはtailwandに近いのかなって思うけど、そういやどんなライブラリやcssを使ったらどんな見た目になるのか、みたいなのをよくわかっていないな。今後はそういうのも意識して開発してみたい。\n\nだって\"見た目\"って別々の材料を使っても同じ見た目にすることは理論上可能じゃん。そんな中では「コーディングの仕方」もその感触の一つではあると思うのだけど、でもそれはAIにコーディングさせている間は(指示の通りかたに違和感を覚えない限り)わからないじゃん。\n\n明日はヤギの貸し草刈り経営シミュレータでも作ってみようかな。",
+  "title": "メイクテン 2人対戦",
+  "tech": "Swift",
+  "thumb": "39.jpg",
+  "url": null,
+  "run": "39_make_ten/ / swift run"
+ },
+ {
+  "n": 40,
+  "dir": "40_image_cards",
+  "okimochi": "",
+  "title": "金のフレーズ単語帳",
+  "tech": "各単語のイメージ効果、HTML",
+  "thumb": "40.jpg",
+  "url": null,
+  "run": "40_image_cards/ / open 40_image_cards/index.html"
+ },
+ {
+  "n": 41,
+  "dir": "41_walking_lantern",
+  "okimochi": "おしゃれな3dモデルのアート作品を自分でも作ってみたくなった。ママンという作品に惹かれたので、これを歩かせようかと思った。\n\nやっぱ足をしならせてほしい的な指示は難しいな。自分が感じた美しさを言葉にする技能が必要となりすぎる。",
+  "title": "歩く灯籠",
+  "tech": "多脚の彫刻を IK で歩かせ、脚の付け根の曲げを見る。Three.js",
+  "thumb": "41.jpg",
+  "url": "https://kilphis.github.io/hundred-challenge/41_walking_lantern/index.html",
+  "run": null
+ },
+ {
+  "n": 42,
+  "dir": "42_tsunami_evacuation",
+  "okimochi": "数値シミュレーションをやってみたかった。claudeがjuliaはどう？と提案したのでやってみた。\n\nシミュレータを作るっつっても目的のないシミュレートなんて評価の仕様がないし難しいよね。ピクサーの雪のシミュレータだって、現実の雪雪崩の再現ができないと評価しにくいわけだし。\n\nmicro2macroとか、シワから立体を作るものとか、折り紙工学的なもののシミュレータとか作ってみたいのだけど、「何を作りたいのか」が言葉にできなくて難しい。\n\nまず何をするシミュレーションなのか、というものがあるよね。人が詰まって津波に追い付かれて一気に食われたのは衝撃だった。",
+  "title": "津波避難シミュレータ",
+  "tech": "Julia + Agents.jl + GLMakie",
+  "thumb": "42.jpg",
+  "url": null,
+  "run": "42_tsunami_evacuation/ / julia --project=. run.jl"
+ },
+ {
+  "n": 43,
+  "dir": "43",
+  "okimochi": "dvorak配列を身につけたかったから、チートシートを作りたかった。\n\nなんとなく使いにくい感がある。最初作った時はclaudeがエフェクトをつけすぎた、というか高頻度で計算をするようなプログラムだったせいでものすごく重かった。\n\n結構ウィンドウのUIは自由に変えることができる。",
+  "title": "Programmer Dvorak のチートシート",
+  "tech": "SwiftUI",
+  "thumb": null,
+  "url": null,
+  "run": "43_dvorak_sheet/ / cd 43_dvorak_sheet && swift run"
+ },
+ {
+  "n": 43,
+  "dir": "43_dvorak_sheet",
+  "okimochi": "",
+  "title": "Programmer Dvorak のチートシート",
+  "tech": "SwiftUI",
+  "thumb": "43.jpg",
+  "url": null,
+  "run": "43_dvorak_sheet/ / cd 43_dvorak_sheet && swift run"
+ },
+ {
+  "n": 44,
+  "dir": "44",
+  "okimochi": "ドット絵でキャラクターを作成したかった。気づいたら踊らせたり走らせてた。\n\n草原を走らせた時、というかキャラクターを走らせてる時のドット絵がどうしても違和感を持ってしまう。ここら辺にはも少し工夫が必要だ。あと、草原を走らせてると、なんだか浮いているような感覚になってしまう。影が離れているからか？わかんない。最近2DHDアレンジが発売されたドラクエを参考にするといいのだろうか。\n\n今回は最終的にzigを使ったらしい。しかし前から感じていたように、知らないものを使うことはできているが、そこで新しい知見を得ているわけではない気もする。ふむ。\n\nキャラクターをドット絵でパーツを関数を用いて定義すると、いい感じになることを知った。今度は解像度を増やしてやってみたい。てかこれ突き詰めたらvtuberになるな。",
+  "title": "ドット絵のダンスと草原ラン",
+  "tech": "48x48、スカートの女性2キャラ。キャラ作成パネル、Zig → WASM のゲーム",
+  "thumb": null,
+  "url": "https://kilphis.github.io/hundred-challenge/44_pixel_dance/index.html",
+  "run": null
+ },
+ {
+  "n": 44,
+  "dir": "44_pixel_dance",
+  "okimochi": "",
+  "title": "ドット絵のダンスと草原ラン",
+  "tech": "48x48、スカートの女性2キャラ。キャラ作成パネル、Zig → WASM のゲーム",
+  "thumb": "44.jpg",
+  "url": "https://kilphis.github.io/hundred-challenge/44_pixel_dance/index.html",
+  "run": null
+ },
+ {
+  "n": 45,
+  "dir": "45_ppap_apple",
+  "okimochi": "",
+  "title": "PPAP のネタ動画",
+  "tech": "ピコ太郎の動画に Apple を足す",
+  "thumb": "45.jpg",
+  "url": null,
+  "run": "45_ppap_apple/"
+ },
+ {
+  "n": 46,
+  "dir": "46_devil_shooter",
+  "okimochi": "最近はゲーム性を重視していて、エフェクトとか感触みたいなのを置いてきぼりにしてきていたから、ドパガキ向けとしてうるさいアプリを開発してみようとやってみた。\n\n3dのシューティングにしてみたんだけど、移動が難しい空を飛ばせる。",
+  "title": "小悪魔シューティング",
+  "tech": "エフェクト重視の3D、Babylon.js",
+  "thumb": "46.jpg",
+  "url": null,
+  "run": "46_devil_shooter/index.html"
+ },
+ {
+  "n": 47,
+  "dir": "47_unit_battle",
+  "okimochi": "隣の人がやってたクラロワを参考にしてみた。\n\nゲーム性を整えるのが難しいよな。丘を定義したけど、ユニットが積極的に活用しようとしていない。そもそも自動移動を前提とすると丘を陣取る、橋の周りに兵を固める、というのが難しくなる。\n\n人間にするからいけないのかな？「前線」を構成することにして、にゃんこ大戦争みたいに射程で距離を保つようにしたらどうだろうか。",
+  "title": "ユニット召喚の陣取りバトル",
+  "tech": "Odin + raylib",
+  "thumb": "47.jpg",
+  "url": null,
+  "run": "47_unit_battle/ / cd 47_unit_battle && odin run ."
+ },
+ {
+  "n": 48,
+  "dir": "48_brush_love",
+  "okimochi": "discordで見た筆書き、誰かが作ったのをみて俺もやりてぇってなって作った。今回はlua, löveというものを使ってみた。\n\nbrew install caskが使えなかった。そうするとlove .みたいなコマンドも定義されず、わざわざパスで~/.../Applications/love .と入力する必要があるようだった。brew のドットファイルに追記することでlove .という実行コマンドが使えるようになった。\n\n最初はゲームにしようとしたんだけど、無理やりゲームに結びつけるのにも疲れてきた。だから今回はただのアプリにした。するとどうだろう。今回はロジックではなくてファイルシステムをどう校正し、データをどう渡していくかというのに思考が向いた。これはこれで面白かったので、アプリ系統もどんどん作っていきたいと思った。ハッカソン的にはゲームにする必要もなく、演出で報酬を与えるので十分なことがあるだろう。ユーザーにどう報酬を渡すか、という考えも大事だ。",
+  "title": "筆書きアプリ",
+  "tech": "保存と取り消しだけ、Lua + LÖVE",
+  "thumb": "48.jpg",
+  "url": null,
+  "run": "48_brush_love/ / ./run.sh"
+ },
+ {
+  "n": 49,
+  "dir": "49_ice_puck",
+  "okimochi": "ipadで二人で盛り上がれるゲームを作ってみようと考えた。\n\n今回はpcではなくipadで動くゲームを作ろうとした。macでポートを開いてローカルホストからアクセスしようとしたけど失敗した。これは大学wifiでクライアント分離がされているからだというclaudeとの仮説。うーん残念。二人プレイに挑戦するにはいい題材だと考えたんだけど、アドレス直打ちでは失敗した。",
+  "title": "アイスホッケー風の駒飛ばし対戦",
+  "tech": "iPad の Web、Go",
+  "thumb": "49.jpg",
+  "url": null,
+  "run": "49_ice_puck/ / ./build_web.sh"
+ },
+ {
+  "n": 50,
+  "dir": "50",
+  "okimochi": "",
+  "title": "50",
+  "tech": "",
+  "thumb": "50.jpg",
+  "url": null,
+  "run": "cd 50/site && npm run dev / npm run build / src/data/days.ts"
+ }
+]

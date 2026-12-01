@@ -1,0 +1,7 @@
+:root{--paper:#f4efe6;--ink:#222;--mute:#666;--dark:#0e0f12;--accent:#e4572e}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.7 "Hiragino Sans",system-ui,sans-serif;color:var(--ink);background:var(--paper)}
+a{color:inherit}
+body{overflow-x:hidden}
+img{display:block;width:100%;height:100%;object-fit:cover}
+.serif{font-family:Georgia,"Hiragino Mincho ProN",serif}

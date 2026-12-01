@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>新しい技術の下見</title>
+<style>
+  :root { --bg:#ece7dc; --paper:#f8f4ea; --ink:#1b1a18; --sub:#6b655a; --line:#d6cfbf; --code:#24211d; --codefg:#ece6d8; --lua:#2f4a8a; --go:#0b7a8a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.75 "Hiragino Sans","Yu Gothic",system-ui,sans-serif; }
+  main { max-width:1040px; margin:0 auto; padding:28px 20px 48px; }
+  h1 { font-family:"Hiragino Mincho ProN","Yu Mincho",serif; font-size:24px; letter-spacing:.08em; margin:0 0 6px; }
+  .lead { color:var(--sub); margin:0 0 20px; }
+  .summary { background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:14px 18px; margin-bottom:24px; }
+  .summary ul { margin:0; padding-left:1.2em; }
+  .cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+  @media (max-width:820px){ .cards { grid-template-columns:1fr; } }
+  .card { background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:18px 20px; border-top:5px solid var(--c); }
+  .card h2 { margin:0; font-size:20px; color:var(--c); }
+  .card .tag { color:var(--sub); font-size:13px; margin:2px 0 12px; }
+  .card h3 { font-size:14px; margin:16px 0 4px; letter-spacing:.04em; }
+  .card ul { margin:0; padding-left:1.2em; }
+  pre { background:var(--code); color:var(--codefg); border-radius:6px; padding:12px 14px; overflow-x:auto; font:12.5px/1.6 "SF Mono",Menlo,monospace; margin:6px 0 0; }
+  pre .c { color:#9d9481; }
+  code { font-family:"SF Mono",Menlo,monospace; font-size:.92em; background:#e6dfcf; padding:1px 5px; border-radius:4px; }
+  pre code { background:none; padding:0; font-size:inherit; }
+  table { width:100%; border-collapse:collapse; background:var(--paper); border:1px solid var(--line); border-radius:8px; overflow:hidden; margin-top:6px; }
+  th, td { padding:9px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; font-size:14px; }
+  th { background:#efe9dc; font-weight:600; }
+  td:first-child { color:var(--sub); white-space:nowrap; }
+  h2.sec { font-family:"Hiragino Mincho ProN","Yu Mincho",serif; font-size:18px; margin:32px 0 6px; letter-spacing:.06em; }
+  .note { color:var(--sub); font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>day48 の新しい技術の下見</h1>
+  <p class="lead">作るもの:マウスで描いた線を、筆 A(入り・抜き。太さ = 筆圧 × 速さ)で清書する手軽なアプリ。</p>
+
+  <div class="summary">
+    <ul>
+      <li><b>LÖVE</b> … Lua という小さな言語で 2D を描くための枠組み。決まった名前の関数を書くだけで窓が開いて動く。</li>
+      <li><b>Ebitengine</b> … Go 言語用の 2D ゲームライブラリ。型がきっちりした言語で、1つの実行ファイルにまとまる。</li>
+      <li>どちらも「1秒に何十回も画面を描き直す」作り。マウスの点を貯めて、毎回まとめて描く点は同じ。</li>
+    </ul>
+  </div>
+
+  <div class="cards">
+    <section class="card" style="--c:var(--lua)">
+      <h2>Lua + LÖVE</h2>
+      <div class="tag">言語 Lua(軽い動的言語) / 2D 専用の枠組み / 版 11.5</div>
+
+      <h3>どんなもの</h3>
+      <ul>
+        <li><code>main.lua</code> 1枚に <code>love.draw</code> などの決まった名前の関数を書くと、LÖVE がそれを呼んでくれる。</li>
+        <li>Lua はデータ構造が「テーブル」1種類だけ。配列も辞書もこれで書く。配列は <b>1 から数える</b>。</li>
+        <li>型宣言なし、コンパイルなし。保存して <code>love .</code> で即起動。</li>
+      </ul>
+
+      <h3>同じことを書くと(押している間の点を貯めて描く)</h3>
+<pre><code>local strokes, cur = {}, nil
+
+function love.mousepressed(x, y)
+  cur = { {x = x, y = y, t = love.timer.getTime()} }
+end
+
+function love.mousemoved(x, y)
+  if cur then
+    table.insert(cur, {x = x, y = y, t = love.timer.getTime()})
+  end
+end
+
+function love.mousereleased()
+  table.insert(strokes, cur); cur = nil  <span class="c">-- ここで筆Aの清書</span>
+end
+
+function love.draw()
+  love.graphics.clear(0.97, 0.96, 0.92)
+  love.graphics.setColor(0.1, 0.1, 0.1)
+  for _, s in ipairs(strokes) do
+    for _, p in ipairs(s) do
+      love.graphics.circle("fill", p.x, p.y, 4)
+    end
+  end
+end</code></pre>
+
+      <h3>入れ方・動かし方</h3>
+<pre><code>brew install --cask love
+cd 48 &amp;&amp; love .</code></pre>
+      <p class="note">前回の案内で <code>brew install love</code> と書いたのは誤りで、正しくは <code>--cask</code> 付き。</p>
+
+      <h3>このアプリとの相性</h3>
+      <ul>
+        <li>マウスが動くたびに <code>love.mousemoved</code> が呼ばれるので、速く払った線でも点が細かく取れる。筆 A は速さで太さを決めるので、ここが効く。</li>
+        <li>描いた絵を貯める「Canvas」と PNG 保存が標準で付いている(保存先は LÖVE 専用のフォルダ)。</li>
+      </ul>
+
+      <h3>覚えられること</h3>
+      <ul>
+        <li>Lua は他のアプリの「中に埋め込む言語」として広く使われている(エディタの設定、ゲームの改造など)。</li>
+        <li>「枠組みが関数を呼ぶ」作り(コールバック)の典型。</li>
+      </ul>
+    </section>
+
+    <section class="card" style="--c:var(--go)">
+      <h2>Go + Ebitengine</h2>
+      <div class="tag">言語 Go(静的型・コンパイル) / 2D ゲームライブラリ / 版 2.x</div>
+
+      <h3>どんなもの</h3>
+      <ul>
+        <li><code>Update</code>(1秒に60回の更新)・<code>Draw</code>(描画)・<code>Layout</code>(画面の大きさ)の3つを持つ型を作って渡す。</li>
+        <li>Go は型を書く言語だが文法は少なめ。<code>go run .</code> でコンパイルと実行を一度にやる。</li>
+        <li>できあがりは1つの実行ファイル。WASM にしてブラウザでも動かせる。</li>
+      </ul>
+
+      <h3>同じことを書くと(import は省略)</h3>
+<pre><code>type Point struct{ X, Y float32; T time.Time }
+
+type Game struct {
+	strokes [][]Point
+	cur     []Point
+}
+
+func (g *Game) Update() error {
+	x, y := ebiten.CursorPosition()
+	if ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
+		g.cur = append(g.cur, Point{float32(x), float32(y), time.Now()})
+	} else if g.cur != nil {
+		g.strokes = append(g.strokes, g.cur) <span class="c">// ここで筆Aの清書</span>
+		g.cur = nil
+	}
+	return nil
+}
+
+func (g *Game) Draw(screen *ebiten.Image) {
+	screen.Fill(color.RGBA{248, 244, 234, 255})
+	for _, s := range g.strokes {
+		for _, p := range s {
+			vector.DrawFilledCircle(screen, p.X, p.Y, 4, color.Black, true)
+		}
+	}
+}
+
+func (g *Game) Layout(w, h int) (int, int) { return 960, 600 }
+
+func main() { ebiten.RunGame(&amp;Game{}) }</code></pre>
+
+      <h3>入れ方・動かし方</h3>
+<pre><code>brew install go
+cd 48 &amp;&amp; go mod init day48
+go get github.com/hajimehoshi/ebiten/v2
+go run .</code></pre>
+
+      <h3>このアプリとの相性</h3>
+      <ul>
+        <li>マウスの位置は <code>Update</code> のたび(1秒に60回)に読む形。速い払いだと点の間隔が開くので、点の間を曲線でつなぐ手間が少し増える。</li>
+        <li>PNG 保存は Go 標準の <code>image/png</code> で好きな場所に書ける。</li>
+      </ul>
+
+      <h3>覚えられること</h3>
+      <ul>
+        <li>Go はコマンドラインツールやサーバーでよく使われる。ここで覚えた文法がそのまま他に使える。</li>
+        <li>「型にメソッドを付けて、決まった形(インターフェース)を満たす」という考え方。</li>
+      </ul>
+    </section>
+  </div>
+
+  <h2 class="sec">並べると</h2>
+  <table>
+    <tr><th></th><th>Lua + LÖVE</th><th>Go + Ebitengine</th></tr>
+    <tr><td>書き味</td><td>型なし。短く書ける</td><td>型あり。少し長いが間違いをコンパイル時に見つけてくれる</td></tr>
+    <tr><td>マウスの取り方</td><td>動くたびに呼ばれる(細かい)</td><td>1秒60回読みに行く(粗め)</td></tr>
+    <tr><td>起動</td><td><code>love .</code> すぐ</td><td><code>go run .</code> 初回はコンパイルに数十秒</td></tr>
+    <tr><td>配る形</td><td><code>.love</code> ファイル(LÖVE が要る)</td><td>実行ファイル1つ</td></tr>
+    <tr><td>筆 A の移植量</td><td>mockups.html の A 部分(約60行)とほぼ同じ長さ</td><td>型を書くぶん 1.5 倍くらい</td></tr>
+    <tr><td>この先の使い道</td><td>埋め込み言語・小さな 2D 作品</td><td>CLI ツール・サーバー・WASM</td></tr>
+  </table>
+
+  <p class="note" style="margin-top:14px">筆 A に限っていえば、「線の速さを細かく取れる」点で LÖVE のほうが素直に作れる。Go を覚えること自体に価値を感じるなら Ebitengine。</p>
+</main>
+</body>
+</html>
