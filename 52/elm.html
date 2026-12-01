@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elm の下見</title>
+<style>
+  :root { --bg:#ece7dc; --paper:#f8f4ea; --ink:#1b1a18; --sub:#6b655a; --line:#d6cfbf; --code:#24211d; --codefg:#ece6d8; --elm:#1a7f8e; --warn:#a4492c; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.75 "Hiragino Sans","Yu Gothic",system-ui,sans-serif; }
+  main { max-width:900px; margin:0 auto; padding:28px 20px 56px; }
+  h1 { font-family:"Hiragino Mincho ProN","Yu Mincho",serif; font-size:26px; letter-spacing:.08em; margin:0 0 6px; }
+  h2 { font-family:"Hiragino Mincho ProN","Yu Mincho",serif; font-size:19px; margin:36px 0 6px; letter-spacing:.06em; border-left:5px solid var(--elm); padding-left:10px; }
+  h3 { font-size:14px; margin:18px 0 4px; letter-spacing:.04em; color:var(--elm); }
+  .lead { color:var(--sub); margin:0 0 20px; }
+  .box { background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:14px 18px; margin:10px 0; }
+  .box ul { margin:0; padding-left:1.2em; }
+  pre { background:var(--code); color:var(--codefg); border-radius:6px; padding:12px 14px; overflow-x:auto; font:12.5px/1.65 "SF Mono",Menlo,monospace; margin:6px 0 0; }
+  pre .c { color:#9d9481; }
+  pre .k { color:#e0a97a; }
+  pre .t { color:#7fc4cf; }
+  code { font-family:"SF Mono",Menlo,monospace; font-size:.92em; background:#e6dfcf; padding:1px 5px; border-radius:4px; }
+  pre code { background:none; padding:0; font-size:inherit; }
+  table { width:100%; border-collapse:collapse; background:var(--paper); border:1px solid var(--line); border-radius:8px; overflow:hidden; margin-top:6px; }
+  th, td { padding:9px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; font-size:14px; }
+  th { background:#efe9dc; font-weight:600; }
+  td:first-child { color:var(--sub); white-space:nowrap; }
+  .cols { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+  @media (max-width:760px){ .cols { grid-template-columns:1fr; } }
+  .col { background:var(--paper); border:1px solid var(--line); border-top:4px solid var(--elm); border-radius:8px; padding:12px 14px; }
+  .col b { color:var(--elm); }
+  .flow { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:8px 0; font-size:14px; }
+  .flow span.n { background:var(--paper); border:1px solid var(--line); border-radius:6px; padding:6px 12px; }
+  .flow span.a { color:var(--sub); }
+  .note { color:var(--sub); font-size:13px; }
+  .warn { border-left:4px solid var(--warn); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Elm の下見</h1>
+  <p class="lead">day52「信号の問題をゲームにする」の技術候補。まだ使ったことのない言語。</p>
+
+  <div class="box">
+    <ul>
+      <li><b>Elm</b> … ブラウザで動く画面を作るための、小さな関数型言語。書いたものは JavaScript にコンパイルされるので、JS は自分で書かない。</li>
+      <li>特徴は「<b>実行時エラーがほぼ出ない</b>」「<b>コンパイラのエラー文が親切</b>」「<b>作りが1通りに決まっている</b>」の3つ。</li>
+      <li>この問題との相性: 信号 <code>x(t)</code> は「時間を入れると値が出る関数」。Elm では関数をそのまま値として扱えるので、問題の式がほぼそのまま書ける(下の「この問題を Elm で書くと」)。</li>
+    </ul>
+  </div>
+
+  <h2>1. 3つの特徴</h2>
+  <div class="cols">
+    <div class="col"><b>値は書き換えない</b><br>変数への代入も <code>for</code> ループも無い。新しい値を作って返すだけ。「前の状態から次の状態を計算する」書き方に統一される。</div>
+    <div class="col"><b>型が全部つく</b><br><code>Float -> Float</code> のように、入力と出力の型を書く。<code>null</code> や <code>undefined</code> が無く、「値が無いかも」は <code>Maybe</code> で明示する。</div>
+    <div class="col"><b>エラー文が丁寧</b><br>どこが、なぜ違うか、どう直すかを文章で教えてくれる。初めての言語でも、エラーを読めば進める。</div>
+  </div>
+
+  <h2>2. 画面の作りは1通り(The Elm Architecture)</h2>
+  <p>Elm のアプリは、必ずこの3点セットで書く。ゲームでも同じ。</p>
+  <div class="flow">
+    <span class="n">Model<br><small>いまの状態</small></span><span class="a">→</span>
+    <span class="n">view<br><small>状態から画面を作る</small></span><span class="a">→</span>
+    <span class="n">ユーザーの操作(Msg)</span><span class="a">→</span>
+    <span class="n">update<br><small>状態と操作から次の状態</small></span><span class="a">→ Model に戻る</span>
+  </div>
+  <ul>
+    <li><b>Model</b> … 状態を1つの型にまとめたもの(例: 点数、選んだ答え)。</li>
+    <li><b>Msg</b> … 起きうる出来事の一覧(例: ボタンが押された)。</li>
+    <li><b>update</b> … <code>Msg -> Model -> Model</code>。状態を変えられる場所はここだけ。</li>
+    <li><b>view</b> … <code>Model -> Html Msg</code>。同じ状態なら、いつも同じ画面になる。</li>
+  </ul>
+
+  <h3>いちばん小さい例(カウンター)</h3>
+<pre><code><span class="k">module</span> Main <span class="k">exposing</span> (main)
+
+<span class="k">import</span> Browser
+<span class="k">import</span> Html <span class="k">exposing</span> (..)
+<span class="k">import</span> Html.Events <span class="k">exposing</span> (onClick)
+
+<span class="k">type alias</span> <span class="t">Model</span> = <span class="t">Int</span>
+
+<span class="k">type</span> <span class="t">Msg</span> = Up | Down
+
+update : <span class="t">Msg</span> -&gt; <span class="t">Model</span> -&gt; <span class="t">Model</span>
+update msg model =
+    <span class="k">case</span> msg <span class="k">of</span>
+        Up   -&gt; model + 1
+        Down -&gt; model - 1
+
+view : <span class="t">Model</span> -&gt; <span class="t">Html Msg</span>
+view model =
+    div []
+        [ button [ onClick Down ] [ text "-" ]
+        , text (String.fromInt model)
+        , button [ onClick Up ] [ text "+" ]
+        ]
+
+main =
+    Browser.sandbox { init = 0, update = update, view = view }</code></pre>
+  <p class="note"><code>case</code> で <code>Msg</code> の場合を1つでも書き忘れると、コンパイルが通らない。「うっかり処理し忘れた操作」が起きない。</p>
+
+  <h2>3. この問題を Elm で書くと</h2>
+  <p>信号を「時間を入れると値が出る関数」として書く。問題の式が、そのまま1行になる。</p>
+<pre><code><span class="c">-- 図のとおりの信号</span>
+x1 : <span class="t">Float</span> -&gt; <span class="t">Float</span>
+x1 t =
+    <span class="k">if</span> t &gt;= 0 &amp;&amp; t &lt;= 2 <span class="k">then</span> t / 2 <span class="k">else</span> 0
+
+x2 : <span class="t">Float</span> -&gt; <span class="t">Float</span>
+x2 t =
+    <span class="k">if</span> t &gt;= 3 &amp;&amp; t &lt;= 4 <span class="k">then</span> 1 <span class="k">else</span> 0
+
+<span class="c">-- 問題の (a)(b)(c)</span>
+ya t = x1 (-t + 1)
+yb t = 2 * x1 t + x2 t
+yc t = x1 (t / 2)</code></pre>
+  <p>「関数を受け取って関数を返す関数」も普通に書ける。変換そのものを部品にできる。</p>
+<pre><code><span class="k">type alias</span> <span class="t">Signal</span> = <span class="t">Float</span> -&gt; <span class="t">Float</span>
+
+<span class="c">-- 横軸の変換: 入ってくる t を先に加工する</span>
+retime : (<span class="t">Float</span> -&gt; <span class="t">Float</span>) -&gt; <span class="t">Signal</span> -&gt; <span class="t">Signal</span>
+retime f x = \t -&gt; x (f t)
+
+ya2 = retime (\t -&gt; -t + 1) x1
+yc2 = retime (\t -&gt; t / 2) x1</code></pre>
+  <p class="note">ここまでは言語の紹介のための例。ゲームの中身(何を操作して何が勝ちか)は、あなたが決める部分。</p>
+
+  <h2>4. 絵はどう描く?</h2>
+  <table>
+    <tr><th>方法</th><th>中身</th><th>この問題では</th></tr>
+    <tr><td>SVG</td><td>標準の <code>elm/svg</code>。図形を <code>view</code> の中に並べるだけ。拡大しても粗くならない。</td><td>グラフ(折れ線・軸・点線)は SVG の <code>polyline</code> で足りる。</td></tr>
+    <tr><td>elm-playground</td><td>キー・マウスを扱う小さなゲーム用パッケージ。60fps で <code>update</code> が回る。</td><td>動きのあるゲームにするなら候補。</td></tr>
+    <tr><td>Canvas / WebGL</td><td><code>elm-canvas</code> など。ピクセル単位で描く。</td><td>今回は要らない見込み。</td></tr>
+  </table>
+
+  <h2>5. 始め方</h2>
+<pre><code>brew install elm          <span class="c"># コンパイラ(0.19.1)</span>
+cd 52 &amp;&amp; elm init         <span class="c"># elm.json ができる</span>
+elm install elm/svg       <span class="c"># 必要なパッケージだけ足す</span>
+elm reactor               <span class="c"># localhost:8000 で、保存して再読込するだけで確認</span>
+elm make src/Main.elm --output=index.html   <span class="c"># 1ファイルの HTML に</span></code></pre>
+
+  <h2>6. 向かないこと・つまずきやすいこと</h2>
+  <div class="box warn">
+    <ul>
+      <li><b>JS の部品が直接使えない</b>。Three.js などは <code>port</code> という橋を通すので面倒。今回は SVG だけで足りるので影響は小さい。</li>
+      <li><b>書き方に慣れるまで時間がかかる</b>。代入・ループ・<code>null</code> が無い代わりに、再帰と <code>List.map</code> / <code>List.foldl</code> を使う。</li>
+      <li><b>型の書き方を覚える最初が山</b>。<code>Msg</code> を足す → <code>update</code> を足す → <code>view</code> を足す、の順で毎回同じ手順になるのが救い。</li>
+      <li><code>elm reactor</code> は自動で再読込しない。保存してブラウザを更新する。</li>
+    </ul>
+  </div>
+
+  <h2>7. これまでとの違い</h2>
+  <table>
+    <tr><th></th><th>これまで(JS)</th><th>Elm</th></tr>
+    <tr><td>状態</td><td>変数をあちこちで書き換える</td><td><code>Model</code> 1つ。変えられるのは <code>update</code> だけ</td></tr>
+    <tr><td>バグの出方</td><td>動かして初めて気づく(<code>undefined</code> など)</td><td>コンパイル時にほぼ止まる</td></tr>
+    <tr><td>描画</td><td>Canvas に命令を送る</td><td>状態から画面全体を毎回返す(<code>view</code>)</td></tr>
+    <tr><td>関数</td><td>書けるが、型が無い</td><td>型つき。関数を値として渡せる</td></tr>
+  </table>
+</main>
+</body>
+</html>
