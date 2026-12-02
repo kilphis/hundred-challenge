@@ -473,8 +473,36 @@ impl eframe::App for App {
     }
 }
 
+/// `--shot 出力.ppm` ウィンドウを出さずに、300フレーム進めた群れを書き出す(サイト用。8000体、グリッド+並列)
+fn shot(path: &str) {
+    let bounds = [920.0f32, 780.0];
+    let mut a = make_boids(8000, bounds, 1);
+    let mut b = a.clone();
+    let mut grid = Grid::new();
+    for _ in 0..300 {
+        update(&a, &mut b, &mut grid, bounds, true, true);
+        std::mem::swap(&mut a, &mut b);
+    }
+    let (w, h) = (1280usize, 780usize);
+    let mut px = vec![0u8; w * h * 3];
+    for y in 0..h { for x in bounds[0] as usize..w { let i = (y * w + x) * 3; px[i..i + 3].copy_from_slice(&[24, 26, 32]); } }
+    for bd in &a {
+        for dy in 0..2 { for dx in 0..2 {
+            let (x, y) = (bd[0] as usize + dx, bd[1] as usize + dy);
+            if x < bounds[0] as usize && y < h { let i = (y * w + x) * 3; px[i..i + 3].copy_from_slice(&[255, 255, 255]); }
+        } }
+    }
+    let mut out = format!("P6\n{} {}\n255\n", w, h).into_bytes();
+    out.extend(px);
+    std::fs::write(path, out).unwrap();
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if let Some(i) = args.iter().position(|a| a == "--shot") {
+        shot(&args[i + 1]);
+        return;
+    }
     if args.iter().any(|a| a == "--bench") {
         bench::bench();
         return;

@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deno と「計算はどこでやる?」</title>
+<style>
+  :root {
+    --bg: #fafaf7; --fg: #1d2126; --mute: #5d6670; --card: #ffffff; --line: #d9dbd4;
+    --a: #c2410c; --a-bg: #fff1e8;   /* A: サーバが計算 */
+    --b: #0f766e; --b-bg: #e6f6f3;   /* B: 端末が計算 */
+    --share: #4338ca; --share-bg: #eceafd;
+    --code: #eef0ea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171a; --fg: #e8eaec; --mute: #9aa3ab; --card: #1c2024; --line: #343a40;
+      --a: #fb923c; --a-bg: #2b1d14;
+      --b: #2dd4bf; --b-bg: #12282a;
+      --share: #a5a0ff; --share-bg: #1f1e3a;
+      --code: #23282d;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 16px/1.8 "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 32px 16px 80px; }
+  h1 { font-size: 1.7rem; line-height: 1.4; margin: 0 0 4px; }
+  h2 { font-size: 1.25rem; margin: 56px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1rem; margin: 24px 0 4px; }
+  .lead { color: var(--mute); margin: 0 0 8px; }
+  code { background: var(--code); padding: 1px 6px; border-radius: 4px; font: 0.9em ui-monospace, Menlo, monospace; }
+  pre { background: var(--code); padding: 12px 16px; border-radius: 8px; overflow-x: auto; font: 0.88em/1.6 ui-monospace, Menlo, monospace; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 16px; margin: 16px 0; }
+  .fig { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 16px 0; }
+  .fig svg { width: 100%; height: auto; display: block; }
+  .fig figcaption { color: var(--mute); font-size: 0.88rem; margin-top: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+  th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { color: var(--mute); font-weight: 600; }
+  .tagA { color: var(--a); font-weight: 700; } .tagB { color: var(--b); font-weight: 700; }
+
+  /* SVG 共通 */
+  svg text { fill: var(--fg); font: 13px "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; }
+  svg .mute { fill: var(--mute); font-size: 12px; }
+  svg .bold { font-weight: 700; }
+  .box { fill: var(--card); stroke: var(--line); stroke-width: 1.5; }
+  .boxA { fill: var(--a-bg); stroke: var(--a); stroke-width: 1.5; }
+  .boxB { fill: var(--b-bg); stroke: var(--b); stroke-width: 1.5; }
+  .boxS { fill: var(--share-bg); stroke: var(--share); stroke-width: 1.5; }
+  .lnA { stroke: var(--a); fill: none; }
+  .lnB { stroke: var(--b); fill: none; }
+  .lnS { stroke: var(--share); fill: none; stroke-width: 2; }
+
+  /* 棒グラフ */
+  .bars { display: grid; grid-template-columns: 110px 1fr; gap: 6px 12px; align-items: center; font-size: 0.9rem; }
+  .bar { height: 18px; border-radius: 3px; min-width: 3px; }
+  .bar.a { background: var(--a); } .bar.b { background: var(--b); }
+  .barlabel { color: var(--mute); font-size: 0.85rem; margin-left: 8px; white-space: nowrap; }
+  .row { display: flex; align-items: center; }
+  .sep { grid-column: 1 / -1; height: 6px; }
+</style>
+
+<main>
+  <h1>Deno と「計算はどこでやる?」</h1>
+  <p class="lead">day51 の読み物。まず Deno が何かを押さえ、そのあと作るアプリを図で見る。</p>
+
+  <h2>1. Deno とは</h2>
+  <p>
+    <b>JavaScript / TypeScript を、ブラウザの外で動かすための実行環境</b>です。
+    ブラウザには JavaScript を動かす部品が入っていて、ページの中でだけ動きます。
+    Deno はその部品を取り出して、ターミナルから <code>deno run server.ts</code> のように動かせるようにしたものです。
+    これでサーバ(つなぎに来た相手に返事をするプログラム)を JavaScript で書けます。
+  </p>
+  <p>
+    同じ立場の先輩に Node.js があります。作者は同じで、Node.js の「ここは変えたかった」を作り直したのが Deno です。
+  </p>
+
+  <div class="card">
+    <table>
+      <tr><th>特徴</th><th>このアプリでの意味</th></tr>
+      <tr><td>TypeScript をそのまま実行できる</td><td><code>server.ts</code> を設定なしで動かせる(<code>deno run</code> だけ)</td></tr>
+      <tr><td>ブラウザと同じ Web 標準の API(<code>WebSocket</code>、<code>fetch</code> など)を持つ</td><td>ブラウザ側とサーバ側で、通信の書き方がほぼ同じ</td></tr>
+      <tr><td>サーバ機能が最初から入っている(<code>Deno.serve</code>)</td><td>別のライブラリを入れずに、Web サーバと WebSocket が立つ</td></tr>
+      <tr><td>権限制御(<code>--allow-net</code> など)</td><td>書いたプログラムが勝手にネットやファイルに触れない。<code>-A</code> は「全部許す」の意味</td></tr>
+    </table>
+  </div>
+
+  <h3>これと一番相性がいい点: 同じ <code>sim.js</code> を両側で使える</h3>
+  <p>
+    ブラウザとサーバが同じ JavaScript なので、「玉の動かし方」を書いた1つのファイルを、
+    サーバ(A の形)でもブラウザ(B の形)でもそのまま使えます。
+    別の言語だと、同じ計算を2回書くことになり、書き違いでズレます。
+  </p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 640 230" role="img" aria-label="sim.js を server.ts と index.html が共有する図">
+      <defs>
+        <marker id="aS" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0L10 5L0 10z" fill="var(--share)"/></marker>
+      </defs>
+      <rect class="boxS" x="215" y="20" width="210" height="64" rx="10"/>
+      <text class="bold" x="320" y="48" text-anchor="middle">sim.js</text>
+      <text class="mute" x="320" y="68" text-anchor="middle">玉の世界と step()。あなたが書く</text>
+
+      <rect class="boxA" x="30" y="150" width="240" height="64" rx="10"/>
+      <text class="bold" x="150" y="177" text-anchor="middle">server.ts(Deno の中)</text>
+      <text class="mute" x="150" y="197" text-anchor="middle">A で使う: サーバが step を回す</text>
+
+      <rect class="boxB" x="370" y="150" width="240" height="64" rx="10"/>
+      <text class="bold" x="490" y="177" text-anchor="middle">index.html(ブラウザの中)</text>
+      <text class="mute" x="490" y="197" text-anchor="middle">B で使う: 各端末が step を回す</text>
+
+      <path class="lnS" d="M260 86 L170 148" marker-end="url(#aS)"/>
+      <path class="lnS" d="M380 86 L470 148" marker-end="url(#aS)"/>
+      <text class="mute" x="188" y="112" text-anchor="end">import</text>
+      <text class="mute" x="452" y="112">import</text>
+    </svg>
+    <figcaption>同じファイルを2か所から読み込む。Deno とブラウザが同じ言語だからできる。</figcaption>
+  </figure>
+
+  <h2>2. 作るアプリ: 箱の中の玉</h2>
+  <p>
+    箱の中に N 個の玉があり、重力で落ちて、壁で跳ね返ります。クリックすると、その点から玉が外へ弾かれます。
+    <b>同じこのアプリを、計算する場所だけ変えて2通りに作り、通信量を比べます。</b>
+  </p>
+
+  <h3><span class="tagA">A</span>: サーバが計算する(いま作ってあるもの)</h3>
+  <figure class="fig">
+    <svg viewBox="0 0 640 270" role="img" aria-label="A の構成: ブラウザはクリックを送り、サーバが全玉の位置を返す">
+      <defs>
+        <marker id="aA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0L10 5L0 10z" fill="var(--a)"/></marker>
+      </defs>
+      <rect class="box" x="20" y="40" width="190" height="190" rx="12"/>
+      <text class="bold" x="115" y="64" text-anchor="middle">ブラウザ</text>
+      <rect class="box" x="45" y="100" width="140" height="44" rx="8"/>
+      <text x="115" y="127" text-anchor="middle">点を描くだけ</text>
+      <text class="mute" x="115" y="190" text-anchor="middle">計算はしない</text>
+
+      <rect class="boxA" x="430" y="40" width="190" height="190" rx="12"/>
+      <text class="bold" x="525" y="64" text-anchor="middle">Deno(サーバ)</text>
+      <rect class="box" x="455" y="84" width="140" height="44" rx="8"/>
+      <text x="525" y="111" text-anchor="middle">世界(玉 N 個)</text>
+      <rect class="box" x="455" y="148" width="140" height="44" rx="8"/>
+      <text x="525" y="175" text-anchor="middle">step() を60回/秒</text>
+
+      <path class="lnA" stroke-width="1.5" d="M212 90 L428 90" marker-end="url(#aA)"/>
+      <text class="mute" x="320" y="80" text-anchor="middle">クリック {x, y}</text>
+      <text class="mute" x="320" y="108" text-anchor="middle">約 20 バイト(押したときだけ)</text>
+
+      <path class="lnA" stroke-width="7" d="M428 180 L218 180" marker-end="url(#aA)"/>
+      <text class="mute" x="320" y="158" text-anchor="middle">全玉の位置 x, y(1個 8 バイト)</text>
+      <text class="bold" x="320" y="206" text-anchor="middle">8 × N バイト × 60回/秒</text>
+    </svg>
+    <figcaption>矢印の太さが通信量。サーバから端末へ向かう矢印が、玉の数 N に比例して太くなる。</figcaption>
+  </figure>
+
+  <h3><span class="tagB">B</span>: 端末が計算する(次に作る)</h3>
+  <figure class="fig">
+    <svg viewBox="0 0 640 330" role="img" aria-label="B の構成: サーバは入力を中継するだけで、2つのブラウザが同じ計算をする">
+      <defs>
+        <marker id="aB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0L10 5L0 10z" fill="var(--b)"/></marker>
+      </defs>
+      <rect class="boxB" x="215" y="16" width="210" height="78" rx="12"/>
+      <text class="bold" x="320" y="44" text-anchor="middle">Deno(サーバ)</text>
+      <text class="mute" x="320" y="66" text-anchor="middle">クリックと乱数の種を</text>
+      <text class="mute" x="320" y="82" text-anchor="middle">配るだけ。計算しない</text>
+
+      <rect class="box" x="16" y="196" width="250" height="118" rx="12"/>
+      <text class="bold" x="141" y="220" text-anchor="middle">ブラウザ 1</text>
+      <rect class="boxS" x="36" y="236" width="210" height="62" rx="8"/>
+      <text x="141" y="262" text-anchor="middle">世界 + sim.js の step()</text>
+      <text class="mute" x="141" y="282" text-anchor="middle">自分で計算して描く</text>
+
+      <rect class="box" x="374" y="196" width="250" height="118" rx="12"/>
+      <text class="bold" x="499" y="220" text-anchor="middle">ブラウザ 2</text>
+      <rect class="boxS" x="394" y="236" width="210" height="62" rx="8"/>
+      <text x="499" y="262" text-anchor="middle">世界 + sim.js の step()</text>
+      <text class="mute" x="499" y="282" text-anchor="middle">自分で計算して描く</text>
+
+      <path class="lnB" stroke-width="1.5" d="M180 194 L250 98" marker-end="url(#aB)" marker-start="url(#aB)"/>
+      <path class="lnB" stroke-width="1.5" d="M460 194 L390 98" marker-end="url(#aB)" marker-start="url(#aB)"/>
+      <text class="mute" x="158" y="140" text-anchor="end">入力だけ</text>
+      <text class="mute" x="482" y="140">入力だけ</text>
+
+      <path d="M270 266 L390 266" stroke="var(--mute)" stroke-dasharray="4 4" fill="none"/>
+      <text class="bold" x="320" y="258" text-anchor="middle">結果は一致するはず</text>
+      <text class="mute" x="320" y="288" text-anchor="middle">一致しなければ失敗</text>
+    </svg>
+    <figcaption>サーバから流れるのは入力だけ。玉が何個でも矢印は細いまま。代わりに、全員の計算結果が一致する必要がある。</figcaption>
+  </figure>
+
+  <h2>3. 通信量を比べる</h2>
+  <p>
+    A は1フレームに <code>8 × N</code> バイト(x と y を Float32 で 4 バイトずつ)、それが毎秒60回。
+    B は玉の数に関係なく、クリックしたときの数十バイトだけです。
+  </p>
+  <div class="fig">
+    <div class="bars">
+      <div><span class="tagA">A</span> N=100</div>
+      <div class="row"><div class="bar a" style="width:1%"></div><span class="barlabel">約 47 KB/秒</span></div>
+      <div><span class="tagA">A</span> N=1000</div>
+      <div class="row"><div class="bar a" style="width:10%"></div><span class="barlabel">約 469 KB/秒</span></div>
+      <div><span class="tagA">A</span> N=10000</div>
+      <div class="row"><div class="bar a" style="width:100%"></div><span class="barlabel">約 4.7 MB/秒</span></div>
+      <div class="sep"></div>
+      <div><span class="tagB">B</span> どの N でも</div>
+      <div class="row"><div class="bar b" style="width:3px"></div><span class="barlabel">クリックのときだけ 数十バイト</span></div>
+    </div>
+    <p class="barlabel" style="margin:8px 0 0">横幅は同じ縮尺(線形)。B は細すぎてほぼ見えない、というのが結果の姿。</p>
+  </div>
+  <p>
+    ここはあなたの実測値で上書きしてください。計算と合っていれば、「1フレーム 8N バイト」の理解は合っています。
+  </p>
+
+  <h2>4. B の落とし穴: 同じ結果にするための条件</h2>
+  <p>
+    B は「各端末が自分で計算する」ので、<b>全員が同じ結果を出さない限り成立しません</b>。ズレる主な原因は3つです。
+  </p>
+  <div class="card">
+    <table>
+      <tr><th>原因</th><th>対策(sim.js にすでに入っているもの)</th></tr>
+      <tr><td>1フレームの時間が端末ごとに違う(60Hz の画面と 120Hz の画面など)</td><td><code>DT = 1/60</code> を固定して、時間でなく「フレーム番号」で進める</td></tr>
+      <tr><td>乱数が端末ごとに違う(<code>Math.random()</code>)</td><td>種つきの乱数(<code>mulberry32</code>)を使い、種をサーバが配る</td></tr>
+      <tr><td>クリックを受け取る順番や、どのフレームで反映するかが違う</td><td>サーバが「何フレーム目のクリックか」を決めて全員に同じ順で配る</td></tr>
+    </table>
+  </div>
+
+  <figure class="fig">
+    <svg viewBox="0 0 640 220" role="img" aria-label="時間刻みが違うと位置がズレる図">
+      <text class="bold" x="16" y="26">固定の刻み(1/60 秒ごと)</text>
+      <line x1="16" y1="60" x2="440" y2="60" stroke="var(--mute)"/>
+      <g stroke="var(--b)" stroke-width="2">
+        <path d="M16 50v20M64 50v20M112 50v20M160 50v20M208 50v20M256 50v20M304 50v20M352 50v20M400 50v20"/>
+      </g>
+      <circle cx="500" cy="60" r="9" fill="var(--b)"/>
+      <text class="mute" x="520" y="64">玉の位置 ○</text>
+
+      <text class="bold" x="16" y="116">端末の都合で変わる刻み</text>
+      <line x1="16" y1="150" x2="440" y2="150" stroke="var(--mute)"/>
+      <g stroke="var(--a)" stroke-width="2">
+        <path d="M16 140v20M52 140v20M118 140v20M150 140v20M222 140v20M268 140v20M300 140v20M376 140v20M412 140v20"/>
+      </g>
+      <circle cx="540" cy="150" r="9" fill="var(--a)"/>
+      <line x1="500" y1="104" x2="500" y2="196" stroke="var(--mute)" stroke-dasharray="3 4"/>
+      <text class="mute" x="16" y="196">同じ入力でも、刻みが違うと少しずつ位置がズレて、やがて別の景色になる</text>
+    </svg>
+    <figcaption>B の最大の学び。ズレは小さく始まり、時間とともに広がる。</figcaption>
+  </figure>
+
+  <h2>5. B の弱点(会話に戻る)</h2>
+  <div class="card">
+    <table>
+      <tr><th>弱点</th><th>どういうことか</th></tr>
+      <tr><td>途中参加</td><td>後から入った人は、それまでの入力を全部たどって追いつく必要がある(または状態を丸ごと送る)</td></tr>
+      <tr><td>不正</td><td>計算が各端末にあるので、端末が結果を書き換えても、サーバは気づきにくい</td></tr>
+      <tr><td>遅い端末</td><td>全員が同じ計算をするので、一番遅い端末に全員が合わせることになる</td></tr>
+      <tr><td>重い計算</td><td>友人の研究の GPU 推論のように、端末に載らない計算は B にできない。A の形(画像を送って結果をもらう)しかない</td></tr>
+    </table>
+  </div>
+  <p>
+    なので結論は、「B が絶対いい」ではなく、<b>計算が軽く端末に載るときは B を選べて、重いときは A</b>、です。
+    Supabase のような DB は、どちらの形でも「状態の保存」の役を担います。GPU の計算は別のクラウドの計算機です。
+  </p>
+
+  <h2>6. 動かし方</h2>
+<pre>cd 70_hundred_challenge/51
+deno run -A server.ts 1000          # 玉 1000 個(A の形)
+# → ブラウザで http://localhost:8051/ を開く</pre>
+  <p>
+    <code>-A</code> は全部の権限を許す書き方です。慣れたら <code>--allow-net --allow-read</code> のように、必要な分だけ許す形にすると、
+    Deno の権限制御の意味がわかります。
+  </p>
+</main>

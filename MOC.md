@@ -5,25 +5,25 @@ tags: [100日チャレンジ]
 
 各日の okimochi(作った気持ち)へのリンク。書いた日は [x]、未記入(ファイルなし・中身が空)は [ ]。リンクは未記入でも張る(クリックで作れる)。`./make_moc.sh` で作り直す(手で編集しない)。
 
-- [ ] Day 1 [[70_hundred_challenge/01_shooting/okimochi|01_shooting]] — 縦スクロール弾幕シューティング(ターミナル)
-- [ ] Day 2 [[70_hundred_challenge/02_gacha/okimochi|02_gacha]] — ガチャ(ターミナル ANSI エフェクト)
-- [ ] Day 3 [[70_hundred_challenge/03_bookstore/okimochi|03_bookstore]] — 本屋のピックアップコーナー(Three.js)
+- [x] Day 1 [[70_hundred_challenge/01_shooting/okimochi|01_shooting]] — 縦スクロール弾幕シューティング(ターミナル)
+- [x] Day 2 [[70_hundred_challenge/02_gacha/okimochi|02_gacha]] — ガチャ(ターミナル ANSI エフェクト)
+- [x] Day 3 [[70_hundred_challenge/03_bookstore/okimochi|03_bookstore]] — 本屋のピックアップコーナー(Three.js)
 - [x] Day 4 [[70_hundred_challenge/04_hakoniwa/okimochi|04_hakoniwa]] — 箱庭ゲーム(pygame-ce)
 - [x] Day 5 [[70_hundred_challenge/05_kaiwa_game/okimochi|05_kaiwa_game]] — 自作イラストのゲーム
-- [ ] Day 6 [[70_hundred_challenge/06_image_grid/okimochi|06_image_grid]] — 画像 → グリッド
-- [ ] Day 7 [[70_hundred_challenge/07_ballgame/okimochi|07_ballgame]] — 跳ね返るボールの最小ゲームループ(C#)
-- [ ] Day 8 [[70_hundred_challenge/08_asset_stack/okimochi|08_asset_stack]] — asset-stack
-- [ ] Day 9 [[70_hundred_challenge/09_drive/okimochi|09_drive]] — 自動運転ドライブ
-- [ ] Day 10 [[70_hundred_challenge/10_archery/okimochi|10_archery]] — 的当て / 的当て 3D
-- [ ] Day 11 [[70_hundred_challenge/11_cart_archer/okimochi|11_cart_archer]] — 馬車とゴースト
-- [ ] Day 12 [[70_hundred_challenge/12_gallery/okimochi|12_gallery]] — 成果物ギャラリー
+- [x] Day 6 [[70_hundred_challenge/06_image_grid/okimochi|06_image_grid]] — 画像 → グリッド
+- [x] Day 7 [[70_hundred_challenge/07_ballgame/okimochi|07_ballgame]] — 跳ね返るボールの最小ゲームループ(C#)
+- [x] Day 8 [[70_hundred_challenge/08_asset_stack/okimochi|08_asset_stack]] — asset-stack
+- [x] Day 9 [[70_hundred_challenge/09_drive/okimochi|09_drive]] — 自動運転ドライブ
+- [x] Day 10 [[70_hundred_challenge/10_archery/okimochi|10_archery]] — 的当て / 的当て 3D
+- [x] Day 11 [[70_hundred_challenge/11_cart_archer/okimochi|11_cart_archer]] — 馬車とゴースト
+- [x] Day 12 [[70_hundred_challenge/12_gallery/okimochi|12_gallery]] — 成果物ギャラリー
 - [x] Day 13 [[70_hundred_challenge/13_typing_battle/okimochi|13_typing_battle]] — Rust
 - [x] Day 14 [[70_hundred_challenge/14_farm/okimochi|14_farm]] — farm(Rust)
-- [ ] Day 15 [[70_hundred_challenge/15_kibasen/okimochi|15_kibasen]] — 騎馬戦(Rust + macroquad, WASM)
+- [x] Day 15 [[70_hundred_challenge/15_kibasen/okimochi|15_kibasen]] — 騎馬戦(Rust + macroquad, WASM)
 - [x] Day 16 [[70_hundred_challenge/16_robot_surgery/okimochi|16_robot_surgery]] — ロボット手術シミュレーション(C# + Raylib-cs)
 - [x] Day 17 [[70_hundred_challenge/17_mouse_run/okimochi|17_mouse_run]] — ネズミになってリビングと壁裏を走るゲーム(Three.js)
 - [x] Day 18 [[70_hundred_challenge/18_cloud_giant/okimochi|18_cloud_giant]] — 雲の巨人(PixiJS)
-- [ ] Day 19 [[70_hundred_challenge/19_samurai/okimochi|19_samurai]] — 侍の3Dモデル(Three.js)
+- [x] Day 19 [[70_hundred_challenge/19_samurai/okimochi|19_samurai]] — 侍の3Dモデル(Three.js)
 - [x] Day 20 [[70_hundred_challenge/20_samurai_duel/okimochi|20_samurai_duel]] — 侍との立ち合い(Three.js)
 - [x] Day 21 [[70_hundred_challenge/21_mouse_climb/okimochi|21_mouse_climb]] — ネズミの壁のぼり(Three.js)
 - [x] Day 22 [[70_hundred_challenge/22_tda_tutorial/okimochi|22_tda_tutorial]] — TDA 分析チュートリアル(Three.js)
@@ -56,4 +56,8 @@ tags: [100日チャレンジ]
 - [x] Day 47 [[70_hundred_challenge/47_unit_battle/okimochi|47_unit_battle]] — ユニット召喚の陣取りバトル(Odin + raylib)
 - [x] Day 48 [[70_hundred_challenge/48_brush_love/okimochi|48_brush_love]] — 筆書きアプリ(保存と取り消しだけ、Lua + LÖVE)
 - [x] Day 49 [[70_hundred_challenge/49_ice_puck/okimochi|49_ice_puck]] — アイスホッケー風の駒飛ばし対戦(iPad の Web、Go)
-- [x] Day 50 [[70_hundred_challenge/50/okimochi|50]] — 50
+- [x] Day 50 [[70_hundred_challenge/50_portfolio/okimochi|50_portfolio]] — ポートフォリオサイト(B 自己紹介 → C 年表 → A 一覧。Astro)
+- [x] Day 51 [[70_hundred_challenge/51_where_compute/okimochi|51_where_compute]] — 計算はどこでやる?(サーバ計算 vs 端末計算を通信量で比べる。Deno)
+- [x] Day 52 [[70_hundred_challenge/52_dsp_draw/okimochi|52_dsp_draw]] — ディジタル信号処理の問題を手書きで答えるゲーム(Elm)
+- [x] Day 53 [[70_hundred_challenge/53_paper_curl/okimochi|53_paper_curl]] — 端をつまんだ紙片が、幅方向に丸めると垂れなくなる現象のシミュレーション(Taichi)
+- [x] Day 54 [[70_hundred_challenge/54/okimochi|54]] — 54

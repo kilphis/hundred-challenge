@@ -1,0 +1,49 @@
+---
+import { PROFILE, FEATURED, DAYS, byN, dayHref } from "../data/days";
+const base = import.meta.env.BASE_URL;
+const first = FEATURED.map(byN);
+const pool = DAYS.filter(d => d.thumb).map(d => ({ n: d.n, title: d.title, thumb: `${base}thumbs/${d.thumb}`, href: dayHref(d, base) }));
+---
+<section class="hero">
+  <div class="me">
+    <div>
+      <h1 class="serif">{PROFILE.name}</h1>
+      <p class="role">{PROFILE.role}</p>
+      <p>{PROFILE.text}</p>
+    </div>
+    <nav>{PROFILE.links.map(l => l.href
+      ? <a href={l.href} target="_blank" rel="noopener">{l.label}</a>
+      : <span class="off" title="準備中">{l.label}</span>)}</nav>
+  </div>
+  <div class="works" id="works" data-pool={JSON.stringify(pool)}>
+    {first.map((d, i) => (
+      <a class={i === 0 ? "big" : "sm"} href={dayHref(d, base)} target="_blank" rel="noopener">
+        {d.thumb && <img src={`${base}thumbs/${d.thumb}`} alt={d.title} />}
+        <span>{d.n} {d.title}</span>
+      </a>
+    ))}
+  </div>
+</section>
+<script>
+  const el = document.getElementById("works")!;
+  const pool = JSON.parse(el.dataset.pool!) as { n: number; title: string; thumb: string; href: string }[];
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  el.querySelectorAll<HTMLAnchorElement>("a").forEach((a, i) => {
+    const d = pool[i]; if (!d) return;
+    a.href = d.href; a.querySelector("img")!.src = d.thumb; a.querySelector("span")!.textContent = `${d.n} ${d.title}`;
+  });
+</script>
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);height:min(100vh,720px)}
+.me{container-type:inline-size;padding:56px 44px;display:flex;flex-direction:column;justify-content:space-between}
+h1{font-size:min(50px,9cqw);letter-spacing:.03em;white-space:nowrap;line-height:1.15;margin-bottom:18px}
+.role{color:var(--accent);letter-spacing:.08em;font-size:13px;margin-bottom:12px}
+.me p{max-width:26em;color:var(--mute)}
+nav{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:13px;letter-spacing:.1em}
+.off{color:#8d8a84;cursor:default}
+.works{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:minmax(0,1.4fr) minmax(0,1fr);gap:8px;padding:8px;min-height:0;overflow:hidden}
+.works a{position:relative;overflow:hidden;border-radius:4px;display:block;background:#222}
+.big{grid-column:1/4}
+.works span{position:absolute;left:0;right:0;bottom:0;padding:22px 10px 8px;color:#fff;font-size:12px;line-height:1.4;background:linear-gradient(transparent,#000a);word-break:auto-phrase;text-wrap:balance}
+@media (max-width:800px){nav{gap:0 4px;font-size:12px}nav a,nav .off{padding:10px 8px}.works span{font-size:11px;padding:18px 8px 6px;}.hero{grid-template-columns:minmax(0,1fr);height:auto}.me{padding:40px 16px;gap:28px}.works{grid-template-rows:auto}.big{aspect-ratio:4/3}.sm{aspect-ratio:1}}
+</style>

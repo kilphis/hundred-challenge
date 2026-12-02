@@ -53,6 +53,10 @@
 | 47 | ユニット召喚の陣取りバトル(Odin + raylib)| `47_unit_battle/`(`cd 47_unit_battle && odin run .`)|
 | 48 | 筆書きアプリ(保存と取り消しだけ、Lua + LÖVE)| `48_brush_love/`(`./run.sh`)|
 | 49 | アイスホッケー風の駒飛ばし対戦(iPad の Web、Go)| `49_ice_puck/`(`./build_web.sh`)|
+| 50 | ポートフォリオサイト(B 自己紹介 → C 年表 → A 一覧。Astro) | `cd 50_portfolio/site && npm run dev`(ビルドは `npm run build`、データは `src/data/days.ts`) |
+| 51 | 計算はどこでやる?(サーバ計算 vs 端末計算を通信量で比べる。Deno)| `51_where_compute/`(`deno run -A server.ts`)|
+| 52 | ディジタル信号処理の問題を手書きで答えるゲーム(Elm)| `52_dsp_draw/index.html` |
+| 53 | 端をつまんだ紙片が、幅方向に丸めると垂れなくなる現象のシミュレーション(Taichi)| `uv run 53_paper_curl/paper.py` |
 
 ブラウザで動く日は表のリンクから遊べる(GitHub Pages)。
 

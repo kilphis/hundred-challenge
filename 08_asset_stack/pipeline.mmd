@@ -1,0 +1,23 @@
+flowchart TB
+    REQ["依頼書 YAML<br/>参照・サイズ・表情の一覧"]
+    BASE["基準画像<br/>正面・無表情・単色背景"]
+    PROV["provider 層(設定で差し替え)<br/>ComfyUI / Draw Things / mflux / mock"]
+    subgraph POST["後処理"]
+        direction LR
+        S1["背景除去"] --> S2["リサイズ"] --> S3["WebP 化"]
+    end
+    STORE[("アセットストア<br/>画像 + メタデータ")]
+    META["メタデータ<br/>model / prompt / 参照 / seed / 日時 / 後処理の履歴"]
+    APP["アプリ<br/>事前生成した8〜12表情を選んで切り替え"]
+
+    REQ --> PROV
+    BASE -. "毎回ここから作り直す" .-> PROV
+    PROV -- "表情ごとに1枚" --> S1
+    S3 --> STORE
+    META --- STORE
+    STORE --> APP
+
+    classDef box fill:#eef3ff,stroke:#4a6fd8,color:#1a2b5c
+    classDef store fill:#fff4e0,stroke:#d8913a,color:#5c3a0e
+    class REQ,BASE,PROV,S1,S2,S3,APP box
+    class STORE,META store

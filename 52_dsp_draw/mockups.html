@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>52 見た目の案くらべ</title>
+<style>
+body { margin:0; background:#dcd8cf; color:#222; font:14px/1.6 "Hiragino Sans",system-ui,sans-serif; }
+h1 { font-size:18px; margin:0; padding:20px 24px 4px; }
+.lead { padding:0 24px 16px; color:#555; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(440px,1fr)); gap:20px; padding:0 24px 40px; }
+.card h2 { margin:0 0 4px; font-size:15px; }
+.card .meta { color:#555; font-size:12.5px; margin-bottom:8px; }
+.card .meta b { color:#222; }
+
+/* 画面の見本(共通の配置) */
+.ui { padding:18px; border-radius:10px; background:var(--bg); color:var(--text); font-family:var(--font); }
+.refs { display:flex; gap:12px; margin-bottom:12px; }
+.ref { flex:1; padding:8px 10px 10px; border-radius:var(--r); background:var(--panel); border:var(--pborder); box-shadow:var(--pshadow); }
+.ref .nm { font-size:13px; color:var(--mute); margin-bottom:4px; }
+.q { display:flex; align-items:baseline; gap:12px; margin-bottom:10px; }
+.q .lb { font-size:12px; letter-spacing:.25em; color:var(--mute); }
+.q .ex { font:var(--exfont); color:var(--accent); flex:1; }
+.q .sc { color:var(--mute); font-size:12px; }
+.board { border-radius:var(--r); overflow:hidden; background:var(--paper); border:var(--bborder); box-shadow:var(--bshadow); }
+svg { display:block; width:100%; height:auto; }
+.bar { display:flex; gap:8px; align-items:center; margin:12px 0 8px; font-size:12.5px; }
+.btn { padding:4px 14px; border-radius:var(--br); border:var(--btnborder); background:var(--btn); color:var(--text); }
+.btn.p { background:var(--accent); color:var(--onaccent); border-color:var(--accent); }
+.tol { margin-left:auto; color:var(--mute); }
+.res { padding:8px 12px; border-radius:var(--r); background:var(--panel); border:var(--pborder); color:var(--mute); font-size:12.5px; }
+</style>
+</head>
+<body>
+<h1>見た目の案くらべ(配置は全部同じ。デザインだけ違う)</h1>
+<p class="lead">どれも「眩しくない」を軸に、面積の大きい用紙を暗い背景に置かず、光らせない方向で作っています。選ぶ → その案を実装します。(静止画の見本。線の色は案ごとに合わせて描いてあります)</p>
+<div class="grid" id="g"></div>
+
+<script>
+const themes = [
+  { id:"A", name:"墨と和紙", meta:"色相 25(朱)/ 書体 明朝 / 一言:紙の上に墨で書く。背景は生成りで、強い色は朱の1点だけ。",
+    v:{ "--bg":"#e9e3d6","--panel":"#f2ecdf","--paper":"#f6f1e5","--grid":"#d9d1bf","--axis":"#6a6355","--ink":"#26221c","--text":"#26221c","--mute":"#7b7466","--accent":"#b8452a","--onaccent":"#fff",
+        "--r":"6px","--br":"4px","--pborder":"1px solid #d3cab6","--bborder":"1px solid #cfc5ae","--pshadow":"none","--bshadow":"0 1px 0 #fff8 inset","--btn":"#f2ecdf","--btnborder":"1px solid #cfc5ae","--font":"'Hiragino Sans',sans-serif","--exfont":"500 30px 'Hiragino Mincho ProN','Yu Mincho',serif" },
+    ok:"#4b6b57" },
+  { id:"B", name:"方眼ノート", meta:"色相 205(青)/ 書体 丸ゴシック系 / 一言:淡い水色の方眼の上に鉛筆。パネルは白の付箋っぽく、影は薄い。",
+    v:{ "--bg":"#e6edf1","--panel":"#fbfcfd","--paper":"#fbfcfd","--grid":"#cfe0ea","--axis":"#7c97a8","--ink":"#2d3a44","--text":"#2d3a44","--mute":"#78909f","--accent":"#2f7fa8","--onaccent":"#fff",
+        "--r":"14px","--br":"999px","--pborder":"1px solid #d5e2ea","--bborder":"1px solid #c6d9e4","--pshadow":"0 2px 8px #5a7a8c22","--bshadow":"0 4px 16px #5a7a8c26","--btn":"#fff","--btnborder":"1px solid #c6d9e4","--font":"'Hiragino Maru Gothic ProN','Hiragino Sans',sans-serif","--exfont":"600 28px 'Hiragino Maru Gothic ProN','Hiragino Sans',sans-serif" },
+    ok:"#3f8a6a" },
+  { id:"C", name:"黒板", meta:"色相 160(深緑)/ 書体 手書き風ゴシック / 一言:深緑の黒板に白いチョーク。光らせず、粉っぽいかすれで質感を出す。",
+    v:{ "--bg":"#1f2a26","--panel":"#26332e","--paper":"#2b3a34","--grid":"#3b4d45","--axis":"#9fb1a8","--ink":"#f1f0e8","--text":"#e8e6dc","--mute":"#8fa198","--accent":"#e9d78a","--onaccent":"#222",
+        "--r":"8px","--br":"6px","--pborder":"1px solid #3a4a43","--bborder":"6px solid #8a6b4a","--pshadow":"none","--bshadow":"0 6px 14px #0006","--btn":"#26332e","--btnborder":"1px solid #4a5d54","--font":"'Hiragino Sans',sans-serif","--exfont":"500 30px 'Hiragino Maru Gothic ProN','Hiragino Sans',sans-serif" },
+    ok:"#9fd8b0" },
+  { id:"D", name:"製図(青焼き)", meta:"色相 215(藍)/ 書体 等幅 + 細いゴシック / 一言:藍色の図面に白の細線。パネルは線で囲むだけで、塗りも影も使わない。",
+    v:{ "--bg":"#16233a","--panel":"transparent","--paper":"#1b2b46","--grid":"#2a3f61","--axis":"#7f97bd","--ink":"#e6eefc","--text":"#d7e2f5","--mute":"#7f97bd","--accent":"#8fd0ff","--onaccent":"#10203a",
+        "--r":"2px","--br":"2px","--pborder":"1px solid #3a5a8c","--bborder":"1px solid #4a6aa0","--pshadow":"none","--bshadow":"none","--btn":"transparent","--btnborder":"1px solid #4a6aa0","--font":"'SF Mono',Menlo,'Hiragino Sans',monospace","--exfont":"400 26px 'SF Mono',Menlo,monospace" },
+    ok:"#8fe0b8" },
+];
+
+// 参照グラフ x1 (0,0)-(2,1)-(2,0)、x2 (3,0)-(3,1)-(4,1)-(4,0)。表示は t:-1..5, y:-0.7..1.5 を 300x110 に
+function sigSvg(grid, axis, ink, which){
+  const sx=50, sy=50, X=t=>(t+1)*sx, Y=y=>(1.5-y)*sy;
+  let g="";
+  for(let t=-1;t<=5;t++) g+=`<line x1="${X(t)}" y1="0" x2="${X(t)}" y2="110" stroke="${grid}"/>`;
+  for(let y=-0.5;y<=1.5;y+=0.5) g+=`<line x1="0" y1="${Y(y)}" x2="300" y2="${Y(y)}" stroke="${grid}"/>`;
+  g+=`<line x1="0" y1="${Y(0)}" x2="300" y2="${Y(0)}" stroke="${axis}"/><line x1="${X(0)}" y1="0" x2="${X(0)}" y2="110" stroke="${axis}"/>`;
+  const pts = which==1 ? [[0,0],[2,1],[2,0]] : [[3,0],[3,1],[4,1],[4,0]];
+  g+=`<polyline fill="none" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(p=>X(p[0])+","+Y(p[1])).join(" ")}"/>`;
+  return `<svg viewBox="0 0 300 110">${g}</svg>`;
+}
+// 大きい盤 t:-3..6, y:-2..3 を 720x400 に。答え y=x1(-t+1): (−1,0),(−1,1)... は x1(-t+1): t=1→0, t=-1→2 ... 描くのは手書き風の三角
+function boardSvg(grid, axis, ink){
+  const s=80, X=t=>(t+3)*s, Y=y=>(3-y)*s;
+  let g="";
+  for(let t=-3;t<=6;t++) g+=`<line x1="${X(t)}" y1="0" x2="${X(t)}" y2="400" stroke="${grid}"/>`;
+  for(let y=-2;y<=3;y++) g+=`<line x1="0" y1="${Y(y)}" x2="720" y2="${Y(y)}" stroke="${grid}"/>`;
+  g+=`<line x1="0" y1="${Y(0)}" x2="720" y2="${Y(0)}" stroke="${axis}" stroke-width="1.4"/><line x1="${X(0)}" y1="0" x2="${X(0)}" y2="400" stroke="${axis}" stroke-width="1.4"/>`;
+  // 手書き風: (−1,0)→(1,1)... ではなく y=x1(−t+1) = t∈[−1,1] で (−1,1)→(1,0)の斜辺 + 縦
+  const d=`M${X(-1.02)} ${Y(0.02)} L${X(-0.98)} ${Y(1.03)} L${X(-0.2)} ${Y(0.62)} L${X(0.5)} ${Y(0.27)} L${X(1.04)} ${Y(-0.02)} L${X(0.4)} ${Y(0.03)} L${X(-1)} ${Y(-0.01)}`;
+  g+=`<path d="${d}" fill="none" stroke="${ink}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return `<svg viewBox="0 0 720 400">${g}</svg>`;
+}
+
+document.getElementById("g").innerHTML = themes.map(t=>{
+  const v=t.v, st=Object.entries(v).map(([k,x])=>`${k}:${x}`).join(";");
+  return `<div class="card"><h2>案${t.id}  ${t.name}</h2><div class="meta">${t.meta}</div>
+  <div class="ui" style="${st}">
+    <div class="refs">
+      <div class="ref"><div class="nm">x₁(t)</div>${sigSvg(v["--grid"],v["--axis"],v["--ink"],1)}</div>
+      <div class="ref"><div class="nm">x₂(t)</div>${sigSvg(v["--grid"],v["--axis"],v["--ink"],2)}</div>
+    </div>
+    <div class="q"><span class="lb">問題</span><span class="ex">y(t) = x₁(−t + 1)</span><span class="sc">1 / 3 正解</span></div>
+    <div class="board">${boardSvg(v["--grid"],v["--axis"],v["--ink"])}</div>
+    <div class="bar"><span class="btn p">判定 (Enter)</span><span class="btn">消す</span><span class="tol">許容度 0.25 ━━●━━</span></div>
+    <div class="res"><b style="color:${t.ok};font-size:16px;letter-spacing:.1em">正解</b>  一致度 94%  /  線が合っている割合 92%</div>
+  </div></div>`;
+}).join("");
+</script>
+</body>
+</html>

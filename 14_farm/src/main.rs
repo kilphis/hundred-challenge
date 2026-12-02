@@ -1,5 +1,12 @@
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
+use bevy::app::ScheduleRunnerPlugin;
+use bevy::camera::RenderTarget;
+use bevy::render::render_resource::{TextureFormat, TextureUsages};
+use bevy::render::view::screenshot::{Screenshot, save_to_disk};
+use bevy::ui::IsDefaultUiCamera;
+use bevy::window::ExitCondition;
+use bevy::winit::WinitPlugin;
 use std::collections::{HashMap, VecDeque};
 use std::f32::consts::{PI, TAU};
 
@@ -694,15 +701,23 @@ struct Drawn;
 struct FontHandle(Handle<Font>);
 
 fn main() {
-    App::new()
-        .add_plugins(DefaultPlugins.set(WindowPlugin {
-            primary_window: Some(Window {
-                title: "farm".into(),
-                resolution: (1280, 720).into(),
-                ..default()
-            }),
+    let args: Vec<String> = std::env::args().collect();
+    let shot_at = args.iter().position(|a| a == "--shot");
+    let mut app = App::new();
+    if shot_at.is_some() {
+        app.add_plugins(DefaultPlugins.set(WindowPlugin { primary_window: None, exit_condition: ExitCondition::DontExit, close_when_requested: false, ..default() }).disable::<WinitPlugin>())
+            .add_plugins(ScheduleRunnerPlugin::run_loop(std::time::Duration::from_secs_f64(1.0 / 60.0)));
+    } else {
+        app.add_plugins(DefaultPlugins.set(WindowPlugin {
+            primary_window: Some(Window { title: "farm".into(), resolution: (1280, 720).into(), ..default() }),
             ..default()
-        }))
+        }));
+    }
+    if let Some(i) = shot_at {
+        app.insert_resource(Shot { path: args[i + 1].clone(), at: args.get(i + 2).and_then(|s| s.parse().ok()).unwrap_or(3.0), frame: 0, taken: None })
+            .add_systems(Update, shot_driver.run_if(resource_exists::<ShotImage>));
+    }
+    app
         .insert_resource(ClearColor(Color::srgb(0.55, 0.78, 0.45)))
         .insert_resource(Game::new())
         .add_systems(Startup, setup)
@@ -710,8 +725,36 @@ fn main() {
         .run();
 }
 
-fn setup(mut commands: Commands, assets: Res<AssetServer>) {
-    commands.spawn(Camera2d);
+
+/// `--shot 出力.png 撮る秒` でウィンドウを開かず1枚撮って終了する(サイト用スクショ)
+#[derive(Resource)]
+struct Shot { path: String, at: f32, frame: u32, taken: Option<u32> }
+#[derive(Resource)]
+struct ShotImage(Handle<Image>);
+
+fn shot_driver(mut commands: Commands, time: Res<Time>, mut shot: ResMut<Shot>, image: Res<ShotImage>) {
+    shot.frame += 1;
+    if shot.taken.is_none() && time.elapsed_secs() >= shot.at {
+        commands.spawn(Screenshot::image(image.0.clone())).observe(save_to_disk(shot.path.clone()));
+        shot.taken = Some(shot.frame);
+    }
+    if shot.taken.is_some_and(|f| shot.frame > f + 20) { std::process::exit(0); }
+}
+
+fn shot_camera(cam: &mut EntityCommands, images: &mut Assets<Image>, w: u32, h: u32) -> ShotImage {
+    let mut img = Image::new_target_texture(w, h, TextureFormat::Rgba8UnormSrgb);
+    img.texture_descriptor.usage |= TextureUsages::COPY_SRC;
+    let handle = images.add(img);
+    cam.insert((Camera { target: RenderTarget::from(handle.clone()), ..default() }, IsDefaultUiCamera));
+    ShotImage(handle)
+}
+
+fn setup(mut commands: Commands, assets: Res<AssetServer>, mut images: ResMut<Assets<Image>>, shot: Option<Res<Shot>>) {
+    let mut cam = commands.spawn(Camera2d);
+    if shot.is_some() {
+        let si = shot_camera(&mut cam, &mut images, 1280, 720);
+        commands.insert_resource(si);
+    }
     commands.insert_resource(FontHandle(assets.load("font.ttf")));
 }
 

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>day50 ポートフォリオ 案くらべ</title>
+<style>
+:root{--bg:#111;--fg:#eee;--mute:#999}
+*{box-sizing:border-box;margin:0}
+body{background:#222;color:var(--fg);font:14px/1.6 "Hiragino Sans",system-ui,sans-serif;padding:24px}
+h1{font-size:18px;margin-bottom:4px}.note{color:var(--mute);margin-bottom:20px}
+.frame{width:1100px;max-width:100%;margin:0 auto 40px;border-radius:10px;overflow:hidden;position:relative}
+.label{position:absolute;top:8px;right:8px;z-index:9;background:#000a;color:#fff;padding:2px 10px;border-radius:99px;font-size:12px}
+img{display:block;width:100%;height:100%;object-fit:cover}
+/* A: 一覧が主役 */
+.A{background:#0e0f12;padding:36px}
+.A header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:24px}
+.A h2{font-size:28px;letter-spacing:.04em}.A small{color:var(--mute)}
+.A .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.A .t{position:relative;aspect-ratio:4/3;border-radius:6px;overflow:hidden;background:#222}
+.A .t b{position:absolute;left:0;bottom:0;right:0;padding:18px 10px 8px;background:linear-gradient(transparent,#000c);font-size:12px;font-weight:500}
+.A .t i{position:absolute;top:6px;left:8px;font:700 12px monospace;color:#fff;text-shadow:0 0 4px #000}
+/* B: 自己紹介が主役 */
+.B{background:#f4efe6;color:#222;display:grid;grid-template-columns:1fr 1.3fr;min-height:560px}
+.B .me{padding:56px 44px;display:flex;flex-direction:column;justify-content:space-between}
+.B h2{font:700 54px/1.1 Georgia,"Hiragino Mincho ProN",serif}
+.B p{max-width:26em;color:#555;margin-top:18px}
+.B .links{font-size:13px;letter-spacing:.08em}
+.B .big{display:grid;grid-template-rows:1.4fr 1fr;gap:8px;padding:8px}
+.B .big div{overflow:hidden;position:relative;border-radius:4px}
+.B .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.B .cap{position:absolute;left:10px;bottom:8px;color:#fff;font-size:12px;text-shadow:0 0 6px #000}
+/* C: 年表 */
+.C{background:#fff;color:#111;padding:36px 44px}
+.C h2{font-size:22px;margin-bottom:20px}
+.C .line{border-left:2px solid #111;margin-left:34px;padding-left:0}
+.C .e{display:grid;grid-template-columns:64px 130px 1fr;gap:16px;align-items:center;padding:10px 0;position:relative}
+.C .e::before{content:"";position:absolute;left:-7px;width:12px;height:12px;border-radius:50%;background:#e4572e}
+.C .e span{font:700 20px monospace;margin-left:10px}
+.C .e div{height:72px;border-radius:4px;overflow:hidden}
+.C .e em{font-style:normal;color:#444}.C .e em b{display:block;color:#111}
+/* D: 展示室 */
+.D{background:radial-gradient(ellipse at 50% 30%,#2b2540,#0a0812 70%);padding:48px 40px 56px;text-align:center}
+.D h2{font:300 30px/1 Georgia,serif;letter-spacing:.5em;margin-bottom:6px}.D small{color:#a9a3c4;letter-spacing:.3em}
+.D .wall{display:flex;gap:26px;justify-content:center;align-items:flex-end;margin-top:44px}
+.D .p{width:210px}
+.D .p .fr{padding:7px;background:#1a1626;border:1px solid #6d6590;box-shadow:0 20px 40px #000a,0 0 30px #8a7dff33;aspect-ratio:3/4;overflow:hidden}
+.D .p:nth-child(2) .fr{aspect-ratio:1}.D .p:nth-child(4) .fr{aspect-ratio:4/5}
+.D .p span{display:block;margin-top:12px;font-size:11px;letter-spacing:.2em;color:#cfc9ea}
+.D .floor{height:2px;background:linear-gradient(90deg,transparent,#8a7dff88,transparent);margin-top:20px}
+</style>
+<h1>day50 ポートフォリオ 案くらべ(静止画)</h1>
+<p class="note">同じ作品(day17・22・27・35・41・44・46・47)を4つの見せ方で。1つ選んでください(混ぜてもOK)。</p>
+
+<div class="frame A"><span class="label">A 一覧が主役</span>
+<header><h2>HUNDRED CHALLENGE</h2><small>49 / 100 days</small></header>
+<div class="grid">
+<div class="t"><img src="../17_mouse_run/shots/bookshelf_front.png"><i>17</i><b>ネズミ走り</b></div>
+<div class="t"><img src="../22_tda_tutorial/shots/bunny.png"><i>22</i><b>TDA チュートリアル</b></div>
+<div class="t"><img src="../27_vtuber/shots/e1.png"><i>27</i><b>VTuber</b></div>
+<div class="t"><img src="../35_konbini_3d/shots/a.png"><i>35</i><b>コンビニ 3D</b></div>
+<div class="t"><img src="../41_walking_lantern/shots/walk.png"><i>41</i><b>歩く灯籠</b></div>
+<div class="t"><img src="../44_pixel_dance/shots/dance.png"><i>44</i><b>ドット絵ダンス</b></div>
+<div class="t"><img src="../46/shots/demo1.png"><i>46</i><b>小悪魔シューティング</b></div>
+<div class="t"><img src="../47/shots/a.png"><i>47</i><b>進軍ゲーム</b></div>
+</div></div>
+
+<div class="frame B"><span class="label">B 自己紹介が主役</span>
+<div class="me"><div><h2>ここに<br>名前</h2><p>毎日ひとつ作る、100日。折り返しの50日目に、これまでの作品を並べました。</p></div>
+<div class="links">GITHUB ・ X ・ MAIL</div></div>
+<div class="big"><div><img src="../46/shots/demo2.png"><span class="cap">46 小悪魔シューティング</span></div>
+<div class="row"><div><img src="../41_walking_lantern/shots/walk.png"></div><div><img src="../44_pixel_dance/shots/dance.png"></div><div><img src="../47/shots/a.png"></div></div></div></div>
+
+<div class="frame C"><span class="label">C 年表</span>
+<h2>作った順に</h2><div class="line">
+<div class="e"><span>17</span><div><img src="../17_mouse_run/shots/bookshelf_front.png"></div><em><b>ネズミ走り</b>Three.js / リビングと壁裏</em></div>
+<div class="e"><span>35</span><div><img src="../35_konbini_3d/shots/a.png"></div><em><b>コンビニ 3D</b>Three.js / ゾンビ街の店員</em></div>
+<div class="e"><span>44</span><div><img src="../44_pixel_dance/shots/dance.png"></div><em><b>ドット絵ダンス</b>素のJS + Zig→WASM</em></div>
+<div class="e"><span>47</span><div><img src="../47/shots/a.png"></div><em><b>進軍ゲーム</b>Odin + raylib</em></div></div></div>
+
+<div class="frame D"><span class="label">D 展示室</span>
+<h2>HUNDRED GALLERY</h2><small>DAY 1 — 49</small>
+<div class="wall">
+<div class="p"><div class="fr"><img src="../41_walking_lantern/shots/walk.png"></div><span>41 WALKING LANTERN</span></div>
+<div class="p"><div class="fr"><img src="../44_pixel_dance/shots/dance.png"></div><span>44 PIXEL DANCE</span></div>
+<div class="p"><div class="fr"><img src="../46/shots/demo1.png"></div><span>46 DEMON GIRL</span></div>
+<div class="p"><div class="fr"><img src="../47/shots/a.png"></div><span>47 MARCH</span></div></div>
+<div class="floor"></div></div>

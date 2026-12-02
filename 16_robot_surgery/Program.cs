@@ -5,7 +5,10 @@ using System.Reflection;
 using Raylib_cs;
 
 const int W = 1100, H = 720;
-Raylib.SetConfigFlags(ConfigFlags.Msaa4xHint);
+// --shot 出力.png: ウィンドウを隠して30フレーム後に1枚撮って終了する(サイト用)
+int shotAt = Array.IndexOf(args, "--shot");
+int shotFrame = 0;
+Raylib.SetConfigFlags(ConfigFlags.Msaa4xHint | (shotAt >= 0 ? ConfigFlags.HiddenWindow : 0));
 Raylib.InitWindow(W, H, "Robot Surgery");
 Raylib.SetTargetFPS(60);
 Raylib.SetExitKey(KeyboardKey.Null);
@@ -131,6 +134,7 @@ while (!Raylib.WindowShouldClose())
         }
     }
     Raylib.EndDrawing();
+    if (shotAt >= 0 && ++shotFrame == 30) { Raylib.TakeScreenshot(args[shotAt + 1]); break; }
 }
 Raylib.CloseWindow();
 

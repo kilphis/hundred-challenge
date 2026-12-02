@@ -329,7 +329,36 @@ fn bench() {
     println!("\nbench.md に保存しました");
 }
 
+/// `--shot 出力.ppm` ウィンドウを出さずに、300フレーム進めた画面(左の群れ + 右パネルの地色)を書き出す(サイト用)
+fn shot(path: &str) {
+    let bounds = BENCH_BOUNDS;
+    let mut a = make_boids(2000, bounds);
+    let mut b = a.clone();
+    let mut grid = Grid::new();
+    for _ in 0..300 {
+        update(&a, &mut b, &mut grid, bounds, true, true);
+        std::mem::swap(&mut a, &mut b);
+    }
+    let (w, h) = (1280usize, 780usize);
+    let mut px = vec![0u8; w * h * 3];
+    for y in 0..h { for x in bounds.x as usize..w { let i = (y * w + x) * 3; px[i..i + 3].copy_from_slice(&[24, 26, 32]); } }
+    for bd in &a {
+        for dy in 0..2 { for dx in 0..2 {
+            let (x, y) = (bd.pos.x as usize + dx, bd.pos.y as usize + dy);
+            if x < bounds.x as usize && y < h { let i = (y * w + x) * 3; px[i..i + 3].copy_from_slice(&[255, 255, 255]); }
+        } }
+    }
+    let mut out = format!("P6\n{} {}\n255\n", w, h).into_bytes();
+    out.extend(px);
+    std::fs::write(path, out).unwrap();
+}
+
 fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    if let Some(i) = args.iter().position(|a| a == "--shot") {
+        shot(&args[i + 1]);
+        return;
+    }
     if std::env::args().any(|a| a == "--bench") {
         bench();
         return;
