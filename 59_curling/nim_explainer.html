@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nim の読み方</title>
+<style>
+  :root {
+    --bg: #fafaf7; --fg: #1d2126; --mute: #5d6670; --card: #ffffff; --line: #d9dbd4;
+    --a: #c2410c; --a-bg: #fff1e8;   /* A: サーバが計算 */
+    --b: #0f766e; --b-bg: #e6f6f3;   /* B: 端末が計算 */
+    --share: #4338ca; --share-bg: #eceafd;
+    --code: #eef0ea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171a; --fg: #e8eaec; --mute: #9aa3ab; --card: #1c2024; --line: #343a40;
+      --a: #fb923c; --a-bg: #2b1d14;
+      --b: #2dd4bf; --b-bg: #12282a;
+      --share: #a5a0ff; --share-bg: #1f1e3a;
+      --code: #23282d;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 16px/1.8 "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 32px 16px 80px; }
+  h1 { font-size: 1.7rem; line-height: 1.4; margin: 0 0 4px; }
+  h2 { font-size: 1.25rem; margin: 56px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1rem; margin: 24px 0 4px; }
+  .lead { color: var(--mute); margin: 0 0 8px; }
+  code { background: var(--code); padding: 1px 6px; border-radius: 4px; font: 0.9em ui-monospace, Menlo, monospace; }
+  pre { background: var(--code); padding: 12px 16px; border-radius: 8px; overflow-x: auto; font: 0.88em/1.6 ui-monospace, Menlo, monospace; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 16px; margin: 16px 0; }
+  .fig { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 16px 0; }
+  .fig svg { width: 100%; height: auto; display: block; }
+  .fig figcaption { color: var(--mute); font-size: 0.88rem; margin-top: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+  th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { color: var(--mute); font-weight: 600; }
+  .tagA { color: var(--a); font-weight: 700; } .tagB { color: var(--b); font-weight: 700; }
+
+
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0 4px; }
+  .pair > div { min-width: 0; }
+  .pair span { font-size: .8rem; font-weight: 700; }
+  .pair pre { margin: 2px 0 0; padding: 10px 12px; }
+  .nim { color: var(--a); } .py { color: var(--b); }
+  pre b { background: var(--a-bg); color: var(--a); border-radius: 3px; padding: 0 2px; font-weight: 700; }
+  .py + pre b { background: var(--b-bg); color: var(--b); }
+  details { margin: 12px 0; } summary { cursor: pointer; font-weight: 700; }
+  @media (max-width: 640px) { .pair { grid-template-columns: 1fr; } }
+</style>
+
+<main>
+<h1>Nim の読み方</h1>
+<p class="lead">day59 フィルトレーション・カーリングのコードを、Python と並べて読む。</p>
+<h2>1. Nim とは</h2>
+<p><b>見た目は Python に近く、動かす前に C へ翻訳される言語</b>です。字下げでまとまりを表す所は Python と同じです。
+違うのは、動かす前に全体を点検して、Mac が直接実行できる形に変えること。だから速く、間違いの多くは動かす前に見つかります。</p>
+<p>このゲームでは、CPU が1手ごとに160通りの試し投げを最後まで計算しています。こういう繰り返しの多い計算が、Nim の得意な所です。</p>
+<p><code>nim r curling.nim</code> の <code>r</code> は run で、「翻訳して、そのまま実行」の意味です。画面を出す部品には raylib を使っています。</p>
+<h2>2. まず1つ読む</h2><p>得点を決める関数です(<code>modes.nim</code>)。これが読めれば、残りもだいたい読めます。</p>
+<div class="pair"><div><span class="nim">Nim</span><pre><b>func</b> points*(m: Mode,
+    curve: seq[int],
+    upTo = EpsMax): <b>int</b> =
+  <b>case</b> m
+  <b>of</b> LongLife:
+    for e in <b>0 .. upTo</b>:
+      <b>result</b> += curve[e]
+  of Count:
+    for e in 1 .. upTo:
+      result += max(0,
+        curve[e] - curve[e-1])
+  of Peak:
+    for e in 0 .. upTo:
+      result = max(result, curve[e])</pre></div><div><span class="py">Python だと</span><pre><b>def</b> points(m: Mode,
+    curve: list[int],
+    upTo=EpsMax) -&gt; <b>int</b>:
+  <b>result = 0</b>
+  <b>match</b> m:
+    <b>case</b> Mode.LongLife:
+      for e in <b>range(0, upTo + 1)</b>:
+        result += curve[e]
+    case Mode.Count:
+      for e in range(1, upTo + 1):
+        result += max(0,
+          curve[e] - curve[e-1])
+    case Mode.Peak:
+      for e in range(0, upTo + 1):
+        result = max(result, curve[e])
+  <b>return result</b></pre></div></div>
+<table>
+<tr><th>Nim</th><th>意味</th></tr>
+<tr><td><code>func</code></td><td>関数。画面に出すなど、外に影響することはできない。できる方は <code>proc</code></td></tr>
+<tr><td><code>points*</code></td><td><code>*</code> は「ほかのファイルからも使える」の印。掛け算ではない</td></tr>
+<tr><td><code>seq[int]</code></td><td>整数のリスト。<code>@[1, 2, 3]</code> と書くと作れる</td></tr>
+<tr><td><code>result</code></td><td>返す値の入れ物。最初から用意されていて(整数なら 0)、最後に自動で返る</td></tr>
+<tr><td><code>0 .. upTo</code></td><td><b>upTo も含む</b>。Python の range と同じく最後を含めないときは <code>0 ..&lt; upTo</code></td></tr>
+</table>
+<h2>3. Python と違う所</h2><p>このゲームのコードに出てくるものだけを並べます。</p>
+<h3>変わらない値は let、変わる値は var</h3><div class="pair"><div><span class="nim">Nim</span><pre><b>let</b> v = k.pts.len
+<b>var</b> e, f = 0</pre></div><div><span class="py">Python だと</span><pre>v = len(k.pts)
+e = f = 0</pre></div></div><p><code>let</code> に2回目の代入をすると、動かす前に <code>'a' cannot be assigned to</code> と止められます。<code>const</code> は、翻訳する時点で決まっている値です(<code>defs.nim</code> は全部これ)。</p>
+<h3>s.speed は speed(s) と同じ</h3><div class="pair"><div><span class="nim">Nim</span><pre>func speed*(s: Stone): float =
+  hypot(s.vx, s.vy)
+
+if <b>s.speed</b> &gt; 0: ...</pre></div><div><span class="py">Python だと</span><pre>def speed(s):
+  return hypot(s.vx, s.vy)
+
+if <b>speed(s)</b> &gt; 0: ...</pre></div></div><p>関数の1つ目の引数は、点の前に出して書けます。「Stone の中の値」なのか「関数」なのかは、見た目では区別がつきません。<br>もう1つ、最後の行に式だけを書くと、その値が返ります。</p>
+<h3>引数を書き換えるときは var が要る</h3><div class="pair"><div><span class="nim">Nim</span><pre>proc slide*(s: <b>var</b> Stone) =
+  s.x += s.vx * Dt</pre></div><div><span class="py">Python だと</span><pre>def slide(s):
+  s.x += s.vx * Dt</pre></div></div><p>Python ではいつでも書き換えられますが、Nim では <code>var</code> と書いた引数だけです。読む側は、<code>var</code> が無ければ「この関数は石を動かさない」と分かります。</p>
+<h3>代入すると、丸ごとコピーされる</h3><div class="pair"><div><span class="nim">Nim</span><pre>var sim = stones
+sim.add throwStone(...)
+# stones は変わらない</pre></div><div><span class="py">Python だと</span><pre>sim = <b>copy.deepcopy</b>(stones)
+sim.append(throwStone(...))
+# stones は変わらない</pre></div></div><p><code>cpu.nim</code> の試し投げは、この性質を使っています。コピーした石を好きなだけ動かしても、本物の試合には影響しません。</p>
+<h3>整数と小数は、自動では混ざらない</h3><div class="pair"><div><span class="nim">Nim</span><pre>let w = GraphW / (EpsMax + 1)
+x + i<b>.float</b> * 15
+7 <b>div</b> 2      # 3
+7 <b>mod</b> 2      # 1</pre></div><div><span class="py">Python だと</span><pre>w = GraphW / (EpsMax + 1)
+x + i * 15
+7 // 2       # 3
+7 % 2        # 1</pre></div></div><p>整数の変数と小数の変数を掛けると <code>type mismatch</code> で止まります。<code>.float</code> や <code>.int</code> で揃えます。</p>
+<h3>文字をつなぐのは &amp;</h3><div class="pair"><div><span class="nim">Nim</span><pre>$3 <b>&amp;</b> "点"
+&amp;"{TeamName[t]}"</pre></div><div><span class="py">Python だと</span><pre>str(3) + "点"
+f"{TeamName[t]}"</pre></div></div><p><code>$</code> は「文字にする」です。</p>
+<h3>型を先に決める</h3><div class="pair"><div><span class="nim">Nim</span><pre>type Stone* = object
+  x*, y*, vx*, vy*, spin*: float
+  team*: int</pre></div><div><span class="py">Python だと</span><pre>@dataclass
+class Stone:
+  x: float = 0.0
+  y: float = 0.0
+  ...
+  team: int = 0</pre></div></div><p>石1個が持つ値の一覧です。書かなかった値は 0 から始まります。</p>
+<h2>4. 自分でモードを1つ足してみる</h2>
+<p>4つ目のゲームモード「最長」を足します。<b>穴が1つでも開いていた半径の幅</b>が得点です。触るのは <code>modes.nim</code> だけです。</p>
+<ol>
+<li><code>type Mode* = enum LongLife, Count, Peak</code> の最後に <code>, Longest</code> を足す</li>
+<li><code>nim r curling.nim</code> を実行する。わざとエラーを出します</li>
+</ol>
+<pre>modes.nim(7, 3) Error: <b>not all cases are covered; missing: {Longest}</b></pre>
+<p>「7行目の <code>case</code> に Longest の場合が書かれていない」という意味です。かっこの中は(行, 列)です。
+その下に <code>has to be used</code> というエラーも並びますが、同じ原因なので、<b>いちばん上だけ読めば足ります</b>。</p>
+<ol start="3">
+<li>言われた場所に <code>of Longest:</code> を足す。全部で4か所(名前・説明・CPU の重み・得点の計算)</li>
+<li>エラーが消えたら、画面の左上に4つ目のタブが出ます</li>
+</ol>
+<details><summary>得点の計算の答え</summary>
+<pre>  of Longest:
+    for e in 0 .. upTo:
+      if curve[e] &gt; 0: result += 1</pre>
+<p><code>curve[e]</code> は、半径 e のときの穴の数です。CPU の重みは 1.0 で動きます。</p></details>
+
+<h2>5. どのファイルに何があるか</h2>
+<p>読むなら上から順がおすすめです。</p>
+<table>
+<tr><th>ファイル</th><th>中身</th></tr>
+<tr><td><code>defs.nim</code></td><td>石の数・滑りやすさなどの数値。遊び心地はここで変える</td></tr>
+<tr><td><code>modes.nim</code></td><td>得点の数え方</td></tr>
+<tr><td><code>physics.nim</code></td><td>石が滑る・曲がる・ぶつかる</td></tr>
+<tr><td><code>homology.nim</code></td><td>穴の数 β1 を数える</td></tr>
+<tr><td><code>cpu.nim</code></td><td>CPU が投げ方を選ぶ</td></tr>
+<tr><td><code>state.nim</code></td><td>試合の進み方(狙う → 滑る → 数える)</td></tr>
+<tr><td><code>draw.nim</code></td><td>画面を描く</td></tr>
+<tr><td><code>curling.nim</code></td><td>マウスとキーを受け取り、全部をつなぐ。ここから始まる</td></tr>
+</table>
+</main>
+</html>

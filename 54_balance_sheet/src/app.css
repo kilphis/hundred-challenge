@@ -1,0 +1,21 @@
+:root {
+  --bg: #f3efe6; --paper: #fffdf8; --ink: #1f2430; --muted: #7a7466; --rule: #e2dccd;
+  --serif: 'Shippori Mincho', serif;
+  --asset: #3e6da8; --asset-bg: #e3ecf7;
+  --debt: #b8693a; --debt-bg: #f7e8dc;
+  --eq: #3f8a5c; --eq-bg: #e1f1e6;
+  --bad: #c4373b; --bad-bg: #fbe7e5;
+  --accent: #e3a400; --accent-glow: rgba(227, 164, 0, 0.35);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17191f; --paper: #20232b; --ink: #ece7dc; --muted: #9a9384; --rule: #353945;
+    --asset: #5d8fd0; --asset-bg: #233247;
+    --debt: #d08a5a; --debt-bg: #3d2c22;
+    --eq: #5fb07d; --eq-bg: #1f3829;
+    --bad: #ef6a6a; --bad-bg: #3e2224;
+    --accent: #f2bf2f; --accent-glow: rgba(242, 191, 47, 0.3);
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; }

@@ -57,6 +57,11 @@
 | 51 | 計算はどこでやる?(サーバ計算 vs 端末計算を通信量で比べる。Deno)| `51_where_compute/`(`deno run -A server.ts`)|
 | 52 | ディジタル信号処理の問題を手書きで答えるゲーム(Elm)| `52_dsp_draw/index.html` |
 | 53 | 端をつまんだ紙片が、幅方向に丸めると垂れなくなる現象のシミュレーション(Taichi)| `uv run 53_paper_curl/paper.py` |
+| 54 | バランスシート探偵(BSを5段階のクイズで読み、怪しい科目を見抜く。Svelte 5 + Vite)| `cd 54_balance_sheet && npm run dev` |
+| 55 | 鼻歌を曲にする(pYIN で音程 → コード・ベース・ドラムを付けて WAV/MIDI に。Python + librosa)| `cd 55_hum_to_song && uv run hum.py rec --play` |
+| 57 | 状況に合わせて曲のパートが出入りする、宝石運びゲームの適応的音楽(Godot)| `cd 57_adaptive_music && godot --path .` |
+| 58 | スワイプの手触りで遊ぶミニゲーム10個と、スライドの15言語版(SwiftUI)| `cd 58_swipe_games && ./run.sh` |
+| 59 | フィルトレーション・カーリング(石のまわりの円の穴の数で点が決まる。Nim + raylib)| `cd 59_curling && nim r curling.nim` |
 
 ブラウザで動く日は表のリンクから遊べる(GitHub Pages)。
 

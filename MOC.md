@@ -60,4 +60,9 @@ tags: [100日チャレンジ]
 - [x] Day 51 [[70_hundred_challenge/51_where_compute/okimochi|51_where_compute]] — 計算はどこでやる?(サーバ計算 vs 端末計算を通信量で比べる。Deno)
 - [x] Day 52 [[70_hundred_challenge/52_dsp_draw/okimochi|52_dsp_draw]] — ディジタル信号処理の問題を手書きで答えるゲーム(Elm)
 - [x] Day 53 [[70_hundred_challenge/53_paper_curl/okimochi|53_paper_curl]] — 端をつまんだ紙片が、幅方向に丸めると垂れなくなる現象のシミュレーション(Taichi)
-- [x] Day 54 [[70_hundred_challenge/54/okimochi|54]] — 54
+- [x] Day 54 [[70_hundred_challenge/54_balance_sheet/okimochi|54_balance_sheet]] — バランスシート探偵(BSを5段階のクイズで読み、怪しい科目を見抜く。Svelte 5 + Vite)
+- [x] Day 55 [[70_hundred_challenge/55_hum_to_song/okimochi|55_hum_to_song]] — 鼻歌を曲にする(pYIN で音程 → コード・ベース・ドラムを付けて WAV/MIDI に。Python + librosa)
+- [x] Day 56 [[70_hundred_challenge/56/okimochi|56]] — 56
+- [x] Day 57 [[70_hundred_challenge/57_adaptive_music/okimochi|57_adaptive_music]] — 状況に合わせて曲のパートが出入りする、宝石運びゲームの適応的音楽(Godot)
+- [x] Day 58 [[70_hundred_challenge/58_swipe_games/okimochi|58_swipe_games]] — スワイプの手触りで遊ぶミニゲーム10個と、スライドの15言語版(SwiftUI)
+- [x] Day 59 [[70_hundred_challenge/59_curling/okimochi|59_curling]] — フィルトレーション・カーリング(石のまわりの円の穴の数で点が決まる。Nim + raylib)

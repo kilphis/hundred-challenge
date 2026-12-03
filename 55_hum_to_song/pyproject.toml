@@ -1,0 +1,12 @@
+[project]
+name = "hum2song"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "dearpygui>=2.3.1",
+    "librosa>=1.0.1",
+    "matplotlib>=3.11.2",
+    "pretty-midi>=0.2.11.post0",
+    "sounddevice>=0.5.6",
+    "soundfile>=0.14.0",
+]
