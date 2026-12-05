@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Go で読むゲーセン経営</title>
+<style>
+  :root {
+    --bg: #0b0716; --bg2: #120a24; --fg: #ece6ff; --mute: #a396c4; --card: #150e28; --line: #2e2350;
+    --mag: #ff3fb4; --mag-bg: #2a0c24; --cyan: #2ee6ff; --cyan-bg: #072a33;
+    --yel: #ffd23f; --code: #0e0920; --code-line: #261b44;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body { margin: 0; color: var(--fg);
+         background:
+           radial-gradient(1200px 500px at 85% -10%, rgba(255,63,180,.16), transparent 60%),
+           radial-gradient(900px 500px at -10% 20%, rgba(46,230,255,.10), transparent 60%),
+           var(--bg);
+         font: 16px/1.85 "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 36px 16px 96px; }
+  h1 { font-size: 1.8rem; line-height: 1.35; margin: 0 0 6px; letter-spacing: .02em;
+       color: #fff; text-shadow: 0 0 12px rgba(255,63,180,.7), 0 0 28px rgba(255,63,180,.35); }
+  h1 small { display: block; font-size: .95rem; color: var(--cyan); text-shadow: 0 0 10px rgba(46,230,255,.5); letter-spacing: .12em; }
+  h2 { font-size: 1.3rem; margin: 64px 0 10px; padding-top: 18px; border-top: 1px solid var(--line);
+       color: #fff; text-shadow: 0 0 10px rgba(46,230,255,.45); }
+  h2 .no { color: var(--mag); text-shadow: 0 0 10px rgba(255,63,180,.7); margin-right: .4em; }
+  h3 { font-size: 1.02rem; margin: 26px 0 4px; color: var(--cyan); }
+  a { color: var(--cyan); }
+  .lead { color: var(--mute); margin: 0 0 8px; }
+  b, strong { color: #fff; }
+  code { background: var(--code); border: 1px solid var(--code-line); padding: 0 5px; border-radius: 4px;
+         font: 0.88em ui-monospace, "SF Mono", Menlo, monospace; color: #f4eaff; }
+  pre { background: var(--code); border: 1px solid var(--code-line); border-left: 3px solid var(--mag);
+        padding: 12px 16px; border-radius: 8px; overflow-x: auto;
+        font: 0.86em/1.65 ui-monospace, "SF Mono", Menlo, monospace; color: #e6defa; margin: 12px 0 6px; }
+  pre code { background: none; border: 0; padding: 0; color: inherit; font: inherit; }
+  .src { font: .78rem ui-monospace, Menlo, monospace; color: var(--mute); margin: 0 0 2px; }
+  .src::before { content: "▸ "; color: var(--mag); }
+  /* シンタックス(手書き) */
+  .k { color: var(--mag); }
+  .s { color: var(--yel); }
+  .c { color: #7d70a3; font-style: italic; }
+  .ann { color: var(--cyan); font-style: normal; }
+  .hl { background: rgba(46,230,255,.13); border-radius: 3px; box-shadow: 0 0 0 1px rgba(46,230,255,.35); }
+
+  ul.read { padding-left: 1.2em; margin: 6px 0; }
+  ul.read li { margin: 4px 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; margin: 16px 0; }
+  .vs { background: linear-gradient(90deg, var(--cyan-bg), transparent 85%); border: 1px solid rgba(46,230,255,.3);
+        border-radius: 10px; padding: 8px 14px; margin: 18px 0 0; font-size: .93rem; }
+  .vs::before { content: "他の言語だと"; display: block; font-size: .75rem; letter-spacing: .15em; color: var(--cyan); }
+  .fig { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 16px 0; }
+  .fig svg { width: 100%; height: auto; display: block; }
+  .fig figcaption { color: var(--mute); font-size: 0.86rem; margin-top: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+  .tablewrap { overflow-x: auto; }
+  th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { color: var(--mute); font-weight: 600; }
+  td code { white-space: nowrap; }
+  nav.toc { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 18px; margin: 20px 0; }
+  nav.toc ol { margin: 4px 0; padding-left: 1.4em; columns: 2; column-gap: 28px; }
+  nav.toc li { margin: 2px 0; break-inside: avoid; }
+  nav.toc a { color: var(--fg); text-decoration: none; }
+  nav.toc a:hover { color: var(--cyan); }
+  @media (max-width: 560px) { nav.toc ol { columns: 1; } }
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; margin: 8px 0 18px; }
+  details summary { cursor: pointer; color: var(--mag); }
+  .task { border-left: 3px solid var(--cyan); padding-left: 12px; margin-top: 22px; }
+
+  svg text { fill: var(--fg); font: 13px "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; }
+  svg .mute { fill: var(--mute); font-size: 12px; }
+  svg .mono { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+  svg .bold { font-weight: 700; }
+  .tile { fill: #1a1033; stroke: #4a3a7a; stroke-width: 1.5; }
+  .tileC { fill: var(--cyan-bg); stroke: var(--cyan); stroke-width: 2; }
+  .boxM { fill: var(--mag-bg); stroke: var(--mag); stroke-width: 1.5; }
+  .boxC { fill: var(--cyan-bg); stroke: var(--cyan); stroke-width: 1.5; }
+  .boxN { fill: var(--card); stroke: var(--line); stroke-width: 1.5; }
+  .lnM { stroke: var(--mag); fill: none; stroke-width: 1.8; }
+  .lnC { stroke: var(--cyan); fill: none; stroke-width: 1.8; }
+</style>
+
+<main>
+  <h1><small>DAY 61 ・ GO + EBITENGINE</small>ゲーセン経営のコードを読むための Go</h1>
+  <p class="lead">
+    Go を書いたことがなくても、このフォルダの <code>.go</code> を開いて「何をしているか」が追えるようになるための読み物。
+    例はすべて day61 の実際のコードから切り出している。JS・Python・Rust との違いは各節の最後の帯にまとめた。
+  </p>
+  <p class="lead" style="font-size:.88rem">コード中の <span class="ann">← 水色の注</span> は解説のために足したもので、元のファイルには無い。<code>…</code> は省略した行。</p>
+
+  <nav class="toc">
+    <ol>
+      <li><a href="#s1">プログラムの形</a></li>
+      <li><a href="#s2">構造体とメソッド</a></li>
+      <li><a href="#s3">スライスとマップ</a></li>
+      <li><a href="#s4">定数と iota</a></li>
+      <li><a href="#s5">関数を値として渡す</a></li>
+      <li><a href="#s6">エラーの返し方</a></li>
+      <li><a href="#s7">Ebitengine の骨格</a></li>
+      <li><a href="#s8">斜め見下ろしの座標</a></li>
+      <li><a href="#s9">埋め込みとビルドタグ</a></li>
+      <li><a href="#s10">動かし方の早見</a></li>
+      <li><a href="#s11">自分で触ってみる</a></li>
+    </ol>
+  </nav>
+
+  <div class="card">
+    <b>先に知っておくと楽な Go の書き方 6つ</b>
+    <div class="tablewrap"><table>
+      <tr><th>書き方</th><th>意味</th></tr>
+      <tr><td><code>x := 3</code></td><td>新しい変数を作って代入(型は右辺から決まる)。2回目以降の代入は <code>x = 4</code></td></tr>
+      <tr><td><code>age int</code></td><td><b>名前のあとに型</b>。<code>func f(day int) float64</code> は「int を受け取り float64 を返す」</td></tr>
+      <tr><td><code>Popularity</code> / <code>nearest</code></td><td>大文字で始まる名前は外のパッケージから見える(公開)、小文字は見えない</td></tr>
+      <tr><td><code>for</code> だけ</td><td><code>while</code> は無い。<code>for !w.Closed { … }</code> が while の代わり</td></tr>
+      <tr><td><code>nil</code></td><td>「何も指していない」。JS の <code>null</code>、Python の <code>None</code> に近い</td></tr>
+      <tr><td>三項演算子なし</td><td><code>a ? b : c</code> は無く、<code>if</code> で書く</td></tr>
+    </table></div>
+  </div>
+
+  <!-- ============================== 1 ============================== -->
+  <h2 id="s1"><span class="no">1</span>Go のプログラムの形</h2>
+  <p>どの <code>.go</code> ファイルも1行目は <code>package main</code>。次に使う部品を <code>import</code> で並べ、実行は <code>func main()</code> から始まる。</p>
+  <p class="src">main.go 1〜14行 と 495〜511行</p>
+<pre><code><span class="k">package</span> main
+
+<span class="k">import</span> (
+	<span class="s">"fmt"</span>
+	<span class="s">"log"</span>
+	…
+	<span class="s">"github.com/hajimehoshi/ebiten/v2"</span>
+)
+
+<span class="k">func</span> main() {
+	o := parseOpts()                    <span class="ann">← platform_native.go にある</span>
+	<span class="k">if</span> o.Sim &gt; 0 {
+		fmt.Print(RunSim(o.Sim, <span class="k">true</span>))   <span class="ann">← autoplay.go にある</span>
+		<span class="k">return</span>
+	}
+	loadAssets()                        <span class="ann">← assets.go にある</span>
+	initSound(o.Mute)                   <span class="ann">← audio.go にある</span>
+	g := NewGame(o)
+	…
+}</code></pre>
+  <ul class="read">
+    <li><code>import ( … )</code> は複数をまとめて書く形。<code>"fmt"</code> のような短い名前は標準ライブラリ、<code>github.com/…</code> は外のライブラリ(どの版を使うかは <code>go.mod</code> に書いてある)。使うときは最後の区切りの名前で呼ぶ: <code>fmt.Print</code>、<code>ebiten.RunGame</code>。</li>
+    <li><b><code>parseOpts</code>・<code>RunSim</code>・<code>loadAssets</code> は別のファイルにあるのに、import していない。</b>同じフォルダで <code>package main</code> と書いたファイルは全部で1つのプログラムで、<code>go run .</code>(<code>.</code> = このフォルダ)はそれを丸ごとビルドする。ファイルの分け方は人間が読むための整理にすぎない。</li>
+    <li>だから「この関数どこ?」は <code>grep -n "func RunSim" *.go</code> で探す。見取り図は <code>../outline.sh . go</code>。</li>
+    <li>import したのに使わない部品があるとコンパイルが通らない(Go は未使用の import と変数をエラーにする)。main.go 末尾の <code>var _ = color.White</code> は「color を使ったことにする」ための1行。</li>
+  </ul>
+  <div class="vs">
+    JS(ESM)・Python はファイルごとに <code>import</code> が要り、Rust は <code>mod store;</code> で宣言が要る。Go は<b>同じフォルダ = 1つのパッケージ</b>で、何も書かずに互いの関数を呼べる。
+  </div>
+
+  <!-- ============================== 2 ============================== -->
+  <h2 id="s2"><span class="no">2</span>構造体とメソッド</h2>
+  <p>ゲーム機1台は <code>Machine</code> という構造体(フィールドの束)。それに関数を「くっつけた」ものがメソッド。</p>
+  <p class="src">store.go 8〜29行(一部)と 30・72〜80行</p>
+<pre><code><span class="k">type</span> Machine <span class="k">struct</span> {
+	ID     int
+	Genre  Genre
+	Title  string
+	Appeal float64 <span class="c">// 作品の出来(新作ほど高め)</span>
+	X, Y   int
+	Price  int
+	Bought int <span class="c">// 置いた日</span>
+	…
+}
+
+<span class="k">func</span> (m *Machine) Def() *MachineDef { <span class="k">return</span> &amp;Machines[m.Genre] }
+
+<span class="k">func</span> <span class="hl">(m *Machine)</span> Popularity(day int) float64 {
+	d := m.Def()
+	<span class="k">if</span> d.HalfLife &lt;= 0 {
+		<span class="k">return</span> 1
+	}
+	age := float64(day - m.Bought)
+	p := m.Appeal * math.Pow(0.5, age/d.HalfLife)
+	<span class="k">return</span> math.Max(p, 0.25*m.Appeal)
+}</code></pre>
+  <ul class="read">
+    <li><code>X, Y int</code> は「X と Y、どちらも int」。フィールドも名前が先、型が後。</li>
+    <li><code>func <b>(m *Machine)</b> Popularity(…)</code> の括弧の部分を<b>レシーバ</b>という。「Machine に Popularity というメソッドを足す。中では自分を <code>m</code> と呼ぶ」の意味。呼ぶ側は <code>m.Popularity(w.DayN)</code>(customer.go 98行で客が台の魅力を計算するときなど)。</li>
+    <li><b><code>*Machine</code> はポインタ</b>(Machine の置き場所)。<code>*</code> を付けると、メソッドは元の台そのものを触る。付けないと台のコピーを受け取り、中で書き換えても元は変わらない。このプロジェクトのメソッドはほぼ全部 <code>*</code> 付き。</li>
+    <li><code>&amp;Machines[m.Genre]</code> の <code>&amp;</code> は「その場所を指すポインタを作る」。<code>Def()</code> は定義表(4節)の該当行を、コピーせず指して返している。ポインタでもフィールドは <code>d.HalfLife</code> と <code>.</code> で読める(Go が自動でたどる)。</li>
+    <li><code>float64(day - m.Bought)</code>: Go は int と float64 を混ぜて計算できない。必ず変換を書く。中身は「置いてからの日数ごとに人気が半減。ただし最初の 25% より下がらない」。</li>
+  </ul>
+  <div class="vs">
+    Python の <code>def popularity(self, day)</code> の <code>self</code> を、Go は関数名の前に <code>(m *Machine)</code> と書く。Rust の <code>impl Machine { fn popularity(&amp;self, day: i32) -&gt; f64 }</code> とほぼ同じで、<code>*Machine</code> が <code>&amp;mut self</code> にあたる(ただし借用チェックは無い)。
+  </div>
+
+  <!-- ============================== 3 ============================== -->
+  <h2 id="s3"><span class="no">3</span>スライスとマップ</h2>
+  <p>店にある台の並びは <code>[]*Machine</code>(Machine へのポインタのスライス)。スライスは伸び縮みする配列。</p>
+  <p class="src">store.go 269〜287行</p>
+<pre><code><span class="k">func</span> (s *Store) Place(m *Machine) {
+	s.Machines = <span class="hl">append(s.Machines, m)</span>
+	m.Users = make([]int, len(m.Spots()))
+	<span class="k">for</span> i := <span class="k">range</span> m.Users {
+		m.Users[i] = -1
+	}
+	s.dirty = <span class="k">true</span>
+}
+
+<span class="k">func</span> (s *Store) Remove(m *Machine) {
+	<span class="k">for</span> i, mm := <span class="k">range</span> s.Machines {
+		<span class="k">if</span> mm == m {
+			s.Machines = append(s.Machines[:i], s.Machines[i+1:]...)
+			<span class="k">break</span>
+		}
+	}
+	s.dirty = <span class="k">true</span>
+}</code></pre>
+  <ul class="read">
+    <li><code>append(s.Machines, m)</code> は「足した結果」を返すので、<b>必ず代入し直す</b>(<code>s.Machines = append(…)</code>)。JS の <code>push</code> のように元を書き換える関数ではない。</li>
+    <li><code>make([]int, n)</code> は長さ n で中身 0 のスライスを作る。ここでは台の正面の数だけ「遊んでいる客」の枠を作り、全部 <code>-1</code>(空き)にしている。</li>
+    <li><code>for i, mm := range s.Machines</code> は「番号 i と要素 mm」を順に取り出す。番号だけなら <code>for i := range …</code>、要素だけなら <code>for _, m := range …</code>(<code>_</code> は「使わない」の印)。</li>
+    <li><code>append(s.Machines[:i], s.Machines[i+1:]...)</code> は i 番目を抜く定番の書き方。<code>[:i]</code> は先頭から i の手前まで、<code>[i+1:]</code> は i の次から最後まで。<code>...</code> は「スライスをばらして渡す」。</li>
+  </ul>
+  <p>客が「どの台を何回遊んだか」は <b>マップ</b> <code>map[int]int</code>(台の ID → 回数)で持っている。</p>
+  <p class="src">customer.go 34・80・120・434行</p>
+<pre><code>	Played  map[int]int                <span class="ann">← Customer 構造体のフィールド</span>
+	…
+		Played:  map[int]int{},           <span class="ann">← 客を作るとき空のマップを入れる</span>
+	…
+	<span class="k">if</span> n := c.Played[m.ID]; n &gt; 0 &amp;&amp; d.Kind != KindCrane &amp;&amp; m.Genre != GMedal {
+	…
+		c.Played[m.ID]++                  <span class="ann">← 1プレイごとに +1</span></code></pre>
+  <ul class="read">
+    <li><b>無いキーを読むと 0 が返る</b>(エラーにならない)。だから初めての台でも <code>c.Played[m.ID]++</code> がそのまま書ける。</li>
+    <li><code>if n := …; n &gt; 0</code> は「n を作ってから条件を見る」。n は if の中だけで使える。Go でよく見る形。</li>
+    <li>マップは作らずに書き込むと止まる(nil マップ)。<code>map[int]int{}</code> で空を作っておくのはそのため。</li>
+  </ul>
+  <div class="vs">
+    スライス = JS の配列 / Python の list / Rust の <code>Vec</code>、マップ = <code>Map</code> / <code>dict</code> / <code>HashMap</code>。違いは、無いキーが 0 になる(Python の <code>defaultdict(int)</code> の振る舞い)ことと、<code>append</code> の結果を代入し直すこと。
+  </div>
+
+  <!-- ============================== 4 ============================== -->
+  <h2 id="s4"><span class="no">4</span>定数と iota、定義表</h2>
+  <p>台のジャンルは「番号に名前を付けたもの」。Go に enum は無く、<code>const</code> と <code>iota</code> で作る。</p>
+  <p class="src">defs.go 38〜57行(一部)</p>
+<pre><code><span class="k">type</span> Genre int
+
+<span class="k">const</span> (
+	GFighter Genre = <span class="hl">iota</span>   <span class="ann">← 0</span>
+	GShooter                <span class="ann">← 1</span>
+	GPuzzle                 <span class="ann">← 2</span>
+	…
+	GPlant                  <span class="ann">← 15</span>
+	GenreCount              <span class="ann">← 16 = ジャンルの数</span>
+)</code></pre>
+  <ul class="read">
+    <li><code>type Genre int</code> は「中身は int だが、別の型として扱う」。Genre を受け取る関数にただの int は渡せない(取り違え防止)。</li>
+    <li><code>iota</code> は <code>const ( … )</code> の中で 0, 1, 2… と増える数。2行目以降は書き方を省くと「前の行と同じ式」になるので、上から順に番号が振られる。</li>
+    <li>最後の <code>GenreCount</code> は「数を数えるための番兵」。ジャンルを足しても、ここが自動で増える。</li>
+  </ul>
+  <p class="src">defs.go 70〜90行(一部)</p>
+<pre><code><span class="k">type</span> MachineDef <span class="k">struct</span> {
+	ID       string
+	Name     string
+	Kind     Kind
+	W, H     int     <span class="c">// 足場(反転前)</span>
+	ImgH     int     <span class="c">// 画像1コマの高さ</span>
+	Cost     int     <span class="c">// 買値(新作はこれに上乗せ)</span>
+	…
+}
+
+<span class="k">var</span> Machines = [GenreCount]MachineDef{
+	<span class="hl">GFighter:</span>  {<span class="s">"fighter"</span>, <span class="s">"対戦格闘"</span>, KindGame, 1, 1, 56, 90_000, 900, 100, 100, 4.0, 9, 1.0, 0xd83a3aff, 0},
+	<span class="hl">GShooter:</span>  {<span class="s">"shooter"</span>, <span class="s">"シューティング"</span>, KindGame, 1, 1, 56, 80_000, 800, 100, 100, 5.0, 11, 0.95, 0x3a6ad8ff, 0},
+	…
+}</code></pre>
+  <ul class="read">
+    <li><code>[GenreCount]MachineDef</code> は<b>長さ固定の配列</b>(スライスと違い伸びない)。長さ 16。</li>
+    <li><code>GFighter: {…}</code> は「添字 GFighter(= 0)の場所にこれを置く」という指定。並べ替えても正しい位置に入る。</li>
+    <li><code>{…}</code> の中はフィールドを<b>上から順に</b>並べた書き方(名前を省略)。<code>"fighter"</code> が ID、<code>1, 1</code> が W, H、<code>90_000</code> が Cost… と構造体の並び順で読む。<code>90_000</code> の <code>_</code> は桁区切りで、値は 90000。</li>
+    <li>使う側は <code>Machines[m.Genre].Name</code> のように、ジャンル番号で表を引く。</li>
+  </ul>
+  <div class="card">
+    <b>このプロジェクトの方針:</b> 料金・人気の半減日数・家賃・来客の多さなど、<b>調整で変わる数値と品目は全部 <code>defs.go</code> に集めてある</b>(1行目のコメントにも書いてある)。仕組みのコードはそれを参照するだけなので、遊びの釣り合いを変えたいときは defs.go だけを読めばいい。
+  </div>
+  <div class="vs">
+    Rust の <code>enum Genre { Fighter, … }</code> と <code>genre as usize</code> で配列を引く形に近い。Python なら <code>IntEnum</code>、JS なら <code>Object.freeze({FIGHTER: 0, …})</code>。Go の iota は「ただの数に名前を付けた」だけで、Rust のように網羅チェックはしてくれない。
+  </div>
+
+  <!-- ============================== 5 ============================== -->
+  <h2 id="s5"><span class="no">5</span>関数を値として渡す</h2>
+  <p>画面のボタンは、押されたときにする仕事を <b>関数のまま</b>フィールドに持っている。</p>
+  <p class="src">ui.go 33〜45行(一部)と 155〜166行</p>
+<pre><code><span class="k">type</span> Button <span class="k">struct</span> {
+	X, Y, W, H float64
+	Label      string
+	Tip        string
+	<span class="hl">On         func()</span>              <span class="ann">← 引数なし・戻り値なしの関数</span>
+	…
+}
+
+	speeds := []<span class="k">struct</span> {
+		icon int
+		v    int
+		tip  string
+	}{{4, 0, <span class="s">"一時停止 (Space)"</span>}, {5, 1, <span class="s">"1倍 (1)"</span>}, {6, 2, <span class="s">"2倍 (2)"</span>}, {7, 4, <span class="s">"4倍 (3)"</span>}}
+	x := 236.0
+	<span class="k">for</span> _, sp := <span class="k">range</span> speeds {
+		sp := sp
+		g.btn(Button{X: x, Y: 2, W: 20, H: 16, Icon: sp.icon, …, On: <span class="hl">func() { g.speed = sp.v }</span>})
+		x += 21
+	}</code></pre>
+  <ul class="read">
+    <li><code>func() { g.speed = sp.v }</code> は名前のない関数(<b>クロージャ</b>)。外の変数 <code>g</code> と <code>sp</code> を覚えたまま、あとで呼ばれる。</li>
+    <li>呼ぶのは Update の中(main.go 201〜207行): マウスが押されたら、カーソルの下のボタンを探して <code>b.On()</code>。ボタンは「何をするか」を知らなくていい。</li>
+    <li><code>[]struct{ … }{ {…}, {…} }</code> はその場限りの名前のない構造体のスライス。速度ボタン4つの表をその場で書いている。</li>
+    <li><code>sp := sp</code> は古い Go(1.21 まで)で、ループ変数が全周回で共有されてしまうのを避ける決まり文句。このプロジェクトは Go 1.27 なので本当は無くても同じ動きになる。</li>
+    <li>Button の作り方 <code>Button{X: x, Y: 2, …}</code> は名前付きの書き方。省いたフィールドは 0・空文字・<code>nil</code> になる。</li>
+  </ul>
+  <p>並べ替えも同じ考え方で、「どちらを前にするか」を関数で渡す。</p>
+  <p class="src">sim.go 431行(日報で台を売上の多い順に並べる)</p>
+<pre><code>		sort.Slice(sr.Machines, <span class="k">func</span>(i, j int) bool { <span class="k">return</span> sr.Machines[i].Rev &gt; sr.Machines[j].Rev })</code></pre>
+  <ul class="read">
+    <li>比較関数は「i 番目を j 番目より前に置くなら true」。<code>&gt;</code> にすると多い順(降順)。</li>
+    <li>描画(8節)では <code>sort.SliceStable</code> を使っている。Stable は「同じ値どうしは元の順番を保つ」版。</li>
+  </ul>
+  <div class="vs">
+    JS の <code>onClick: () =&gt; { speed = sp.v }</code>、Python の <code>lambda: …</code> と同じ。Rust なら <code>Box&lt;dyn Fn()&gt;</code> と <code>move</code> が要るところを、Go は何も書かずに外の変数を掴める(所有権の心配が無い)。<code>sort.Slice</code> は JS の <code>arr.sort((a, b) =&gt; b.rev - a.rev)</code>。
+  </div>
+
+  <!-- ============================== 6 ============================== -->
+  <h2 id="s6"><span class="no">6</span>エラーの返し方</h2>
+  <p>Go には例外(try/catch)が無い。失敗しうる関数は<b>結果とエラーを2つ並べて返し</b>、呼んだ側がすぐ確かめる。</p>
+  <p class="src">save.go 58〜89行(一部。セーブを読み込む)</p>
+<pre><code><span class="k">func</span> Unmarshal(b []byte) <span class="hl">(*World, error)</span> {
+	<span class="k">var</span> sd SaveData
+	<span class="k">if</span> err := json.Unmarshal(b, &amp;sd); <span class="hl">err != nil</span> {
+		<span class="k">return</span> nil, err
+	}
+	…
+	<span class="k">if</span> len(w.Stores) == 0 {
+		<span class="k">return</span> nil, errNoStore
+	}
+	<span class="k">return</span> w, nil
+}
+
+<span class="k">type</span> saveErr string
+
+<span class="k">func</span> (e saveErr) Error() string { <span class="k">return</span> string(e) }
+
+<span class="k">const</span> errNoStore = saveErr(<span class="s">"店がない"</span>)</code></pre>
+  <ul class="read">
+    <li><code>(*World, error)</code> は戻り値が2つ。成功なら <code>w, nil</code>、失敗なら <code>nil, err</code> を返すのが決まり。</li>
+    <li><code>if err != nil { return … }</code> はGo のコードで一番よく見る3行。「失敗していたら、そのまま上に渡して抜ける」。</li>
+    <li><code>error</code> は「<code>Error() string</code> というメソッドを持つもの」なら何でもいい(インターフェース)。<code>saveErr</code> は Error() を持っているので、宣言しなくても自動で error として使える。</li>
+    <li><code>&amp;sd</code> を渡すのは、json.Unmarshal に sd の中身を書き込んでもらうため(2節のポインタ)。</li>
+  </ul>
+  <p class="src">main.go 167〜181行(呼ぶ側)</p>
+<pre><code><span class="k">func</span> (g *Game) load() bool {
+	b, err := readSave()
+	<span class="k">if</span> err != nil {
+		<span class="k">return</span> <span class="k">false</span>                       <span class="ann">← 保存が無いだけなら黙って「はじめから」</span>
+	}
+	w, err := Unmarshal(b)
+	<span class="k">if</span> err != nil {
+		g.toast(<span class="s">"保存が読めない: "</span>+err.Error(), colRed)
+		<span class="k">return</span> <span class="k">false</span>
+	}
+	g.W = w
+	g.centerCamera()
+	<span class="k">return</span> <span class="k">true</span>
+}</code></pre>
+  <ul class="read">
+    <li>エラーを画面のトースト(右下に出る短いお知らせ)に変えて、ゲームは止めない。</li>
+    <li>一方 assets.go の <code>loadSheet</code> は、画像が読めないと <code>nil</code> を返して黙る(画像が無い台は色の箱で描く)。エラーを「どこまで上に渡すか」を関数ごとに決めている。</li>
+    <li>保存しない小文字のフィールド(World の <code>nextID</code> など)は JSON に出ないので、保存用に大文字の <code>SaveData</code> 構造体へ移してから書き出している。</li>
+  </ul>
+  <div class="vs">
+    Rust の <code>Result&lt;World, Error&gt;</code> と <code>?</code> を手書きにしたもの。<code>if err != nil { return nil, err }</code> が Rust の <code>?</code> 1文字にあたる。JS / Python の例外と違い、エラーは普通の戻り値なので、呼んだ場所で見ないと素通りする。
+  </div>
+
+  <!-- ============================== 7 ============================== -->
+  <h2 id="s7"><span class="no">7</span>Ebitengine の骨格</h2>
+  <p>Ebitengine は「3つのメソッドを持つ型」を渡すと、ウィンドウを開いてループを回してくれるライブラリ。このゲームでは <code>Game</code> 構造体がその3つを持っている。</p>
+  <div class="tablewrap"><table>
+    <tr><th>メソッド</th><th>いつ呼ばれる</th><th>このゲームでしていること</th></tr>
+    <tr><td><code>Update() error</code></td><td>1秒に60回(<code>ebiten.SetTPS(TPS)</code>、TPS = 60 は defs.go)</td><td>入力を読み、ボタンの <code>On()</code> を呼び、<code>g.W.Step(…)</code> で時間を進める</td></tr>
+    <tr><td><code>Draw(screen)</code></td><td>画面を描くたび</td><td>店と客(drawWorld)、上下の帯やパネル(drawUI)を描く。状態は変えない</td></tr>
+    <tr><td><code>Layout(w, h)</code></td><td>ウィンドウの大きさが変わったとき</td><td>いつも <code>640, 360</code> を返す。ウィンドウが大きくても、この論理解像度で描いて拡大される</td></tr>
+  </table></div>
+  <p class="src">main.go 491行・504〜510行</p>
+<pre><code><span class="k">func</span> (g *Game) Layout(_, _ int) (int, int) { <span class="k">return</span> ScreenW, ScreenH }  <span class="ann">← 640, 360(draw.go)</span>
+…
+	ebiten.SetWindowSize(ScreenW*2, ScreenH*2)    <span class="ann">← 窓は 1280×720 で開く</span>
+	ebiten.SetTPS(TPS)
+	<span class="k">if</span> err := <span class="hl">ebiten.RunGame(g)</span>; err != nil &amp;&amp; err != ebiten.Termination {
+		log.Fatal(err)
+	}</code></pre>
+  <p class="src">main.go 224〜236行(Update の中で時間を進める部分)</p>
+<pre><code>	<span class="c">// 時間を進める</span>
+	<span class="k">if</span> g.speed &gt; 0 {
+		<span class="k">for</span> i := 0; i &lt; g.speed; i++ {
+			g.W.Step(MinPerTick1x)              <span class="ann">← 1/30 分。1倍速なら 0.5 秒でゲーム内 1 分</span>
+			<span class="k">if</span> g.W.Closed {
+				…
+				g.save(<span class="k">false</span>)                <span class="ann">← 閉店したら自動で保存</span>
+				<span class="k">break</span>
+			}
+		}
+	}</code></pre>
+  <ul class="read">
+    <li><code>RunGame(g)</code> が受け取るのは <code>ebiten.Game</code> インターフェース。Game が Update・Draw・Layout を持っているので、それだけで条件を満たす(6節の error と同じ仕組み)。</li>
+    <li>倍速は「1回の Update で Step を何回呼ぶか」で作っている。8倍なら Step を8回。</li>
+    <li><code>_, _ int</code> の <code>_</code> は「受け取るが使わない引数」。</li>
+  </ul>
+  <h3>シミュレーションと描画を分けている理由</h3>
+  <p>
+    店・客・お金の計算はすべて <code>World</code>(sim.go・customer.go・store.go)にあり、画像やウィンドウを一切知らない。
+    描画側(draw.go・ui.go・panels.go)は World を読んで描くだけ。こう分けてあるので、<b>画面なしで World だけを高速に回せる</b>。
+  </p>
+  <figure class="fig">
+    <svg viewBox="0 0 640 260" role="img" aria-label="通常のゲームは Update と Draw が World を共有し、--sim は World の Step だけを回す">
+      <defs>
+        <marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--mag)"/></marker>
+        <marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--cyan)"/></marker>
+      </defs>
+      <text class="bold" x="20" y="24">go run .(ゲーム)</text>
+      <rect class="boxM" x="20" y="40" width="180" height="56" rx="10"/>
+      <text x="110" y="64" text-anchor="middle">Update() ×60/秒</text>
+      <text class="mute" x="110" y="84" text-anchor="middle">入力 → W.Step × 速度</text>
+      <rect class="boxM" x="20" y="112" width="180" height="56" rx="10"/>
+      <text x="110" y="136" text-anchor="middle">Draw(screen)</text>
+      <text class="mute" x="110" y="156" text-anchor="middle">World を読んで描く</text>
+
+      <rect class="boxC" x="250" y="60" width="150" height="100" rx="12"/>
+      <text class="bold" x="325" y="92" text-anchor="middle">World</text>
+      <text class="mute" x="325" y="114" text-anchor="middle">店・客・お金</text>
+      <text class="mute" x="325" y="134" text-anchor="middle">画像は知らない</text>
+
+      <path class="lnM" d="M202 68 L248 90" marker-end="url(#am)"/>
+      <text class="mute" x="214" y="66">書く</text>
+      <path class="lnM" d="M248 132 L202 140" marker-end="url(#am)"/>
+      <text class="mute" x="210" y="160">読む</text>
+
+      <text class="bold" x="440" y="24">go run . --sim 30</text>
+      <rect class="boxN" x="440" y="40" width="180" height="128" rx="10"/>
+      <text x="530" y="64" text-anchor="middle">RunSim(autoplay.go)</text>
+      <text class="mute mono" x="530" y="90" text-anchor="middle">for !w.Closed {</text>
+      <text class="mute mono" x="530" y="108" text-anchor="middle">  w.Step(0.25)</text>
+      <text class="mute mono" x="530" y="126" text-anchor="middle">}</text>
+      <text class="mute" x="530" y="152" text-anchor="middle">Draw は呼ばない</text>
+      <path class="lnC" d="M438 104 L402 104" marker-end="url(#ac)"/>
+
+      <text class="mute" x="20" y="208">ゲームでは 1 日 = 約 7 分(1倍速)。--sim は Step(0.25) を 1 日 3360 回、描画なしで回すので</text>
+      <text class="mute" x="20" y="228">数十日でも数秒で終わる。値段や来客の釣り合いを、日ごとの数字の表で確かめられる。</text>
+    </svg>
+    <figcaption>同じ World を、ゲームは Update と Draw から、--sim は RunSim から動かす。</figcaption>
+  </figure>
+  <p class="src">go run . --sim 5 の出力(先頭)</p>
+<pre><code>日  曜  所持金      売上     経費     利益   来客 怒  満足  ★    台 店
+  1 月     343020   161860    43840   118020   130  58  43.4 2.35   7 1
+  2 火     307100   203320    44240   159080   165  63  47.0 2.38   9 1
+  3 水     405640   224380    45840   178540   178  61  46.6 2.46  10 1
+  …
+[商店街店] 客の声: 待たされた×104 クレーンが全然取れない×62 新作が楽しかった×33 …</code></pre>
+  <p>--sim では <code>AutoPlay()</code>(autoplay.go)が人間の代わりに台を買い足すので、「放っておいたら何日目で傾くか」も見える。</p>
+  <div class="vs">
+    JS の <code>requestAnimationFrame</code> で update と draw を回す形、Rust の macroquad の <code>loop { update(); draw(); next_frame().await }</code> と同じ役割分担。違いはループを書くのが Ebitengine 側で、こちらはメソッドを3つ用意するだけな点。
+  </div>
+
+  <!-- ============================== 8 ============================== -->
+  <h2 id="s8"><span class="no">8</span>斜め見下ろしの座標</h2>
+  <p>店の床は四角いマス目 (gx, gy) で持ち、描くときだけ菱形に変換する。変換は iso.go の1行。</p>
+  <p class="src">iso.go 5〜8行</p>
+<pre><code><span class="c">// マス (gx, gy) の上の頂点の、世界での画面座標(カメラ前)</span>
+<span class="k">func</span> isoTop(gx, gy float64) (float64, float64) {
+	<span class="k">return</span> (gx - gy) * 16, (gx + gy) * 8
+}</code></pre>
+  <figure class="fig">
+    <svg viewBox="0 0 640 300" role="img" aria-label="3×3 のマスを菱形に描いた図。マス (gx, gy) の上の頂点は ((gx−gy)×16, (gx+gy)×8)">
+      <defs>
+        <marker id="ac2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--cyan)"/></marker>
+        <marker id="am2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--mag)"/></marker>
+      </defs>
+      <!-- 図は実際の4倍。原点 (0,0) の上の頂点を (240, 40) に置く。1マス: 右へ +64,+32 / 左へ -64,+32 -->
+      <g transform="translate(270 40)">
+        <!-- 行 gy=0 -->
+        <path class="tile" d="M0 0 L64 32 L0 64 L-64 32Z"/>
+        <path class="tile" d="M64 32 L128 64 L64 96 L0 64Z"/>
+        <path class="tile" d="M128 64 L192 96 L128 128 L64 96Z"/>
+        <!-- 行 gy=1 -->
+        <path class="tile" d="M-64 32 L0 64 L-64 96 L-128 64Z"/>
+        <path class="tile" d="M0 64 L64 96 L0 128 L-64 96Z"/>
+        <path class="tileC" d="M64 96 L128 128 L64 160 L0 128Z"/>
+        <!-- 行 gy=2 -->
+        <path class="tile" d="M-128 64 L-64 96 L-128 128 L-192 96Z"/>
+        <path class="tile" d="M-64 96 L0 128 L-64 160 L-128 128Z"/>
+        <path class="tile" d="M0 128 L64 160 L0 192 L-64 160Z"/>
+        <!-- ラベル: 中心 = 上の頂点 + (0, 32) -->
+        <text class="mono" x="0" y="30" text-anchor="middle">(0,0)</text><text class="mute" x="0" y="46" text-anchor="middle">奥行 0</text>
+        <text class="mono" x="64" y="62" text-anchor="middle">(1,0)</text><text class="mute" x="64" y="78" text-anchor="middle">1</text>
+        <text class="mono" x="128" y="94" text-anchor="middle">(2,0)</text><text class="mute" x="128" y="110" text-anchor="middle">2</text>
+        <text class="mono" x="-64" y="62" text-anchor="middle">(0,1)</text><text class="mute" x="-64" y="78" text-anchor="middle">1</text>
+        <text class="mono" x="0" y="94" text-anchor="middle">(1,1)</text><text class="mute" x="0" y="110" text-anchor="middle">2</text>
+        <text class="mono bold" x="64" y="126" text-anchor="middle">(2,1)</text><text class="mute" x="64" y="142" text-anchor="middle">3</text>
+        <text class="mono" x="-128" y="94" text-anchor="middle">(0,2)</text><text class="mute" x="-128" y="110" text-anchor="middle">2</text>
+        <text class="mono" x="-64" y="126" text-anchor="middle">(1,2)</text><text class="mute" x="-64" y="142" text-anchor="middle">3</text>
+        <text class="mono" x="0" y="158" text-anchor="middle">(2,2)</text><text class="mute" x="0" y="174" text-anchor="middle">4</text>
+        <!-- 軸 -->
+        <path class="lnC" d="M8 -8 L200 88" marker-end="url(#ac2)"/>
+        <text x="200" y="108" text-anchor="middle" style="fill:var(--cyan)">gx が増える</text>
+        <path class="lnM" d="M-8 -8 L-200 88" marker-end="url(#am2)"/>
+        <text x="-200" y="108" text-anchor="middle" style="fill:var(--mag)">gy が増える</text>
+        <!-- (2,1) の上の頂点 -->
+        <circle cx="64" cy="96" r="4" fill="var(--cyan)"/>
+        <circle cx="0" cy="0" r="4" fill="var(--fg)"/>
+      </g>
+      <text class="mono" x="440" y="214">isoTop(2, 1)</text>
+      <text class="mono" x="440" y="234">= ((2−1)×16, (2+1)×8)</text>
+      <text class="mono" x="440" y="254" style="fill:var(--cyan)">= (16, 24)</text>
+      <text class="mute" x="440" y="280">図は実寸の4倍</text>
+    </svg>
+    <figcaption>gx が1増えると右下へ (+16, +8)、gy が1増えると左下へ (−16, +8)。下の小さな数字は奥行き gx+gy(大きいほど手前)。</figcaption>
+  </figure>
+  <ul class="read">
+    <li>Go の関数は<b>値を2つ返せる</b>ので、<code>sx, sy := isoTop(gx, gy)</code> と受け取る。</li>
+    <li>逆向き(マウスの位置 → どのマスか)は同じファイルの <code>isoToGrid</code>。式を解いて gx, gy に戻している。</li>
+  </ul>
+  <h3>奥から手前へ並べ替えて描く</h3>
+  <p>手前の物が奥の物に重なって見えるよう、台・客・看板を1つのリストに集め、奥行きの小さい順(奥)から描く。</p>
+  <p class="src">draw.go 65〜68行・149〜181行(一部)</p>
+<pre><code><span class="k">type</span> drawItem <span class="k">struct</span> {
+	depth float64
+	fn    func()                       <span class="ann">← 5節と同じ「関数を値として持つ」</span>
+}
+…
+	<span class="c">// 物を奥から手前へ</span>
+	<span class="k">var</span> items []drawItem
+	<span class="k">for</span> _, m := <span class="k">range</span> s.Machines {
+		m := m
+		w, h := m.Size()
+		items = append(items, drawItem{<span class="hl">float64(m.X+m.Y+w+h-1) + 0.1</span>, <span class="k">func</span>() { g.drawMachine(dst, m, nil) }})
+	}
+	<span class="k">for</span> _, c := <span class="k">range</span> s.Custs {
+		c := c
+		items = append(items, drawItem{<span class="hl">c.X + c.Y</span>, <span class="k">func</span>() { g.drawCustomer(dst, c) }})
+	}
+	…
+	sort.SliceStable(items, <span class="k">func</span>(i, j int) bool { <span class="k">return</span> items[i].depth &lt; items[j].depth })
+	<span class="k">for</span> _, it := <span class="k">range</span> items {
+		it.fn()
+	}</code></pre>
+  <ul class="read">
+    <li>奥行きは図の小さな数字と同じ <b>gx + gy</b>。客は位置が小数(マスの途中を歩く)なので、そのまま <code>c.X + c.Y</code>。</li>
+    <li>台は 2×1 などの大きさがあるので、いちばん手前の角(<code>X+Y+w+h-1</code>)を奥行きにする。<code>+0.1</code> は同じマスに客がいるとき台を少し後に描くための微調整。</li>
+    <li>「何を描くか」を関数にしてリストへ入れ、並べ替えてから順に呼ぶ。台と客で描き方が違っても、1本のリストで順番を決められる。</li>
+  </ul>
+  <div class="vs">
+    Three.js のような3Dなら深度バッファが自動でやる重なりを、2Dなので自分で並べ替えている。JS なら <code>items.sort((a, b) =&gt; a.depth - b.depth).forEach(it =&gt; it.fn())</code> と同じ。
+  </div>
+
+  <!-- ============================== 9 ============================== -->
+  <h2 id="s9"><span class="no">9</span>埋め込みとビルドタグ</h2>
+  <h3>//go:embed — 画像と音を実行ファイルに入れる</h3>
+  <p class="src">assets.go 16〜17行・34〜38行</p>
+<pre><code><span class="c">//go:embed assets</span>
+<span class="k">var</span> assetFS embed.FS
+
+<span class="k">func</span> loadSheet(path string, fw, fh int) *Sheet {
+	b, err := fs.ReadFile(assetFS, path)
+	<span class="k">if</span> err != nil {
+		<span class="k">return</span> nil
+	}
+	…</code></pre>
+  <ul class="read">
+    <li><code>//go:embed assets</code> はコメントに見えるが<b>コンパイラへの指示</b>(<code>//</code> と <code>go:</code> の間に空白を入れないのが条件)。すぐ下の変数に、<code>assets/</code> フォルダの中身(img・bgm・sfx)を丸ごと入れる。</li>
+    <li>そのため出来上がった実行ファイルや <code>web/arcade.wasm</code> は1つで完結し、横に画像フォルダを置かなくても動く。ブラウザ版で画像を別に配信しなくていいのもこのおかげ。</li>
+    <li><code>fs.ReadFile(assetFS, "assets/img/…")</code> は、ディスクではなく埋め込んだ中身から読む。</li>
+    <li>import にある <code>_ "image/png"</code> は「使わないが読み込むだけで PNG を読めるようにする」という import。<code>_</code> は1節の「未使用エラー」を避ける印。</li>
+  </ul>
+  <h3>//go:build — 同じ名前の関数を、ネイティブ版とブラウザ版で入れ替える</h3>
+  <p>保存先は、Mac で動かすときはファイル、ブラウザ(WASM)ではブラウザの localStorage。どちらも <code>writeSave</code> という同じ名前で、ファイルの1行目でどちらを使うかを決めている。</p>
+  <div class="tablewrap"><table>
+    <tr><th>platform_native.go</th><th>platform_js.go</th></tr>
+    <tr>
+      <td style="width:50%"><pre style="margin:0"><code><span class="c">//go:build !js</span>
+…
+<span class="k">func</span> writeSave(b []byte) error {
+	p := savePath()
+	<span class="k">if</span> err := os.MkdirAll(
+		filepath.Dir(p), 0o755); err != nil {
+		<span class="k">return</span> err
+	}
+	<span class="k">return</span> os.WriteFile(p, b, 0o644)
+}</code></pre></td>
+      <td><pre style="margin:0"><code><span class="c">//go:build js</span>
+…
+<span class="k">func</span> writeSave(b []byte) error {
+	js.Global().Get(<span class="s">"localStorage"</span>).
+		Call(<span class="s">"setItem"</span>, lsKey, string(b))
+	<span class="k">return</span> nil
+}</code></pre></td>
+    </tr>
+  </table></div>
+  <ul class="read">
+    <li><code>//go:build js</code> は「JS(ブラウザ)向けにビルドするときだけこのファイルを使う」、<code>!js</code> は「それ以外のとき」。<code>build_web.sh</code> の <code>GOOS=js GOARCH=wasm go build</code> で js 側が選ばれる。</li>
+    <li>2つが同時に入ることは無いので、同じ名前の関数でもぶつからない。呼ぶ側(main.go の <code>save()</code>)は違いを知らなくていい。</li>
+    <li>起動オプションの読み方 <code>parseOpts</code> も同じ仕組みで分かれている。Mac では <code>--sim 30</code> のようなフラグ、ブラウザでは <code>?demo=10&amp;at=18</code> のような URL の後ろ。</li>
+    <li>Mac 版の保存ファイルは <code>~/Library/Application Support/arcade61/save.json</code>(<code>os.UserConfigDir()</code> の場所)。</li>
+  </ul>
+  <div class="vs">
+    Rust の <code>include_bytes!</code> と <code>#[cfg(target_arch = "wasm32")]</code> にそれぞれあたる。JS ならバンドラ(Vite など)が画像を取り込む仕事、Python なら <code>if sys.platform == …</code> で実行時に分けるところを、Go はビルドの時点で分ける。
+  </div>
+
+  <!-- ============================== 10 ============================== -->
+  <h2 id="s10"><span class="no">10</span>動かし方の早見</h2>
+  <p>どれも <code>61_game_center/</code> フォルダで打つ。</p>
+  <div class="tablewrap"><table>
+    <tr><th>コマンド</th><th>すること</th></tr>
+    <tr><td><code>go run .</code></td><td>ビルドしてウィンドウで遊ぶ。保存があれば「つづきから」</td></tr>
+    <tr><td><code>go run . --new</code></td><td>保存を読まずに始める</td></tr>
+    <tr><td><code>go run . --sim 30</code></td><td>画面を開かず 30 日回して、日ごとの売上・来客・評判を表で出す(自動で台を買い足す)</td></tr>
+    <tr><td><code>go run . --demo 10 --at 18</code></td><td>自動で 10 日進めた店の、18 時から始める</td></tr>
+    <tr><td><code>./build_web.sh</code></td><td>ブラウザ版(WASM)を <code>web/arcade.wasm</code> に作る</td></tr>
+    <tr><td><code>./serve.sh</code></td><td><code>web/</code> を配信 → <a href="http://localhost:8061">http://localhost:8061</a> で遊ぶ</td></tr>
+    <tr><td><code>./shot.sh 名前 "demo=8&amp;at=18"</code></td><td>ウィンドウを開かずヘッドレス Chrome で WASM 版を撮り、<code>shots/名前.png</code> に保存(先に build_web.sh)</td></tr>
+    <tr><td><code>../outline.sh . go</code></td><td>ファイルごとの行数と、型・関数の定義行の見取り図</td></tr>
+  </table></div>
+  <p>ほかのフラグ(<code>--mute</code>・<code>--sel</code>・<code>--report</code>・<code>--zoom 2</code>・<code>--shot a.png</code> など)は platform_native.go 44〜54行に一覧がある。<code>go run . -h</code> でも出る。</p>
+
+  <!-- ============================== 11 ============================== -->
+  <h2 id="s11"><span class="no">11</span>自分で触ってみる</h2>
+  <p class="lead">どれも数行の変更で済む。試したら <code>git diff</code> で確かめて、元に戻すなら <code>git checkout -- ファイル名</code>。</p>
+
+  <div class="task">
+    <b>課題1: 来客の多さを変えて、--sim で違いを見る</b>
+    <p>defs.go の <code>SpawnBase</code>(評判★2.5・ピーク時の、台1台・1分あたりの来客)を 0.018 から 0.03 にして、<code>go run . --sim 10</code> を変更前と見比べる。「来客」が増えたとき、「怒」と「満足」はどう動くか。</p>
+  </div>
+  <details>
+    <summary>見るところ</summary>
+    <ul class="read">
+      <li>変えるのは defs.go 34行付近の <code>SpawnBase = 0.018</code> の1か所だけ。仕組みのコードは触らなくていい(4節の方針)。</li>
+      <li>来客と売上は増えるはず。ただし台の数は同じなので、客の声の「待たされた」と「怒」も増えやすい。満足が下がると評判(★)が下がり、翌日以降の来客が減る、という釣り合いが表の数字で追える。</li>
+      <li>乱数が入るので、変更前も2回ほど回して「ふだんの揺れ」を見てから比べると確か。どちらに転ぶかは実際に回して確かめる。自動で買い足す <code>AutoPlay</code> がお金に応じて台を増やすので、数日後に逆転することもある。</li>
+    </ul>
+  </details>
+
+  <div class="task">
+    <b>課題2: 日報の台の並びを「遊ばれた回数の多い順」に変える</b>
+    <p>5節の <code>sort.Slice</code>(sim.go 431行)は売上 <code>Rev</code> の多い順。これを回数 <code>Plays</code> の多い順にするには、どこを書き換えるか。</p>
+  </div>
+  <details>
+    <summary>答え</summary>
+<pre><code>		sort.Slice(sr.Machines, <span class="k">func</span>(i, j int) bool { <span class="k">return</span> sr.Machines[i].<span class="hl">Plays</span> &gt; sr.Machines[j].<span class="hl">Plays</span> })</code></pre>
+    <p><code>Rev</code> を2か所とも <code>Plays</code> にする。<code>&gt;</code> のままなら多い順、<code>&lt;</code> にすると少ない順。<code>go run . --sim 3</code> の最後に出る台の一覧の順番が変わる。料金の高い台(レース・プリントシール機)が上から下がるはず。</p>
+  </details>
+
+  <div class="task">
+    <b>課題3: Machine にメソッドを1つ足す</b>
+    <p>store.go の <code>Popularity</code> の中にある「置いてからの日数」を、<code>func (m *Machine) Age(day int) int</code> というメソッドに切り出す。Popularity からそれを呼ぶように書き換えて、<code>go run . --sim 3</code> がエラーなく前と同じように動くことを確かめる。</p>
+  </div>
+  <details>
+    <summary>答え</summary>
+<pre><code><span class="k">func</span> (m *Machine) Age(day int) int { <span class="k">return</span> day - m.Bought }
+
+<span class="k">func</span> (m *Machine) Popularity(day int) float64 {
+	d := m.Def()
+	<span class="k">if</span> d.HalfLife &lt;= 0 {
+		<span class="k">return</span> 1
+	}
+	age := float64(<span class="hl">m.Age(day)</span>)
+	p := m.Appeal * math.Pow(0.5, age/d.HalfLife)
+	<span class="k">return</span> math.Max(p, 0.25*m.Appeal)
+}</code></pre>
+    <ul class="read">
+      <li>レシーバ <code>(m *Machine)</code> を付けると、どのファイルに書いても Machine のメソッドになる(1節: 同じフォルダは1つのプログラム)。置き場所は Popularity の近くが読みやすい。</li>
+      <li>戻り値は int、使う側で <code>float64(…)</code> に変換する(2節)。</li>
+      <li>来客や客の選び方には乱数が入っていて、--sim は回すたびに数字が少し揺れる。なので「数字が完全に一致するか」ではなく「コンパイルが通り、同じくらいの数字が出るか」で確かめる(同じ式を別の場所に移しただけなので、動きは変わらない)。</li>
+    </ul>
+  </details>
+</main>
+</html>

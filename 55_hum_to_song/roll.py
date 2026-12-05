@@ -29,7 +29,7 @@ def draw(track, song, path):
     for c in song.chords:
         ax.text(c.start * st + 0.05, hi - 0.6, f"{c.name}\n{c.roman}", va="top", fontsize=10,
                 color="#2a5db0")
-    scale = track.scale()
+    scale = song.scale or track.scale()
     for p in range(int(lo), int(hi) + 1):
         if p % 12 in scale:
             ax.axhspan(p - 0.5, p + 0.5, color="#f3f0e8", zorder=-1)

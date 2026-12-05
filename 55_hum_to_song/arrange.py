@@ -2,8 +2,12 @@
 from dataclasses import dataclass, field
 
 import defs
-from analyze import NAMES, Note
+from analyze import NAMES, Note, quantize
 from styles import STYLES, Style
+
+# コードの種類 → (根音からの半音, 名前の後ろ)。4th / 5th は三味線の調弦のような2音
+QUALITY = {"maj": ((0, 4, 7), ""), "min": ((0, 3, 7), "m"),
+           "4th": ((0, 5), "4"), "5th": ((0, 7), "5")}
 
 
 @dataclass
@@ -11,17 +15,16 @@ class Chord:
     start: int
     end: int
     root: int          # 0..11
-    quality: str       # "maj" / "min"
+    quality: str       # QUALITY のキー
     roman: str
 
     @property
     def tones(self):
-        third = 4 if self.quality == "maj" else 3
-        return [self.root, (self.root + third) % 12, (self.root + 7) % 12]
+        return [(self.root + k) % 12 for k in QUALITY[self.quality][0]]
 
     @property
     def name(self):
-        return NAMES[self.root] + ("" if self.quality == "maj" else "m")
+        return NAMES[self.root] + QUALITY[self.quality][1]
 
 
 @dataclass
@@ -34,14 +37,14 @@ class Song:
     comp: list = field(default_factory=list)    # コードの刻み(1音ずつの Note)
     drums: list = field(default_factory=list)   # (マス, 太鼓の名前)
     style: Style = None
+    scale: list = None                          # 揃えた音階(音名 0..11)
 
     @property
     def step_sec(self):
         return 60.0 / self.bpm / defs.STEPS_PER_BEAT
 
 
-def candidates(tonic, mode):
-    table = defs.MAJOR_CHORDS if mode == "major" else defs.MINOR_CHORDS
+def candidates(tonic, table):
     return [((tonic + off) % 12, q, roman, prior) for off, q, roman, prior in table]
 
 
@@ -61,11 +64,11 @@ def fit(cand, notes, a, b, scale):
     return score
 
 
-def choose_chords(notes, steps, tonic, mode, scale):
+def choose_chords(notes, steps, tonic, scale, table, moves):
     """区間ごとの合い具合と、進行のつながりやすさで、いちばん点の高い並びを選ぶ(動的計画法)。"""
     seg = defs.CHORD_BEATS * defs.STEPS_PER_BEAT
     bounds = [(a, min(a + seg, steps)) for a in range(0, steps, seg)]
-    cands = candidates(tonic, mode)
+    cands = candidates(tonic, table)
     tonic_roman = cands[0][2]
     best = [{} for _ in bounds]   # best[i][j] = (点, 前の j)
     for i, (a, b) in enumerate(bounds):
@@ -78,7 +81,7 @@ def choose_chords(notes, steps, tonic, mode, scale):
                 continue
             opts = []
             for k, prev in enumerate(cands):
-                move = defs.GOOD_MOVES.get((prev[2], c[2]), 0.0)
+                move = moves.get((prev[2], c[2]), 0.0)
                 move -= defs.SAME_CHORD_PENALTY if k == j else 0.0
                 opts.append((best[i - 1][k][0] + s + move, k))
             best[i][j] = max(opts)
@@ -115,7 +118,7 @@ def make_bass(chords, pat):
     out = []
     for c in chords:
         root = place(c.root, defs.BASS_LOW)
-        pitch = {"x": root, "5": place(c.tones[2], defs.BASS_LOW), "8": root + 12}
+        pitch = {"x": root, "5": place(c.tones[-1], defs.BASS_LOW), "8": root + 12}
         out += [Note(s, e, pitch[ch]) for s, e, ch in hits(pat, c.start, c.end)]
     return out
 
@@ -126,7 +129,7 @@ def make_comp(chords, pat):
         ms = sorted(place(pc, defs.CHORD_LOW) for pc in c.tones)
         ms.append(ms[0] + 12)
         for s, e, ch in hits(pat, c.start, c.end):
-            out += [Note(s, e, m) for m in (ms[:3] if ch == "x" else [ms[int(ch) - 1]])]
+            out += [Note(s, e, m) for m in (ms[:3] if ch == "x" else [ms[min(int(ch), len(ms)) - 1]])]
     return out
 
 
@@ -137,11 +140,20 @@ def make_drums(steps, drums):
 
 def arrange(track, style="standard"):
     st = STYLES[style]
+    if st.scale:      # 音階を差し替える曲調: 生の音程から揃え直す
+        tonic = (track.tonic + st.scale_from[track.mode]) % 12
+        scale = [(tonic + s) % 12 for s in st.scale]
+        melody, _ = quantize(track.raw, track.bpm, scale)
+        table, moves = st.chords, st.moves or {}
+    else:
+        tonic, scale, melody = track.tonic, track.scale(), track.notes
+        table = defs.MAJOR_CHORDS if track.mode == "major" else defs.MINOR_CHORDS
+        moves = defs.GOOD_MOVES
     bar = defs.BEATS_PER_BAR * defs.STEPS_PER_BEAT
-    last = max(n.end for n in track.notes)
+    last = max(n.end for n in melody)
     steps = -(-last // bar) * bar          # 小節の切れ目まで伸ばす
-    song = Song(track.bpm, steps, track.notes, style=st)
-    song.chords = choose_chords(track.notes, steps, track.tonic, track.mode, track.scale())
+    song = Song(track.bpm, steps, melody, style=st, scale=scale)
+    song.chords = choose_chords(melody, steps, tonic, scale, table, moves)
     song.bass = make_bass(song.chords, st.bass)
     song.comp = make_comp(song.chords, st.comp)
     song.drums = make_drums(steps, st.drums)

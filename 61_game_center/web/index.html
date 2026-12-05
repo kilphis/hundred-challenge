@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ゲーセン経営 — day61</title>
+<style>
+  html,body{margin:0;height:100%;background:#0e0a1c;overflow:hidden}
+  canvas{image-rendering:pixelated}
+</style>
+</head>
+<body>
+<script src="wasm_exec.js"></script>
+<script>
+  const go = new Go();
+  WebAssembly.instantiateStreaming(fetch("arcade.wasm"), go.importObject)
+    .then(r => go.run(r.instance))
+    .catch(e => { console.error(e); document.body.style.color = "#fff"; document.body.textContent = "読み込みに失敗: " + e; });
+</script>
+</body>
+</html>

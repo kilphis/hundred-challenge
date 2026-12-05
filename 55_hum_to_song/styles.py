@@ -4,6 +4,7 @@
   ドラム  x 鳴らす / . 休み
   ベース  x ルート / 5 五度 / 8 1オクターブ上 / - のばす / . 休み
   コード  x 全部の音 / 1 2 3 下から1音ずつ / 4 いちばん下の1オクターブ上 / - のばす / . 休み
+  (2音のコードは 3 がいちばん下の1オクターブ上)
 """
 from dataclasses import dataclass
 
@@ -16,6 +17,9 @@ class Tone:
     gm: int                  # MIDI の楽器番号(General MIDI, 0始まり)
     vib: tuple = None        # 揺れ(Hz, 半音)
     detune: tuple = (1.0,)   # 少しずらして重ねると厚くなる
+    bend: tuple = None       # 出だしのしゃくり(何半音下から, 何秒で戻る)
+    click: float = 0.0       # 撥・爪が当たる「カッ」の強さ
+    breath: float = 0.0      # 息の音の強さ
 
 
 @dataclass
@@ -29,6 +33,12 @@ class Style:
     bass_tone: Tone
     vol: dict
     echo: tuple = None       # やまびこ(何マス後, 返りの強さ)。メロディとコードにかかる
+    # 以下は音階を差し替える曲調だけ。None なら鼻歌の長調・短調のまま
+    scale: tuple = None      # 音階(中心からの半音)
+    scale_from: dict = None  # 音階の中心 = 鼻歌の主音 + 何半音か(長調/短調ごと)
+    chords: list = None      # コード候補(中心からの半音, 種類, 名前, 好まれやすさ)。種類は arrange.QUALITY
+    moves: dict = None       # 続きやすい進行
+    melody_shift: int = 0    # メロディを鳴らすときに上げる半音(絵と JSON は鼻歌の高さのまま)
 
 
 def saw(n, falloff=1.0):
@@ -87,5 +97,33 @@ STYLES = {
         bass_tone=Tone((1, 0.3, 0.1), (0.02, 0.9, 0.3, 0.15), 0.6, gm=32),
         vol={"melody": 0.50, "chord": 0.32, "bass": 0.38, "kick": 0.45, "rim": 0.16, "hat": 0.05},
         echo=(4, 0.3),
+    ),
+    "kabuki": Style(              # 都節音階に揃え直す。笛・三味線・鳴り物
+        label="歌舞伎",
+        drums={"odaiko":   "x.....x.........",
+               "kan":      "........x.......",
+               "tsuzumi":  "....x.....x.x...",
+               "shime":    "x.x.x.x.x.x.xxx.",
+               "hyoshigi": "." * 56 + "x...x.x."},          # 4小節ごとに拍子木
+        bass="x-------5-------",
+        comp="x-..1.3.2-..3.1.",
+        # 笛: 倍音が少なく息が多い。出だしを下からしゃくり、深くゆっくり揺らす
+        melody_tone=Tone((1, 0.22, 0.1, 0.04), (0.04, 0.3, 0.8, 0.18), 0.42, gm=77,
+                         vib=(5.0, 0.3), bend=(1.0, 0.07), breath=0.5),
+        # 三味線: 倍音が多くすぐ消える。撥の当たり + さわりのうなり
+        chord_tone=Tone(saw(18, 0.7), (0.002, 0.16, 0.0, 0.12), 0.25, gm=106,
+                        detune=(0.996, 1.004), click=0.6),
+        # 太棹の低い三味線
+        bass_tone=Tone(saw(10, 0.9), (0.002, 0.35, 0.0, 0.15), 0.5, gm=106, click=0.4),
+        vol={"melody": 0.55, "chord": 0.30, "bass": 0.30, "odaiko": 1.0, "kan": 0.45,
+             "tsuzumi": 0.55, "shime": 0.18, "hyoshigi": 0.6},
+        echo=(6, 0.22),
+        # 都節: 長調なら主音の長3度上、短調なら5度上を中心にすると、鼻歌の音をいちばん多く残せる
+        scale=(0, 1, 5, 7, 8),
+        scale_from={"major": 4, "minor": 7},
+        chords=[(0, "5th", "一", 1.0), (0, "4th", "一'", 0.8), (5, "5th", "四", 0.7),
+                (7, "4th", "五", 0.7), (8, "4th", "六", 0.6), (1, "5th", "二", 0.5)],
+        moves={("五", "一"): 0.4, ("二", "一"): 0.5, ("四", "一"): 0.3},
+        melody_shift=12,
     ),
 }

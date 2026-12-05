@@ -3,66 +3,69 @@ tags: [100日チャレンジ]
 ---
 # 100日チャレンジ MOC
 
-各日の okimochi(作った気持ち)へのリンク。書いた日は [x]、未記入(ファイルなし・中身が空)は [ ]。リンクは未記入でも張る(クリックで作れる)。`./make_moc.sh` で作り直す(手で編集しない)。
+表は [[70_hundred_challenge/okimochi.base|okimochi.base]]。このノートは `./make_moc.sh` で作り直す(手で編集しない)。
 
-- [x] Day 1 [[70_hundred_challenge/01_shooting/okimochi|01_shooting]] — 縦スクロール弾幕シューティング(ターミナル)
-- [x] Day 2 [[70_hundred_challenge/02_gacha/okimochi|02_gacha]] — ガチャ(ターミナル ANSI エフェクト)
-- [x] Day 3 [[70_hundred_challenge/03_bookstore/okimochi|03_bookstore]] — 本屋のピックアップコーナー(Three.js)
-- [x] Day 4 [[70_hundred_challenge/04_hakoniwa/okimochi|04_hakoniwa]] — 箱庭ゲーム(pygame-ce)
-- [x] Day 5 [[70_hundred_challenge/05_kaiwa_game/okimochi|05_kaiwa_game]] — 自作イラストのゲーム
-- [x] Day 6 [[70_hundred_challenge/06_image_grid/okimochi|06_image_grid]] — 画像 → グリッド
-- [x] Day 7 [[70_hundred_challenge/07_ballgame/okimochi|07_ballgame]] — 跳ね返るボールの最小ゲームループ(C#)
-- [x] Day 8 [[70_hundred_challenge/08_asset_stack/okimochi|08_asset_stack]] — asset-stack
-- [x] Day 9 [[70_hundred_challenge/09_drive/okimochi|09_drive]] — 自動運転ドライブ
-- [x] Day 10 [[70_hundred_challenge/10_archery/okimochi|10_archery]] — 的当て / 的当て 3D
-- [x] Day 11 [[70_hundred_challenge/11_cart_archer/okimochi|11_cart_archer]] — 馬車とゴースト
-- [x] Day 12 [[70_hundred_challenge/12_gallery/okimochi|12_gallery]] — 成果物ギャラリー
-- [x] Day 13 [[70_hundred_challenge/13_typing_battle/okimochi|13_typing_battle]] — Rust
-- [x] Day 14 [[70_hundred_challenge/14_farm/okimochi|14_farm]] — farm(Rust)
-- [x] Day 15 [[70_hundred_challenge/15_kibasen/okimochi|15_kibasen]] — 騎馬戦(Rust + macroquad, WASM)
-- [x] Day 16 [[70_hundred_challenge/16_robot_surgery/okimochi|16_robot_surgery]] — ロボット手術シミュレーション(C# + Raylib-cs)
-- [x] Day 17 [[70_hundred_challenge/17_mouse_run/okimochi|17_mouse_run]] — ネズミになってリビングと壁裏を走るゲーム(Three.js)
-- [x] Day 18 [[70_hundred_challenge/18_cloud_giant/okimochi|18_cloud_giant]] — 雲の巨人(PixiJS)
-- [x] Day 19 [[70_hundred_challenge/19_samurai/okimochi|19_samurai]] — 侍の3Dモデル(Three.js)
-- [x] Day 20 [[70_hundred_challenge/20_samurai_duel/okimochi|20_samurai_duel]] — 侍との立ち合い(Three.js)
-- [x] Day 21 [[70_hundred_challenge/21_mouse_climb/okimochi|21_mouse_climb]] — ネズミの壁のぼり(Three.js)
-- [x] Day 22 [[70_hundred_challenge/22_tda_tutorial/okimochi|22_tda_tutorial]] — TDA 分析チュートリアル(Three.js)
-- [x] Day 23 [[70_hundred_challenge/23_task_board/okimochi|23_task_board]] — 画像解析タスク看板
-- [x] Day 24 [[70_hundred_challenge/24/okimochi|24]] — (欠番)
-- [x] Day 25 [[70_hundred_challenge/25_tashousen/okimochi|25_tashousen]] — 多将戦(Rust + macroquad)
-- [x] Day 26 [[70_hundred_challenge/26_boids/okimochi|26_boids]] — Boids で並列処理を学ぶ(Rust + macroquad + rayon)
-- [x] Day 27 [[70_hundred_challenge/27_vtuber/okimochi|27_vtuber]] — VTuber アバター(PixiJS)
-- [x] Day 28 [[70_hundred_challenge/28_blue_ball/okimochi|28_blue_ball]] — 青い球
-- [x] Day 29 [[70_hundred_challenge/29_markets/okimochi|29_markets]] — 加工所と4マーケット(Rust + Bevy)
-- [x] Day 30 [[70_hundred_challenge/30_branch_predictor/okimochi|30_branch_predictor]] — 分岐予測器を外から測る(C + clang, Apple M4)
-- [x] Day 31 [[70_hundred_challenge/31_zombie_konbini/okimochi|31_zombie_konbini]] — ゾンビ街のコンビニ
-- [x] Day 32 [[70_hundred_challenge/32_boids_gpu/okimochi|32_boids_gpu]] — Boids GPU 版(Rust + wgpu)
-- [x] Day 33 [[70_hundred_challenge/33_pikmin_circle/okimochi|33_pikmin_circle]] — 円に集まる100体(ピクミン風、2D)
-- [x] Day 34 [[70_hundred_challenge/34_dungeon/okimochi|34_dungeon]] — ダンジョン探索(Python、端末)
-- [x] Day 35 [[70_hundred_challenge/35_konbini_3d/okimochi|35_konbini_3d]] — コンビニ店員 × ゾンビ街(3D版)
-- [x] Day 36 [[70_hundred_challenge/36_ruby_lisp/okimochi|36_ruby_lisp]] — Ruby と Lisp の比較(コイン集めゲーム)
-- [x] Day 37 [[70_hundred_challenge/37_sand_boss/okimochi|37_sand_boss]] — 砂のボス戦(Rust + Bevy)
-- [x] Day 38 [[70_hundred_challenge/38_raft_river/okimochi|38_raft_river]] — 筏で川下り(Rust + Bevy、一人称)
-- [x] Day 39 [[70_hundred_challenge/39_make_ten/okimochi|39_make_ten]] — メイクテン 2人対戦(Swift)
-- [x] Day 40 [[70_hundred_challenge/40_image_cards/okimochi|40_image_cards]] — 金のフレーズ単語帳(各単語のイメージ効果、HTML)
-- [x] Day 41 [[70_hundred_challenge/41_walking_lantern/okimochi|41_walking_lantern]] — 歩く灯籠(多脚の彫刻を IK で歩かせ、脚の付け根の曲げを見る。Three.js)
-- [x] Day 42 [[70_hundred_challenge/42_tsunami_evacuation/okimochi|42_tsunami_evacuation]] — 津波避難シミュレータ(Julia + Agents.jl + GLMakie)
-- [x] Day 43 [[70_hundred_challenge/43/okimochi|43]] — Programmer Dvorak のチートシート(SwiftUI)
-- [x] Day 43 [[70_hundred_challenge/43_dvorak_sheet/okimochi|43_dvorak_sheet]] — Programmer Dvorak のチートシート(SwiftUI)
-- [x] Day 44 [[70_hundred_challenge/44/okimochi|44]] — ドット絵のダンスと草原ラン(48x48、スカートの女性2キャラ。キャラ作成パネル、Zig → WASM のゲーム)
-- [x] Day 44 [[70_hundred_challenge/44_pixel_dance/okimochi|44_pixel_dance]] — ドット絵のダンスと草原ラン(48x48、スカートの女性2キャラ。キャラ作成パネル、Zig → WASM のゲーム)
-- [x] Day 45 [[70_hundred_challenge/45_ppap_apple/okimochi|45_ppap_apple]] — PPAP のネタ動画(ピコ太郎の動画に Apple を足す)
-- [x] Day 46 [[70_hundred_challenge/46_devil_shooter/okimochi|46_devil_shooter]] — 小悪魔シューティング(エフェクト重視の3D、Babylon.js)
-- [x] Day 47 [[70_hundred_challenge/47_unit_battle/okimochi|47_unit_battle]] — ユニット召喚の陣取りバトル(Odin + raylib)
-- [x] Day 48 [[70_hundred_challenge/48_brush_love/okimochi|48_brush_love]] — 筆書きアプリ(保存と取り消しだけ、Lua + LÖVE)
-- [x] Day 49 [[70_hundred_challenge/49_ice_puck/okimochi|49_ice_puck]] — アイスホッケー風の駒飛ばし対戦(iPad の Web、Go)
-- [x] Day 50 [[70_hundred_challenge/50_portfolio/okimochi|50_portfolio]] — ポートフォリオサイト(B 自己紹介 → C 年表 → A 一覧。Astro)
-- [x] Day 51 [[70_hundred_challenge/51_where_compute/okimochi|51_where_compute]] — 計算はどこでやる?(サーバ計算 vs 端末計算を通信量で比べる。Deno)
-- [x] Day 52 [[70_hundred_challenge/52_dsp_draw/okimochi|52_dsp_draw]] — ディジタル信号処理の問題を手書きで答えるゲーム(Elm)
-- [x] Day 53 [[70_hundred_challenge/53_paper_curl/okimochi|53_paper_curl]] — 端をつまんだ紙片が、幅方向に丸めると垂れなくなる現象のシミュレーション(Taichi)
-- [x] Day 54 [[70_hundred_challenge/54_balance_sheet/okimochi|54_balance_sheet]] — バランスシート探偵(BSを5段階のクイズで読み、怪しい科目を見抜く。Svelte 5 + Vite)
-- [x] Day 55 [[70_hundred_challenge/55_hum_to_song/okimochi|55_hum_to_song]] — 鼻歌を曲にする(pYIN で音程 → コード・ベース・ドラムを付けて WAV/MIDI に。Python + librosa)
-- [x] Day 56 [[70_hundred_challenge/56/okimochi|56]] — 56
-- [x] Day 57 [[70_hundred_challenge/57_adaptive_music/okimochi|57_adaptive_music]] — 状況に合わせて曲のパートが出入りする、宝石運びゲームの適応的音楽(Godot)
-- [x] Day 58 [[70_hundred_challenge/58_swipe_games/okimochi|58_swipe_games]] — スワイプの手触りで遊ぶミニゲーム10個と、スライドの15言語版(SwiftUI)
-- [x] Day 59 [[70_hundred_challenge/59_curling/okimochi|59_curling]] — フィルトレーション・カーリング(石のまわりの円の穴の数で点が決まる。Nim + raylib)
+![[70_hundred_challenge/okimochi.base#すべて]]
+
+> [!note]- 箇条書きの一覧(ホームページの生成が読む)
+> - [x] Day 1 [[70_hundred_challenge/01_shooting/okimochi|01_shooting]] — 縦スクロール弾幕シューティング(ターミナル)
+> - [x] Day 2 [[70_hundred_challenge/02_gacha/okimochi|02_gacha]] — ガチャ(ターミナル ANSI エフェクト)
+> - [x] Day 3 [[70_hundred_challenge/03_bookstore/okimochi|03_bookstore]] — 本屋のピックアップコーナー(Three.js)
+> - [x] Day 4 [[70_hundred_challenge/04_hakoniwa/okimochi|04_hakoniwa]] — 箱庭ゲーム(pygame-ce)
+> - [x] Day 5 [[70_hundred_challenge/05_kaiwa_game/okimochi|05_kaiwa_game]] — 自作イラストのゲーム
+> - [x] Day 6 [[70_hundred_challenge/06_image_grid/okimochi|06_image_grid]] — 画像 → グリッド
+> - [x] Day 7 [[70_hundred_challenge/07_ballgame/okimochi|07_ballgame]] — 跳ね返るボールの最小ゲームループ(C#)
+> - [x] Day 8 [[70_hundred_challenge/08_asset_stack/okimochi|08_asset_stack]] — asset-stack
+> - [x] Day 9 [[70_hundred_challenge/09_drive/okimochi|09_drive]] — 自動運転ドライブ
+> - [x] Day 10 [[70_hundred_challenge/10_archery/okimochi|10_archery]] — 的当て / 的当て 3D
+> - [x] Day 11 [[70_hundred_challenge/11_cart_archer/okimochi|11_cart_archer]] — 馬車とゴースト
+> - [x] Day 12 [[70_hundred_challenge/12_gallery/okimochi|12_gallery]] — 成果物ギャラリー
+> - [x] Day 13 [[70_hundred_challenge/13_typing_battle/okimochi|13_typing_battle]] — Rust
+> - [x] Day 14 [[70_hundred_challenge/14_farm/okimochi|14_farm]] — farm(Rust)
+> - [x] Day 15 [[70_hundred_challenge/15_kibasen/okimochi|15_kibasen]] — 騎馬戦(Rust + macroquad, WASM)
+> - [x] Day 16 [[70_hundred_challenge/16_robot_surgery/okimochi|16_robot_surgery]] — ロボット手術シミュレーション(C# + Raylib-cs)
+> - [x] Day 17 [[70_hundred_challenge/17_mouse_run/okimochi|17_mouse_run]] — ネズミになってリビングと壁裏を走るゲーム(Three.js)
+> - [x] Day 18 [[70_hundred_challenge/18_cloud_giant/okimochi|18_cloud_giant]] — 雲の巨人(PixiJS)
+> - [x] Day 19 [[70_hundred_challenge/19_samurai/okimochi|19_samurai]] — 侍の3Dモデル(Three.js)
+> - [x] Day 20 [[70_hundred_challenge/20_samurai_duel/okimochi|20_samurai_duel]] — 侍との立ち合い(Three.js)
+> - [x] Day 21 [[70_hundred_challenge/21_mouse_climb/okimochi|21_mouse_climb]] — ネズミの壁のぼり(Three.js)
+> - [x] Day 22 [[70_hundred_challenge/22_tda_tutorial/okimochi|22_tda_tutorial]] — TDA 分析チュートリアル(Three.js)
+> - [x] Day 23 [[70_hundred_challenge/23_task_board/okimochi|23_task_board]] — 画像解析タスク看板
+> - [ ] Day 24 [[70_hundred_challenge/24/okimochi|24]] — (欠番)
+> - [x] Day 25 [[70_hundred_challenge/25_tashousen/okimochi|25_tashousen]] — 多将戦(Rust + macroquad)
+> - [x] Day 26 [[70_hundred_challenge/26_boids/okimochi|26_boids]] — Boids で並列処理を学ぶ(Rust + macroquad + rayon)
+> - [x] Day 27 [[70_hundred_challenge/27_vtuber/okimochi|27_vtuber]] — VTuber アバター(PixiJS)
+> - [x] Day 28 [[70_hundred_challenge/28_blue_ball/okimochi|28_blue_ball]] — 青い球
+> - [x] Day 29 [[70_hundred_challenge/29_markets/okimochi|29_markets]] — 加工所と4マーケット(Rust + Bevy)
+> - [x] Day 30 [[70_hundred_challenge/30_branch_predictor/okimochi|30_branch_predictor]] — 分岐予測器を外から測る(C + clang, Apple M4)
+> - [x] Day 31 [[70_hundred_challenge/31_zombie_konbini/okimochi|31_zombie_konbini]] — ゾンビ街のコンビニ
+> - [x] Day 32 [[70_hundred_challenge/32_boids_gpu/okimochi|32_boids_gpu]] — Boids GPU 版(Rust + wgpu)
+> - [x] Day 33 [[70_hundred_challenge/33_pikmin_circle/okimochi|33_pikmin_circle]] — 円に集まる100体(ピクミン風、2D)
+> - [x] Day 34 [[70_hundred_challenge/34_dungeon/okimochi|34_dungeon]] — ダンジョン探索(Python、端末)
+> - [x] Day 35 [[70_hundred_challenge/35_konbini_3d/okimochi|35_konbini_3d]] — コンビニ店員 × ゾンビ街(3D版)
+> - [x] Day 36 [[70_hundred_challenge/36_ruby_lisp/okimochi|36_ruby_lisp]] — Ruby と Lisp の比較(コイン集めゲーム)
+> - [x] Day 37 [[70_hundred_challenge/37_sand_boss/okimochi|37_sand_boss]] — 砂のボス戦(Rust + Bevy)
+> - [x] Day 38 [[70_hundred_challenge/38_raft_river/okimochi|38_raft_river]] — 筏で川下り(Rust + Bevy、一人称)
+> - [x] Day 39 [[70_hundred_challenge/39_make_ten/okimochi|39_make_ten]] — メイクテン 2人対戦(Swift)
+> - [x] Day 40 [[70_hundred_challenge/40_image_cards/okimochi|40_image_cards]] — 金のフレーズ単語帳(各単語のイメージ効果、HTML)
+> - [x] Day 41 [[70_hundred_challenge/41_walking_lantern/okimochi|41_walking_lantern]] — 歩く灯籠(多脚の彫刻を IK で歩かせ、脚の付け根の曲げを見る。Three.js)
+> - [x] Day 42 [[70_hundred_challenge/42_tsunami_evacuation/okimochi|42_tsunami_evacuation]] — 津波避難シミュレータ(Julia + Agents.jl + GLMakie)
+> - [x] Day 43 [[70_hundred_challenge/43_dvorak_sheet/okimochi|43_dvorak_sheet]] — Programmer Dvorak のチートシート(SwiftUI)
+> - [x] Day 44 [[70_hundred_challenge/44_pixel_dance/okimochi|44_pixel_dance]] — ドット絵のダンスと草原ラン(48x48、スカートの女性2キャラ。キャラ作成パネル、Zig → WASM のゲーム)
+> - [x] Day 45 [[70_hundred_challenge/45_ppap_apple/okimochi|45_ppap_apple]] — PPAP のネタ動画(ピコ太郎の動画に Apple を足す)
+> - [x] Day 46 [[70_hundred_challenge/46_devil_shooter/okimochi|46_devil_shooter]] — 小悪魔シューティング(エフェクト重視の3D、Babylon.js)
+> - [x] Day 47 [[70_hundred_challenge/47_unit_battle/okimochi|47_unit_battle]] — ユニット召喚の陣取りバトル(Odin + raylib)
+> - [x] Day 48 [[70_hundred_challenge/48_brush_love/okimochi|48_brush_love]] — 筆書きアプリ(保存と取り消しだけ、Lua + LÖVE)
+> - [x] Day 49 [[70_hundred_challenge/49_ice_puck/okimochi|49_ice_puck]] — アイスホッケー風の駒飛ばし対戦(iPad の Web、Go)
+> - [ ] Day 50 [[70_hundred_challenge/50_portfolio/okimochi|50_portfolio]] — ポートフォリオサイト(B 自己紹介 → C 年表 → A 一覧。Astro)
+> - [x] Day 51 [[70_hundred_challenge/51_where_compute/okimochi|51_where_compute]] — 計算はどこでやる?(サーバ計算 vs 端末計算を通信量で比べる。Deno)
+> - [x] Day 52 [[70_hundred_challenge/52_dsp_draw/okimochi|52_dsp_draw]] — ディジタル信号処理の問題を手書きで答えるゲーム(Elm)
+> - [ ] Day 53 [[70_hundred_challenge/53_paper_curl/okimochi|53_paper_curl]] — 端をつまんだ紙片が、幅方向に丸めると垂れなくなる現象のシミュレーション(Taichi)
+> - [ ] Day 54 [[70_hundred_challenge/54_balance_sheet/okimochi|54_balance_sheet]] — バランスシート探偵(BSを5段階のクイズで読み、怪しい科目を見抜く。Svelte 5 + Vite)
+> - [x] Day 55 [[70_hundred_challenge/55_hum_to_song/okimochi|55_hum_to_song]] — 鼻歌を曲にする(pYIN で音程 → コード・ベース・ドラムを付けて WAV/MIDI に。Python + librosa)
+> - [ ] Day 56 [[70_hundred_challenge/56_terminal_face/okimochi|56_terminal_face]] — カメラの表情で動くターミナルの顔(目2つと口だけ。Python + MediaPipe)
+> - [x] Day 57 [[70_hundred_challenge/57_adaptive_music/okimochi|57_adaptive_music]] — 状況に合わせて曲のパートが出入りする、宝石運びゲームの適応的音楽(Godot)
+> - [ ] Day 58 [[70_hundred_challenge/58_swipe_games/okimochi|58_swipe_games]] — スワイプの手触りで遊ぶミニゲーム10個と、スライドの15言語版(SwiftUI)
+> - [ ] Day 59 [[70_hundred_challenge/59_curling/okimochi|59_curling]] — フィルトレーション・カーリング(石のまわりの円の穴の数で点が決まる。Nim + raylib)
+> - [ ] Day 60 [[70_hundred_challenge/60_hum_variants/okimochi|60_hum_variants]] — 1つの鼻歌から曲調とテンポを変えた4曲を作って選ぶ(day55 の続き。Python)
+> - [ ] Day 61 [[70_hundred_challenge/61_game_center/okimochi|61_game_center]] — ゲーセン経営シミュレーション(斜め見下ろしのドット絵。Go + Ebitengine)

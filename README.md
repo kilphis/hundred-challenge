@@ -59,9 +59,12 @@
 | 53 | 端をつまんだ紙片が、幅方向に丸めると垂れなくなる現象のシミュレーション(Taichi)| `uv run 53_paper_curl/paper.py` |
 | 54 | バランスシート探偵(BSを5段階のクイズで読み、怪しい科目を見抜く。Svelte 5 + Vite)| `cd 54_balance_sheet && npm run dev` |
 | 55 | 鼻歌を曲にする(pYIN で音程 → コード・ベース・ドラムを付けて WAV/MIDI に。Python + librosa)| `cd 55_hum_to_song && uv run hum.py rec --play` |
+| 56 | カメラの表情で動くターミナルの顔(目2つと口だけ。Python + MediaPipe)| `cd 56_terminal_face && uv run face.py` |
 | 57 | 状況に合わせて曲のパートが出入りする、宝石運びゲームの適応的音楽(Godot)| `cd 57_adaptive_music && godot --path .` |
 | 58 | スワイプの手触りで遊ぶミニゲーム10個と、スライドの15言語版(SwiftUI)| `cd 58_swipe_games && ./run.sh` |
 | 59 | フィルトレーション・カーリング(石のまわりの円の穴の数で点が決まる。Nim + raylib)| `cd 59_curling && nim r curling.nim` |
+| 60 | 1つの鼻歌から曲調とテンポを変えた4曲を作って選ぶ(day55 の続き。Python)| `cd 60_hum_variants && ./listen55.sh` |
+| 61 | ゲーセン経営シミュレーション(斜め見下ろしのドット絵。Go + Ebitengine)| `cd 61_game_center && go run .` |
 
 ブラウザで動く日は表のリンクから遊べる(GitHub Pages)。
 
