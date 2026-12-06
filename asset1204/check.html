@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>asset1204 の確認</title>
+<style>
+:root {
+  --bg: #0f1115; --panel: #151820; --panel2: #1c2029; --line: #272c37;
+  --text: #e8eaf0; --dim: #8d94a5; --faint: #5c6374;
+  --accent: #7cc0ff; --ok: #57d49c; --bad: #ff8c6c; --redo: #c6a3ff;
+  --mono: "SF Mono", ui-monospace, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body { display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--text);
+  font: 14px/1.5 -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; }
+code { font-family: var(--mono); }
+kbd { font: 11px var(--mono); padding: 1px 5px; border-radius: 4px; border: 1px solid #ffffff22; background: #00000040; color: var(--dim); white-space: nowrap; }
+
+/* 上の帯 */
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 18px;
+  background: var(--panel); border-bottom: 1px solid var(--line); }
+header h1 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: .02em; }
+.chips { display: flex; gap: 6px; }
+.chip { font-size: 12px; padding: 2px 10px; border-radius: 99px; background: var(--panel2); color: var(--dim); white-space: nowrap; }
+.chip b { margin-left: 4px; color: var(--text); font-weight: 600; }
+.chip.ok b { color: var(--ok); } .chip.bad b { color: var(--bad); } .chip.redo b { color: var(--redo); }
+.bar { flex: 1 1 120px; display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--panel2); }
+.bar i { height: 100%; transition: width .2s; }
+.bar .ok { background: var(--ok); } .bar .bad { background: var(--bad); }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { padding: 4px 10px; border: 0; background: none; color: var(--dim); font-size: 12.5px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--panel2); color: var(--text); }
+.seg button span { margin-left: 3px; color: var(--faint); font-size: 11.5px; }
+.vol { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dim); }
+.vol input { width: 90px; accent-color: var(--accent); }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; font-size: 13px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); }
+.btn:hover { border-color: #3c4456; }
+.btn.primary { background: #1e3450; border-color: #2d4d74; color: #d8ecff; }
+.btn.run { background: #3a2a14; border-color: #6b4a1e; color: #ffd9a6; }
+
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 460px; }
+#list { overflow: auto; padding: 0 14px 120px; }
+#detail { overflow: auto; padding: 18px 20px 40px; border-left: 1px solid var(--line); background: var(--panel); }
+.empty { color: var(--dim); padding: 30px 8px; }
+
+/* 一覧 */
+.group > h2 { position: sticky; top: 0; z-index: 1; margin: 0; padding: 14px 8px 6px; font-size: 12px; font-weight: 600;
+  letter-spacing: .08em; color: var(--dim); background: var(--bg); }
+.group > h2 span { margin-left: 6px; color: var(--faint); font-weight: 400; }
+.row { display: grid; grid-template-columns: 26px minmax(0, 1fr) 150px 58px auto; align-items: center; gap: 4px 12px;
+  margin: 1px 0; padding: 6px 10px 6px 8px; border-radius: 8px; border-left: 3px solid #2b303b; cursor: pointer;
+  scroll-margin: 44px 0 12px; }
+.row:hover { background: var(--panel); }
+.row.sel { background: var(--panel2); box-shadow: inset 0 0 0 1px #33405a; }
+.row[data-st="ok"] { border-left-color: var(--ok); }
+.row[data-st="bad"] { border-left-color: var(--bad); }
+.row[data-st="redo"] { border-left-color: var(--redo); }
+.pl { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 50%;
+  background: none; color: var(--dim); font-size: 10px; }
+.row.sel .pl, .pl:hover { color: var(--accent); border-color: #34506e; }
+.nm { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.nm code { font-size: 13px; }
+.nm .d { margin-left: 10px; color: var(--dim); font-size: 12.5px; }
+.tag { margin-left: 8px; padding: 0 7px; border-radius: 99px; font-size: 11px; vertical-align: 1px; }
+.tag.redo { background: #2c2240; color: var(--redo); }
+.tag.err { background: #3a1a1a; color: #ff9b9b; }
+.row canvas { display: block; width: 150px; height: 26px; }
+.dur { font: 12px var(--mono); color: var(--dim); text-align: right; }
+.marks { display: flex; gap: 4px; }
+.marks button { min-width: 40px; padding: 3px 9px; font-size: 12.5px; border: 1px solid var(--line); border-radius: 6px; background: none; color: var(--dim); }
+.marks button:hover { color: var(--text); }
+.marks .ok.on { background: var(--ok); border-color: var(--ok); color: #082015; font-weight: 600; }
+.marks .bad.on { background: var(--bad); border-color: var(--bad); color: #2a0f06; font-weight: 600; }
+.row .prev { grid-column: 2 / -1; font-size: 12px; color: var(--redo); }
+.row .note { grid-column: 2 / -1; display: none; width: 100%; padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--bg); color: var(--text); font: 13px -apple-system, "Hiragino Sans", sans-serif; }
+.row[data-st="bad"] .note { display: block; }
+.row .note:focus { outline: none; border-color: var(--bad); }
+
+/* 右の詳細 */
+.dh { display: flex; align-items: baseline; gap: 4px; }
+.dh code { font-size: 20px; font-weight: 600; }
+#d-desc { margin: 2px 0 14px; color: var(--dim); }
+.wavebox, .specbox { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: #0b0d11; }
+.wavebox { height: 140px; cursor: pointer; }
+.specbox { height: 120px; margin-top: 8px; }
+.wavebox canvas, .specbox canvas { display: block; width: 100%; height: 100%; }
+#head { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: #fff; box-shadow: 0 0 8px #ffffff90; opacity: 0; pointer-events: none; }
+.cap { display: flex; justify-content: space-between; margin: 4px 2px 0; font-size: 11px; color: var(--faint); }
+dl.stats { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 14px 0; font-size: 13px; }
+dl.stats dt { color: var(--dim); }
+dl.stats dd { margin: 0; font: 12.5px var(--mono); }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.btn.okb { border-color: #24543f; color: var(--ok); }
+.btn.badb { border-color: #6a3526; color: var(--bad); }
+.btn.okb.on { background: var(--ok); color: #082015; }
+.btn.badb.on { background: var(--bad); color: #2a0f06; }
+.btn.on kbd { color: inherit; border-color: #0000002a; }
+#d-prev { min-height: 1em; margin: 6px 0 0; font-size: 12.5px; color: var(--redo); }
+h3 { margin: 22px 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .08em; color: var(--dim); }
+#summary { max-height: 220px; overflow: auto; margin: 0 0 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+  background: #0b0d11; font: 12.5px/1.6 var(--mono); white-space: pre-wrap; }
+.keys { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 12px; font-size: 12.5px; color: var(--dim); }
+.keys kbd { justify-self: start; }
+.foot { margin: 0; font-size: 12px; line-height: 1.8; color: var(--faint); }
+.foot code { color: var(--dim); }
+#toast { position: fixed; left: 50%; bottom: 24px; padding: 8px 16px; border-radius: 99px; background: #223447; color: #def;
+  font-size: 13px; opacity: 0; transform: translate(-50%, 16px); transition: .25s; pointer-events: none; }
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<header>
+  <h1>asset1204 の確認</h1>
+  <div class="chips" id="chips"></div>
+  <div class="bar" id="bar"><i class="ok"></i><i class="bad"></i></div>
+  <div class="seg" id="filters"></div>
+  <label class="vol">音量 <input type="range" id="vol" min="0" max="1" step="0.05"></label>
+  <button class="btn" id="auto">▶ 続けて再生</button>
+  <button class="btn primary" id="copy">まとめをコピー</button>
+</header>
+<main>
+  <section id="list"><p class="empty" id="empty" hidden>この絞り込みに当てはまる音はありません。</p></section>
+  <aside id="detail">
+    <div class="dh"><code id="d-name"></code><span id="d-tag"></span></div>
+    <p id="d-desc"></p>
+    <div class="wavebox" title="クリックした所から鳴らす"><canvas id="d-wave"></canvas><div id="head"></div></div>
+    <div class="specbox"><canvas id="d-spec"></canvas></div>
+    <div class="cap"><span>上: 波形(クリックでそこから)・下: 周波数(縦は 50Hz〜18kHz)</span><span id="d-len"></span></div>
+    <dl class="stats" id="d-stats"></dl>
+    <div class="acts">
+      <button class="btn" id="b-play">▶ 鳴らす <kbd>Space</kbd></button>
+      <button class="btn" id="b-pat" hidden>▶▶ <span></span> <kbd>⇧Space</kbd></button>
+    </div>
+    <div class="acts">
+      <button class="btn okb" id="b-ok">OK <kbd>Enter</kbd></button>
+      <button class="btn badb" id="b-bad">変 <kbd>Tab</kbd></button>
+    </div>
+    <p id="d-prev"></p>
+    <h3>まとめ(コピーしてチャットに貼る)</h3>
+    <pre id="summary"></pre>
+    <button class="btn primary" id="b-copy">まとめをコピー</button>
+    <h3>キー</h3>
+    <div class="keys">
+      <kbd>↑ ↓</kbd><span>前後の音へ移って鳴らす</span>
+      <kbd>Space</kbd><span>もう一度鳴らす(⇧Space で使うときの形で鳴らす)</span>
+      <kbd>Enter</kbd><span>OK にして次へ</span>
+      <kbd>Tab</kbd><span>変にして、どう変かを書く(書いたら Enter で次へ)</span>
+      <kbd>Esc</kbd><span>音を止める</span>
+    </div>
+    <h3>音を作り直したら</h3>
+    <p class="foot" id="foot"></p>
+  </aside>
+</main>
+<div id="toast"></div>
+<script src="check_data.js"></script>
+<script>
+(() => {
+'use strict';
+const D = window.ASSET_DATA;
+const $ = s => document.querySelector(s);
+if (!D) {
+  document.body.innerHTML = '<p style="padding:24px">check_data.js が読めません。<code>uv run tools/build_check.py</code> を実行してから開き直してください。</p>';
+  return;
+}
+const KEY = 'asset1204-check';
+const items = D.items;
+const byName = Object.fromEntries(items.map(it => [it.name, it]));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmtDur = d => d < 1 ? `${Math.round(d * 1000)} ms` : `${d.toFixed(2)} s`;
+const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const int8 = s => new Int8Array(bytes(s).buffer);
+
+// ---------- 印とメモ(localStorage)。中身のハッシュが変わった音は「作り直した」にして未確認へ戻す
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
+for (const it of items) {
+  const s = saved[it.name];
+  if (s && s.hash !== it.hash) {
+    saved[it.name] = { hash: it.hash, mark: null, note: '', redo: true,
+      prev: (s.mark || s.note) ? { mark: s.mark, note: s.note } : (s.prev || null) };
+  }
+}
+const store = () => localStorage.setItem(KEY, JSON.stringify(saved));
+store();
+const rec = it => saved[it.name] || (saved[it.name] = { hash: it.hash, mark: null, note: '' });
+const markOf = it => (saved[it.name] && saved[it.name].mark) || null;
+const noteOf = it => (saved[it.name] && saved[it.name].note) || '';
+const isRedo = it => !!(saved[it.name] && saved[it.name].redo);
+const prevOf = it => (saved[it.name] && saved[it.name].prev) || null;
+
+// ---------- 描画
+function fitCanvas(cv, w, h) {
+  const dpr = window.devicePixelRatio || 1;
+  w = w || cv.clientWidth; h = h || cv.clientHeight;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return [g, w, h];
+}
+function drawWave(cv, data, w, h, color) {
+  const [g, W, H] = fitCanvas(cv, w, h);
+  const n = data.length / 2, mid = H / 2, amp = H / 2 - 1;
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = 'rgba(255,255,255,.07)';
+  g.fillRect(0, Math.round(mid), W, 1);
+  g.fillStyle = color;
+  for (let x = 0; x < W; x++) {
+    const a = Math.floor(x / W * n), b = Math.max(a + 1, Math.floor((x + 1) / W * n));
+    let lo = 127, hi = -127;
+    for (let k = a; k < b && k < n; k++) { lo = Math.min(lo, data[2 * k]); hi = Math.max(hi, data[2 * k + 1]); }
+    if (hi < lo) continue;
+    const y0 = mid - hi / 127 * amp, y1 = mid - lo / 127 * amp;
+    g.fillRect(x, y0, 1, Math.max(1, y1 - y0));
+  }
+}
+const LUT = (() => {  // 弱い → 強い: 黒 → 紺 → 青 → 水色 → 白っぽい黄
+  const stops = [[0, [11, 13, 17]], [0.3, [28, 34, 86]], [0.55, [52, 102, 200]], [0.78, [124, 192, 255]], [1, [255, 247, 205]]];
+  const lut = new Uint8ClampedArray(256 * 3);
+  for (let v = 0; v < 256; v++) {
+    const t = v / 255;
+    let i = 0;
+    while (i < stops.length - 2 && t > stops[i + 1][0]) i++;
+    const [t0, c0] = stops[i], [t1, c1] = stops[i + 1], k = (t - t0) / (t1 - t0);
+    for (let j = 0; j < 3; j++) lut[v * 3 + j] = c0[j] + (c1[j] - c0[j]) * k;
+  }
+  return lut;
+})();
+function drawSpec(cv, it) {
+  const { frames: F, bands: B, lo, hi } = D.spec;
+  const [g, W, H] = fitCanvas(cv);
+  const src = bytes(it.spec);
+  const off = document.createElement('canvas');
+  off.width = F; off.height = B;
+  const og = off.getContext('2d'), img = og.createImageData(F, B);
+  for (let f = 0; f < F; f++) for (let b = 0; b < B; b++) {
+    const v = src[f * B + b], o = ((B - 1 - b) * F + f) * 4;
+    img.data[o] = LUT[v * 3]; img.data[o + 1] = LUT[v * 3 + 1]; img.data[o + 2] = LUT[v * 3 + 2]; img.data[o + 3] = 255;
+  }
+  og.putImageData(img, 0, 0);
+  g.imageSmoothingEnabled = true;
+  g.drawImage(off, 0, 0, W, H);
+  g.font = '10px -apple-system, sans-serif';
+  g.fillStyle = 'rgba(255,255,255,.6)';
+  for (const [f, label] of [[100, '100Hz'], [1000, '1k'], [10000, '10k']]) {
+    const y = H - Math.log(f / lo) / Math.log(hi / lo) * H;
+    g.fillRect(0, Math.round(y), 6, 1);
+    g.fillText(label, 9, y + 3.5);
+  }
+}
+
+// ---------- 鳴らす(同じ音を重ねられるよう、1つの音につき最大4本の audio を使い回す)
+let vol = parseFloat(localStorage.getItem(KEY + ':vol') ?? '0.8');
+if (!(vol >= 0 && vol <= 1)) vol = 0.8;
+const pools = new Map(), broken = new Set(), live = new Set();
+let timers = [], track = null;
+window.__plays = 0;  // 確かめ用
+function voice(it) {
+  let p = pools.get(it.name);
+  if (!p) pools.set(it.name, p = []);
+  let a = p.find(e => e.paused || e.ended);
+  if (!a && p.length < 4) {
+    a = new Audio(it.file);
+    a.preload = 'auto';
+    a.addEventListener('error', () => { if (!broken.has(it.name)) { broken.add(it.name); refresh(it); toast(`${it.name} が読めません`); } });
+    a.addEventListener('ended', () => live.delete(a));
+    p.push(a);
+  }
+  if (!a) { a = p.reduce((x, y) => (x.currentTime > y.currentTime ? x : y)); a.pause(); }
+  return a;
+}
+function fire(it, tracked) {
+  const a = voice(it);
+  a.volume = vol;
+  try { a.currentTime = 0; } catch (e) { /* 読み込み前 */ }
+  const pr = a.play();
+  if (pr && pr.catch) pr.catch(() => {});
+  live.add(a);
+  window.__plays++;
+  if (tracked) track = { a, it };
+  return a;
+}
+function stop() {
+  timers.forEach(clearTimeout); timers = [];
+  for (const a of live) a.pause();
+  live.clear();
+  track = null;
+}
+function play(it) { stop(); return fire(it, true); }
+function playPattern(it) {
+  if (!it.pattern) return play(it);
+  stop();
+  for (const [nm, ms] of it.pattern) {
+    const t = byName[nm];
+    if (t) timers.push(setTimeout(() => fire(t, t === it && ms === 0), ms));
+  }
+}
+const head = $('#head');
+(function tick() {
+  const a = track && track.it === cur ? track.a : null;
+  if (a && !a.paused && a.duration) {
+    head.style.opacity = 1;
+    head.style.left = `calc(${(a.currentTime / a.duration * 100).toFixed(2)}% - 1px)`;
+  } else head.style.opacity = 0;
+  requestAnimationFrame(tick);
+})();
+
+// ---------- 一覧
+const list = $('#list'), rows = new Map(), order = [], groupEls = [];
+let cur = null;
+function makeRow(it) {
+  const r = document.createElement('div');
+  r.className = 'row';
+  r.innerHTML = `<button class="pl" title="鳴らす">▶</button>
+    <div class="nm"><code>${esc(it.name)}</code><span class="d">${esc(it.desc)}</span><span class="tags"></span></div>
+    <canvas></canvas>
+    <span class="dur">${fmtDur(it.dur)}</span>
+    <div class="marks"><button class="ok">OK</button><button class="bad">変</button></div>
+    <div class="prev" hidden></div>
+    <input class="note" placeholder="どう変か(例: 高すぎる・長すぎる・〇〇に聞こえない)">`;
+  drawWave(r.querySelector('canvas'), int8(it.mini), 150, 26, '#5f86b0');
+  r.addEventListener('click', e => {
+    if (e.target.closest('.marks') || e.target.classList.contains('note')) return;
+    stopAuto(); select(it); play(it);
+  });
+  r.querySelector('.ok').addEventListener('click', () => { stopAuto(); setMark(it, 'ok', true); });
+  r.querySelector('.bad').addEventListener('click', () => {
+    stopAuto(); setMark(it, 'bad', true);
+    if (markOf(it) === 'bad') { select(it, false); focusNote(it); }
+  });
+  const note = r.querySelector('.note');
+  note.value = noteOf(it);
+  note.addEventListener('focus', () => { if (cur !== it) select(it, false); });
+  note.addEventListener('input', () => {
+    const s = rec(it);
+    s.hash = it.hash; s.note = note.value;
+    if (note.value.trim() && s.mark !== 'bad') s.mark = 'bad';
+    store(); refresh(it);
+  });
+  rows.set(it.name, r);
+  return r;
+}
+for (const [gid, label] of D.groups) {
+  const its = items.filter(it => it.group === gid);
+  if (!its.length) continue;
+  const g = document.createElement('div');
+  g.className = 'group';
+  g.innerHTML = `<h2>${esc(label)}<span>${its.length}</span></h2>`;
+  for (const it of its) { g.append(makeRow(it)); order.push(it); }
+  list.append(g);
+  groupEls.push(g);
+}
+
+function refresh(it) {
+  const r = rows.get(it.name), m = markOf(it);
+  r.dataset.st = m || (isRedo(it) ? 'redo' : 'todo');
+  r.querySelector('.ok').classList.toggle('on', m === 'ok');
+  r.querySelector('.bad').classList.toggle('on', m === 'bad');
+  r.querySelector('.tags').innerHTML = (isRedo(it) ? '<span class="tag redo">作り直した</span>' : '')
+    + (broken.has(it.name) ? '<span class="tag err">読めない</span>' : '');
+  const p = prevOf(it), pv = r.querySelector('.prev');
+  pv.textContent = p && p.note ? `前のメモ: ${p.note}` : '';
+  pv.hidden = !pv.textContent;
+  const note = r.querySelector('.note');
+  if (document.activeElement !== note && note.value !== noteOf(it)) note.value = noteOf(it);
+  if (it === cur) renderMarks();
+  renderTotals();
+}
+function setMark(it, m, toggle = false) {
+  const s = rec(it);
+  s.hash = it.hash;
+  s.mark = toggle && s.mark === m ? null : m;
+  store(); refresh(it);
+}
+function focusNote(it) {
+  const n = rows.get(it.name).querySelector('.note');
+  n.focus();
+  n.setSelectionRange(n.value.length, n.value.length);
+}
+
+// ---------- 絞り込み
+const FILTERS = [['all', '全部'], ['todo', '未確認'], ['bad', '変'], ['ok', 'OK'], ['redo', '作り直した']];
+let filter = localStorage.getItem(KEY + ':filter') || 'all';
+if (!FILTERS.some(([f]) => f === filter)) filter = 'all';
+const pass = it => filter === 'all' || (filter === 'todo' ? !markOf(it) : filter === 'redo' ? isRedo(it) : markOf(it) === filter);
+const fbox = $('#filters');
+for (const [f, label] of FILTERS) {
+  const b = document.createElement('button');
+  b.dataset.f = f;
+  b.innerHTML = `${label}<span></span>`;
+  b.addEventListener('click', () => { stopAuto(); filter = f; localStorage.setItem(KEY + ':filter', f); applyFilter(true); });
+  fbox.append(b);
+}
+const visible = () => order.filter(it => !rows.get(it.name).hidden);
+// 選んでいる行は、印を付けて条件から外れても、ほかへ移るまで残す
+function applyFilter(changed = false) {
+  for (const b of fbox.children) b.classList.toggle('on', b.dataset.f === filter);
+  for (const it of order) rows.get(it.name).hidden = !(pass(it) || (it === cur && !changed));
+  for (const g of groupEls) g.hidden = ![...g.querySelectorAll('.row')].some(r => !r.hidden);
+  $('#empty').hidden = order.some(it => !rows.get(it.name).hidden);
+  if (changed && cur && !pass(cur)) { const v = visible(); if (v.length) select(v[0]); }
+}
+
+// ---------- 選ぶ・右の詳細
+function select(it, scroll = true) {
+  if (cur) rows.get(cur.name).classList.remove('sel');
+  cur = it;
+  const r = rows.get(it.name);
+  r.classList.add('sel');
+  applyFilter();
+  if (scroll) r.scrollIntoView({ block: 'nearest' });
+  localStorage.setItem(KEY + ':cur', it.name);
+  renderDetail();
+}
+function move(d) {  // 動けなければ null
+  const v = visible();
+  if (!v.length) return null;
+  const i = v.indexOf(cur);
+  const j = i < 0 ? 0 : Math.max(0, Math.min(v.length - 1, i + d));
+  if (i === j) return null;
+  select(v[j]);
+  return v[j];
+}
+function renderDetail() {
+  const it = cur;
+  $('#d-name').textContent = it.name;
+  $('#d-desc').textContent = it.desc || '(説明なし)';
+  $('#d-tag').innerHTML = isRedo(it) ? '<span class="tag redo">作り直した</span>' : '';
+  drawWave($('#d-wave'), int8(it.wave), 0, 0, '#7cc0ff');
+  drawSpec($('#d-spec'), it);
+  $('#d-len').textContent = `長さ ${fmtDur(it.dur)}`;
+  $('#d-stats').innerHTML = [
+    ['ピーク', `${it.peak.toFixed(1)} dB`],
+    ['平均の大きさ', `${it.rms.toFixed(1)} dB(RMS)`],
+    ['形式', `${(it.sr / 1000).toFixed(1)} kHz・16bit・${it.ch === 1 ? 'モノラル' : 'ステレオ'}`],
+    ['ファイル', esc(it.file)],
+  ].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  const pb = $('#b-pat');
+  pb.hidden = !it.pattern;
+  if (it.pattern) pb.querySelector('span').textContent = it.pattern_label;
+  renderMarks();
+  const p = prevOf(it);
+  $('#d-prev').textContent = p
+    ? `作り直す前の判定: ${p.mark === 'ok' ? 'OK' : p.mark === 'bad' ? '変' : '未確認'}${p.note ? `「${p.note}」` : ''}` : '';
+}
+function renderMarks() {
+  const m = markOf(cur);
+  $('#b-ok').classList.toggle('on', m === 'ok');
+  $('#b-bad').classList.toggle('on', m === 'bad');
+}
+
+// ---------- 数とまとめ
+function counts() {
+  const c = { ok: 0, bad: 0, todo: 0, redo: 0, all: items.length };
+  for (const it of items) {
+    const m = markOf(it);
+    c[m || 'todo']++;
+    if (isRedo(it)) c.redo++;
+  }
+  return c;
+}
+function summaryText() {
+  const c = counts(), bad = order.filter(it => markOf(it) === 'bad');
+  const lines = [`asset1204 の確認: OK ${c.ok} / 変 ${c.bad} / 未確認 ${c.todo}(全 ${c.all})`];
+  if (bad.length) {
+    lines.push('変:');
+    for (const it of bad) lines.push(`- ${it.name}(${it.desc}): ${noteOf(it).trim() || 'メモなし'}`);
+  } else lines.push('変: なし');
+  return lines.join('\n');
+}
+function renderTotals() {
+  const c = counts();
+  $('#chips').innerHTML = `<span class="chip ok">OK<b>${c.ok}</b></span><span class="chip bad">変<b>${c.bad}</b></span>`
+    + `<span class="chip">未確認<b>${c.todo}</b></span>` + (c.redo ? `<span class="chip redo">作り直した<b>${c.redo}</b></span>` : '');
+  $('#bar .ok').style.width = `${c.ok / c.all * 100}%`;
+  $('#bar .bad').style.width = `${c.bad / c.all * 100}%`;
+  for (const b of fbox.children) b.querySelector('span').textContent = c[b.dataset.f];
+  $('#summary').textContent = summaryText();
+}
+async function copySummary() {
+  const txt = summaryText();
+  try { await navigator.clipboard.writeText(txt); }
+  catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = txt; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove();
+  }
+  toast('まとめをコピーしました');
+}
+let toastT;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1600);
+}
+
+// ---------- 続けて再生
+let runId = 0, running = false;
+const autoBtn = $('#auto');
+function setRunning(v) { running = v; autoBtn.textContent = v ? '■ 止める' : '▶ 続けて再生'; autoBtn.classList.toggle('run', v); }
+function stopAuto() { if (running) { runId++; setRunning(false); } }
+async function autoplay() {
+  const my = ++runId;
+  setRunning(true);
+  let it = cur && !rows.get(cur.name).hidden ? cur : visible()[0];
+  while (it && my === runId) {
+    select(it); play(it);
+    await new Promise(r => setTimeout(r, it.dur * 1000 + 450));
+    if (my !== runId) return;
+    const v = visible(), i = v.indexOf(it);
+    it = i >= 0 && i + 1 < v.length ? v[i + 1] : null;
+  }
+  if (my === runId) setRunning(false);
+}
+autoBtn.addEventListener('click', () => { if (running) { stopAuto(); stop(); } else autoplay(); });
+
+// ---------- ボタン・キー
+$('#copy').addEventListener('click', copySummary);
+$('#b-copy').addEventListener('click', copySummary);
+$('#b-play').addEventListener('click', () => { stopAuto(); if (cur) play(cur); });
+$('#b-pat').addEventListener('click', () => { stopAuto(); if (cur) playPattern(cur); });
+$('#b-ok').addEventListener('click', () => { stopAuto(); if (cur) setMark(cur, 'ok', true); });
+$('#b-bad').addEventListener('click', () => {
+  stopAuto();
+  if (!cur) return;
+  setMark(cur, 'bad', true);
+  if (markOf(cur) === 'bad') focusNote(cur);
+});
+$('.wavebox').addEventListener('click', e => {
+  if (!cur) return;
+  stopAuto();
+  const r = e.currentTarget.getBoundingClientRect(), a = play(cur);
+  try { a.currentTime = (e.clientX - r.left) / r.width * cur.dur; } catch (err) { /* 読み込み前 */ }
+});
+const volEl = $('#vol');
+volEl.value = vol;
+volEl.addEventListener('input', () => {
+  vol = +volEl.value;
+  localStorage.setItem(KEY + ':vol', vol);
+  for (const a of live) a.volume = vol;
+});
+volEl.addEventListener('change', () => volEl.blur());
+// ボタンを押してもフォーカスを奪わない(Space・Enter がボタンに吸われないように)
+document.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
+document.addEventListener('keydown', e => {
+  const t = e.target;
+  if (t.classList && t.classList.contains('note')) {
+    if (e.isComposing || e.keyCode === 229) return;  // 日本語の変換中
+    if (e.key === 'Enter') { e.preventDefault(); t.blur(); const nx = move(1); if (nx) play(nx); }
+    else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); t.blur(); }
+    return;
+  }
+  if (t.tagName === 'INPUT' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key;
+  if (!['ArrowDown', 'ArrowUp', ' ', 'Enter', 'Tab', 'Escape'].includes(k)) return;
+  e.preventDefault();
+  stopAuto();
+  if (!cur) return;
+  if (k === 'ArrowDown' || k === 'ArrowUp') { const nx = move(k === 'ArrowDown' ? 1 : -1); if (nx) play(nx); }
+  else if (k === ' ') { if (e.shiftKey) playPattern(cur); else play(cur); }
+  else if (k === 'Enter') { setMark(cur, 'ok'); const nx = move(1); if (nx) play(nx); else toast('いちばん下まで来ました'); }
+  else if (k === 'Tab') { setMark(cur, 'bad'); focusNote(cur); }
+  else if (k === 'Escape') stop();
+});
+window.addEventListener('resize', () => { if (cur) renderDetail(); });
+
+// ---------- はじめ
+const others = Object.entries(D.folders).filter(([f]) => f !== 'sfx').map(([f, n]) => `${f} ${n}`).join(' / ');
+$('#foot').innerHTML = `<code>uv run tools/gen_sfx.py</code> → <code>uv run tools/build_check.py</code> → このページを再読み込み。`
+  + `<br>中身が変わった音は「作り直した」になって未確認に戻ります(前のメモは残る)。`
+  + `<br>データ ${esc(D.generated)}・音 ${items.length} 個・ほかのフォルダ: ${esc(others)}`;
+for (const it of items) refresh(it);
+applyFilter();
+const first = byName[localStorage.getItem(KEY + ':cur')];
+select(first && pass(first) ? first : (visible()[0] || order[0]));
+})();
+</script>
+</body>
+</html>
