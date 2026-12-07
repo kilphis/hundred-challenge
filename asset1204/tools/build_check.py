@@ -2,7 +2,8 @@
 # requires-python = ">=3.11"
 # dependencies = ["numpy"]
 # ///
-"""確認画面 check.html が読む check_data.js を作る。音を作り直したら、そのあと実行する。
+"""確認画面 check.html が読む check_data.js と、ほかのセッション向けの一覧 catalog.md を作る。
+音を作り直したら、そのあと実行する。
 
     uv run tools/build_check.py
 
@@ -20,6 +21,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "check_data.js"
+CATALOG = ROOT / "catalog.md"
 FOLDERS = ["sfx", "bgm", "fx", "textures", "ui", "fonts", "models"]
 WAVE_COLS, MINI_COLS = 800, 150          # 波形の概形の横の数(詳細 / 一覧)
 SPEC_FRAMES, SPEC_BANDS = 120, 48         # スペクトログラムの横(時間)と縦(周波数)
@@ -148,6 +150,31 @@ def item(p):
     }
 
 
+def pattern_text(it):
+    """使うときの形を一言で。鳴らす間が一定なら、その間も付ける"""
+    if not it["pattern"]:
+        return ""
+    starts = [t for _, t in it["pattern"]]
+    gaps = {b - a for a, b in zip(starts, starts[1:])}
+    return it["pattern_label"] + (f"({gaps.pop()}ms おき)" if len(gaps) == 1 else "")
+
+
+def write_catalog(items, folders):
+    """ほかのセッションが素材を選ぶための一覧。中身が同じなら同じ文になるよう、日時は入れない"""
+    lines = ["# asset1204 の素材一覧", "",
+             "`uv run tools/build_check.py` が作る。手で編集しない(何の音かは `tools/build_check.py` の `DESC`)。",
+             "使い方は `README.md`、耳で確かめるのは `check.html`。", "",
+             "| フォルダ | 数 |", "|---|---|"]
+    lines += [f"| `{f}/` | {n} |" for f, n in folders.items()]
+    for key, label in GROUPS:
+        its = [it for it in items if it["group"] == key]
+        if its:
+            lines += ["", f"## {label}({len(its)})", "",
+                      "| ファイル | 何の音 | 長さ(秒) | 使うときの形 |", "|---|---|---|---|"]
+            lines += [f"| `{it['file']}` | {it['desc']} | {it['dur']:.2f} | {pattern_text(it)} |" for it in its]
+    CATALOG.write_text("\n".join(lines) + "\n")
+
+
 def main():
     order = {n: i for i, n in enumerate(DESC)}
     wavs = sorted(ROOT.glob("*/*.wav"), key=lambda p: (order.get(p.stem, len(order)), p.stem))
@@ -159,8 +186,9 @@ def main():
             "items": items}
     OUT.write_text("// uv run tools/build_check.py が作る。手で編集しない\nwindow.ASSET_DATA = "
                    + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
+    write_catalog(items, folders)
     missing = [it["name"] for it in items if not it["desc"]]
-    print(f"{len(items)} 個 → {OUT.name}({OUT.stat().st_size / 1e6:.2f} MB)")
+    print(f"{len(items)} 個 → {OUT.name}({OUT.stat().st_size / 1e6:.2f} MB)・{CATALOG.name}")
     if missing:
         print("説明が無い音:", ", ".join(missing))
 
