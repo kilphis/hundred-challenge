@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elixir と Phoenix LiveView ― 今日のコイン(day62)の読み方</title>
+<style>
+  :root {
+    --bg: #fafaf7; --fg: #1d2126; --mute: #5d6670; --card: #ffffff; --line: #d9dbd4;
+    --ex: #6b21a8; --ex-bg: #f5ecfd;   /* Elixir / サーバー */
+    --br: #0f766e; --br-bg: #e6f6f3;   /* ブラウザ */
+    --db: #b45309; --db-bg: #fdf3e3;   /* DB */
+    --code: #eef0ea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171a; --fg: #e8eaec; --mute: #9aa3ab; --card: #1c2024; --line: #343a40;
+      --ex: #c79bff; --ex-bg: #241a33; --br: #2dd4bf; --br-bg: #12282a; --db: #f5b25a; --db-bg: #2d2214;
+      --code: #23282d;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.8 "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 32px 16px 80px; }
+  h1 { font-size: 1.7rem; line-height: 1.4; margin: 0 0 4px; }
+  h2 { font-size: 1.25rem; margin: 56px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1rem; margin: 24px 0 4px; }
+  .lead { color: var(--mute); margin: 0 0 8px; }
+  code { background: var(--code); padding: 1px 6px; border-radius: 4px; font: 0.9em ui-monospace, Menlo, monospace; }
+  pre { background: var(--code); padding: 12px 16px; border-radius: 8px; overflow-x: auto; font: 0.86em/1.6 ui-monospace, Menlo, monospace; }
+  pre code { background: none; padding: 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 16px; margin: 16px 0; }
+  .fig { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 16px 0; }
+  .fig svg { width: 100%; height: auto; display: block; }
+  .fig figcaption { color: var(--mute); font-size: 0.88rem; margin-top: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+  th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { color: var(--mute); font-weight: 600; }
+  .ex { color: var(--ex); font-weight: 700; } .br { color: var(--br); font-weight: 700; } .db { color: var(--db); font-weight: 700; }
+  .note { border-left: 4px solid var(--ex); background: var(--ex-bg); padding: 8px 14px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+  svg text { font-family: "Hiragino Sans", system-ui, sans-serif; fill: var(--fg); }
+  svg .box-ex { fill: var(--ex-bg); stroke: var(--ex); } svg .box-br { fill: var(--br-bg); stroke: var(--br); } svg .box-db { fill: var(--db-bg); stroke: var(--db); }
+  svg .arrow { stroke: var(--mute); stroke-width: 1.6; fill: none; marker-end: url(#ah); }
+  svg .lbl { font-size: 12px; fill: var(--mute); }
+</style>
+<main>
+<h1>Elixir と Phoenix LiveView<br>― 今日のコイン(day62)の読み方</h1>
+<p class="lead">1日1回ログインするとガチャでコインがもらえ、全員のランキングが出るサイト。サーバー側の言語 Elixir と、JavaScript をほぼ書かずに画面を動かす Phoenix LiveView で作った。</p>
+
+<h2>1. Elixir とは</h2>
+<p>Erlang の仮想マシン(BEAM)の上で動く言語。BEAM は電話交換機のために作られたもので、<b>軽いプロセスを何十万個も同時に動かし、1つが落ちても他は止まらない</b>のが得意。Web サーバーでは「つないでいる人ひとりに1プロセス」が自然に書ける。</p>
+<table>
+  <tr><th>特徴</th><th>このアプリでの姿</th></tr>
+  <tr><td>値は書き換えない(イミュータブル)</td><td><code>socket |&gt; assign(rolling: true) |&gt; push_event("rolled", …)</code> ― 元の socket を変えず、新しい socket を返していく</td></tr>
+  <tr><td>パイプ <code>|&gt;</code></td><td>左の結果を右の関数の第1引数に流す。上の行は <code>push_event(assign(socket, rolling: true), "rolled", …)</code> と同じ</td></tr>
+  <tr><td>パターンマッチ</td><td><code>{:ok, %{tier: t, amount: n}} -&gt;</code> ― 形が合えば中身を取り出して変数に入れる。<code>case</code> や関数の引数で使う</td></tr>
+  <tr><td>同じ名前の関数を、引数の形で書き分ける</td><td><code>defp pick([t], _x)</code>(残り1つならそれ)と <code>defp pick([t | rest], x)</code>(先頭と残りに分ける)</td></tr>
+  <tr><td>アトム <code>:ok</code> <code>:already</code></td><td>名前そのものが値。結果の種類を表すのに使う</td></tr>
+</table>
+
+<h3>ガチャの抽選(<code>lib/coins/daily.ex</code>)</h3>
+<pre><code>def roll(r \\ :rand.uniform()) do          # r は 0〜1。\\ は「省略したときの値」
+  tiers = Defs.tiers()
+  pick(tiers, r * Enum.sum_by(tiers, &amp; &amp;1.weight))   # 重みの合計 × r
+end
+
+defp pick([t], _x), do: t                    # 最後の1つまで来たらそれ
+defp pick([t | rest], x),
+  do: if(x &lt; t.weight, do: t, else: pick(rest, x - t.weight))</code></pre>
+<p>重み 70 / 25 / 5 の帯を一列に並べ、0〜100 のどこに落ちたかで等級を決める。ループの代わりに<b>再帰</b>で書くのが Elixir 流。1万回引くと ノーマル 7025 / レア 2502 / スーパーレア 473 だった。<code>&amp; &amp;1.weight</code> は <code>fn t -&gt; t.weight end</code> の短い書き方。</p>
+
+<h2>2. Phoenix LiveView とは</h2>
+<p>ふつうの Web アプリは「ブラウザの JavaScript が状態を持ち、サーバーに API で聞く」。LiveView は逆で、<b>状態はサーバーのプロセスが持ち、ブラウザは画面を映すだけ</b>。ボタンを押すとイベントが WebSocket でサーバーに飛び、サーバーが新しい画面を計算して、<b>変わった部分だけ</b>を送り返す。</p>
+<figure class="fig">
+<svg viewBox="0 0 760 300" role="img" aria-label="ボタンを押してからコインが出るまでの流れ">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--mute)"/></marker></defs>
+  <rect class="box-br" x="20" y="20" width="200" height="260" rx="10" stroke-width="1.5"/>
+  <text x="120" y="46" text-anchor="middle" font-weight="700">ブラウザ</text>
+  <text x="120" y="80" text-anchor="middle" font-size="13">①「受け取る」を押す</text>
+  <text x="120" y="100" text-anchor="middle" font-size="12" class="lbl">phx-click="claim"</text>
+  <text x="120" y="130" text-anchor="middle" font-size="13">ドラムロールを鳴らす</text>
+  <text x="120" y="148" text-anchor="middle" font-size="12" class="lbl">(フック .Gacha の JS)</text>
+  <text x="120" y="200" text-anchor="middle" font-size="13">④ 差分を当てて「……」</text>
+  <text x="120" y="230" text-anchor="middle" font-size="13">⑤ 鳴り終わったら</text>
+  <text x="120" y="248" text-anchor="middle" font-size="13">等級と枚数・等級の音</text>
+  <text x="120" y="268" text-anchor="middle" font-size="12" class="lbl">→ revealed で残高も更新</text>
+  <rect class="box-ex" x="290" y="20" width="220" height="260" rx="10" stroke-width="1.5"/>
+  <text x="400" y="46" text-anchor="middle" font-weight="700">HomeLive のプロセス</text>
+  <text x="400" y="64" text-anchor="middle" class="lbl">(ひとり1つ)</text>
+  <text x="400" y="100" text-anchor="middle" font-size="13">② handle_event("claim")</text>
+  <text x="400" y="122" text-anchor="middle" font-size="13">Daily.claim → 抽選</text>
+  <text x="400" y="170" text-anchor="middle" font-size="13">③ assign(rolling: true)</text>
+  <text x="400" y="190" text-anchor="middle" font-size="13">push_event("rolled", …)</text>
+  <text x="400" y="240" text-anchor="middle" font-size="13">ほかの人のプロセスにも</text>
+  <text x="400" y="258" text-anchor="middle" font-size="13">「ランキングが変わった」</text>
+  <rect class="box-db" x="580" y="70" width="160" height="110" rx="10" stroke-width="1.5"/>
+  <text x="660" y="96" text-anchor="middle" font-weight="700">SQLite</text>
+  <text x="660" y="122" text-anchor="middle" font-size="13">claims に1行</text>
+  <text x="660" y="142" text-anchor="middle" font-size="13">users.coins を足す</text>
+  <text x="660" y="162" text-anchor="middle" class="lbl">(1つの transaction)</text>
+  <path class="arrow" d="M220,95 L288,95"/><text x="254" y="88" text-anchor="middle" class="lbl">WebSocket</text>
+  <path class="arrow" d="M510,120 L578,120"/>
+  <path class="arrow" d="M290,185 L222,200"/><text x="256" y="182" text-anchor="middle" class="lbl">差分+イベント</text>
+  <path class="arrow" d="M510,250 L600,250"/><text x="640" y="254" text-anchor="middle" class="lbl">PubSub</text>
+</svg>
+<figcaption>サーバーが画面を持つ。JavaScript はドラムロールを待って結果を出す部分(約30行のフック)だけ。</figcaption>
+</figure>
+
+<h3>LiveView の3つの関数</h3>
+<pre><code>def mount(_params, _session, socket)   # つないだとき。最初の状態を assign
+def handle_event("claim", _, socket)   # ブラウザからのイベント(phx-click="claim")
+def render(assigns)                     # 状態 → HTML(~H"""…""" の HEEx テンプレート)</code></pre>
+<p>テンプレートの <code>{@user.coins}</code> は状態 <code>user</code> の中身。<code>assign</code> で値が変わると、LiveView はその値を使っている所だけを送り直す。</p>
+
+<h3>結果を「後から」出す工夫</h3>
+<p>サーバーは押した瞬間に結果を知っているので、そのまま描くとドラムロールの前に枚数が見えてしまう。そこで抽選のあと <code>rolling: true</code> にして、中身の空の箱 <code>&lt;div id="reveal" phx-update="ignore"&gt;</code> だけを描く。このとき <code>load()</code> もしない(すると「持っているコイン」・順位・ランキング・履歴が先に新しくなり、箱の外から結果が分かってしまう)。<code>phx-update="ignore"</code> は「この中はサーバーが書き換えない」という印で、JS のフックが音を待ってから中身を入れ、同時に <code>"revealed"</code> をサーバーへ送る。サーバーはそれを受けて初めて <code>load()</code> し、残高・順位・ランキング・履歴をまとめて新しくする。引いている間に届いた「ランキングが変わった」の知らせも、それまで読み直さない。再読み込みすると <code>rolling</code> は false に戻り、今日の結果がふつうに描かれる。</p>
+<p>フックは同じファイルの <code>&lt;script :type={Phoenix.LiveView.ColocatedHook} name=".Gacha"&gt;</code> に書いてある(LiveView 1.1 からの「同じ場所に置くフック」)。</p>
+
+<h2>3. 「1日1回」をどこで守っているか</h2>
+<table>
+  <tr><th>層</th><th>守り方</th><th>破られる場面</th></tr>
+  <tr><td class="br">画面</td><td>受け取った日はボタンを描かない</td><td>タブを2つ開いて同時に押す</td></tr>
+  <tr><td class="db">DB</td><td><code>claims</code> の <code>(user_id, day)</code> に一意索引。同じ人・同じ日の2行目は入らない</td><td>(ここは破れない)</td></tr>
+</table>
+<p>本当の守りは DB の一意索引だけ。2行目を入れようとすると失敗し、<code>Repo.rollback(:already)</code> でコインの加算ごと取り消して <code>{:error, :already}</code> を返す。「先に調べてから入れる」と、調べてから入れるまでの間にもう1つの押下が割り込める。入れてみて失敗したら諦める形なら、割り込む隙がない。</p>
+<p>「日」は <code>Defs.utc_offset_hours</code>(=9、日本時間)で区切る。サーバーの時計は UTC のまま、日付の計算のときだけ9時間足す。開いたまま 0 時を越えたときのために、<code>mount</code> で次の 0 時に自分あてのメッセージ <code>:new_day</code> を予約している(<code>Process.send_after</code>)。</p>
+
+<h2>4. ランキングがみんなの画面で変わる仕組み</h2>
+<p>誰かが受け取ると <code>Phoenix.PubSub.broadcast(Coins.PubSub, "ranking", :ranking_changed)</code> を流す。開いている全員の HomeLive プロセスは <code>mount</code> でこの話題を購読しているので、<code>handle_info(:ranking_changed, socket)</code> が呼ばれ、DB を読み直して描き直す。WebSocket の配線を自分で書かずに、<b>プロセスどうしのメッセージ</b>だけで全員の画面が揃う。Elixir の「ひとり1プロセス」が効いている所。</p>
+
+<h2>5. ログインだけは LiveView でなくコントローラ</h2>
+<p>ログイン状態は署名付きのクッキー(セッション)に <code>user_id</code> を入れて覚える。クッキーを書けるのはふつうの HTTP の応答だけで、WebSocket の上の LiveView からは書けない。だからログイン・登録・ログアウトは <code>SessionController</code>(フォームを POST → リダイレクト)で、ログイン後の画面だけが LiveView。</p>
+<ul>
+  <li>パスワードは <code>Pbkdf2.hash_pwd_salt</code> でハッシュにして保存(元の文字列は DB に残らない)</li>
+  <li>LiveView に入る前に <code>CoinsWeb.RequireUser</code>(<code>on_mount</code>)がセッションからユーザーを読み、いなければ <code>/login</code> へ</li>
+  <li>名前が無いときも <code>Pbkdf2.no_user_verify()</code> で同じだけ時間をかける(応答の速さで「その名前がいるか」を当てられないように)</li>
+</ul>
+
+<h2>6. ファイルの地図</h2>
+<table>
+  <tr><th>ファイル</th><th>中身</th></tr>
+  <tr><td><code>coins/lib/coins/defs.ex</code></td><td><b>調整はここだけ</b>: 等級(名前・重み・枚数・音)、時差、ランキングの人数、名前とパスワードの長さ</td></tr>
+  <tr><td><code>coins/lib/coins/daily.ex</code></td><td>日付・抽選・受け取り・ランキング・履歴</td></tr>
+  <tr><td><code>coins/lib/coins/accounts.ex</code>, <code>accounts/user.ex</code></td><td>登録とログイン、入力のチェック</td></tr>
+  <tr><td><code>coins/lib/coins_web/live/home_live.ex</code></td><td>ログイン後の画面とガチャのフック</td></tr>
+  <tr><td><code>coins/lib/coins_web/controllers/session_*.ex</code></td><td>ログイン・登録画面</td></tr>
+  <tr><td><code>coins/lib/coins_web/router.ex</code></td><td>URL と担当の対応</td></tr>
+  <tr><td><code>coins/priv/repo/migrations/</code></td><td>表の形(users と claims、一意索引)</td></tr>
+  <tr><td><code>coins/priv/static/sfx/</code></td><td>asset1204/sfx からコピーした効果音5つ</td></tr>
+  <tr><td><code>coins/lib/coins_web/controllers/devkit_controller.ex</code></td><td>開発モードの記録の保存・読み出し</td></tr>
+</table>
+
+<h2>7. 動かし方</h2>
+<pre><code>cd 62_daily_coin &amp;&amp; ./run.sh                 # http://localhost:4000/
+./run.sh --develop                 # 開発モード: 右にメモ欄、操作を 62_daily_coin/feedback/ に記録
+./run.sh --develop --fresh         # DB を空にしてから(記録の再生の前に)
+
+# 記録を再生して、メモを書いた瞬間を撮る / 動画にする(サーバーを起動したまま)
+uv run ../_devkit/capture.py http://localhost:4000/login feedback/&lt;id&gt;.json --notes shots/
+uv run ../_devkit/capture.py http://localhost:4000/login feedback/&lt;id&gt;.json --video shots/replay.webm
+
+# Elixir を対話で触る(サーバーごと)
+cd coins &amp;&amp; iex -S mix phx.server
+iex&gt; Coins.Daily.roll()            # 1回引いてみる
+iex&gt; Coins.Daily.ranking()</code></pre>
+<div class="note">ガチャの抽選はサーバーでしているので、記録を再生しても<b>出る等級は記録のときと同じとは限らない</b>(試しの再生では、記録 50枚 → 再生 10枚)。ボタンを押すまでの操作と画面の流れは同じになる。</div>
+</main>
+</html>

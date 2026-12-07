@@ -1,0 +1,157 @@
+/* See the Tailwind configuration guide for advanced usage
+   https://tailwindcss.com/docs/configuration */
+
+@import "tailwindcss" source(none);
+@import "phoenix-colocated/coins/colocated.css";
+@source "../css";
+@source "../js";
+@source "../../lib/coins_web";
+/* Required for Tailwind to automatically pick up changes in colocated CSS files in dev */
+@source "../../_build/dev/phoenix-colocated/coins/*/";
+
+/* A Tailwind plugin that makes "hero-#{ICON}" classes available.
+   The heroicons installation itself is managed by your mix.exs */
+@plugin "../vendor/heroicons";
+
+/* daisyUI Tailwind Plugin. */
+@plugin "daisyui/packages/bundle/daisyui" {
+  themes: false;
+}
+
+/* サーカスの配色(2026-12-07)。色相: 赤 27 / 金 85 / 紺 265 / 青緑 195。
+   light = 昼のテント(クリーム地に赤と金)、dark = 夜の公演(紺のテントに赤と金のスポット) */
+@plugin "daisyui/packages/bundle/daisyui-theme" {
+  name: "dark";
+  default: false;
+  prefersdark: true;
+  color-scheme: "dark";
+  --color-base-100: oklch(22% 0.05 268);
+  --color-base-200: oklch(27% 0.06 268);
+  --color-base-300: oklch(34% 0.07 268);
+  --color-base-content: oklch(95% 0.03 88);
+  --color-primary: oklch(58% 0.22 27);
+  --color-primary-content: oklch(97% 0.02 88);
+  --color-secondary: oklch(82% 0.16 85);
+  --color-secondary-content: oklch(25% 0.06 268);
+  --color-accent: oklch(70% 0.13 195);
+  --color-accent-content: oklch(20% 0.04 268);
+  --color-neutral: oklch(40% 0.09 268);
+  --color-neutral-content: oklch(95% 0.03 88);
+  --color-info: oklch(68% 0.14 240);
+  --color-info-content: oklch(18% 0.04 268);
+  --color-success: oklch(70% 0.15 155);
+  --color-success-content: oklch(18% 0.04 268);
+  --color-warning: oklch(84% 0.17 85);
+  --color-warning-content: oklch(25% 0.06 60);
+  --color-error: oklch(62% 0.23 22);
+  --color-error-content: oklch(97% 0.02 88);
+  --radius-selector: 1rem;
+  --radius-field: 0.5rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 2px;
+  --depth: 1;
+  --noise: 0;
+}
+
+@plugin "daisyui/packages/bundle/daisyui-theme" {
+  name: "light";
+  default: true;
+  prefersdark: false;
+  color-scheme: "light";
+  --color-base-100: oklch(97% 0.03 90);
+  --color-base-200: oklch(94% 0.05 88);
+  --color-base-300: oklch(88% 0.07 86);
+  --color-base-content: oklch(28% 0.07 268);
+  --color-primary: oklch(55% 0.21 27);
+  --color-primary-content: oklch(98% 0.02 90);
+  --color-secondary: oklch(32% 0.09 268);
+  --color-secondary-content: oklch(96% 0.03 88);
+  --color-accent: oklch(62% 0.12 195);
+  --color-accent-content: oklch(98% 0.02 90);
+  --color-neutral: oklch(32% 0.09 268);
+  --color-neutral-content: oklch(96% 0.03 88);
+  --color-info: oklch(55% 0.16 245);
+  --color-info-content: oklch(98% 0.02 90);
+  --color-success: oklch(60% 0.15 155);
+  --color-success-content: oklch(98% 0.02 90);
+  --color-warning: oklch(80% 0.17 80);
+  --color-warning-content: oklch(28% 0.07 50);
+  --color-error: oklch(55% 0.22 22);
+  --color-error-content: oklch(98% 0.02 90);
+  --radius-selector: 1rem;
+  --radius-field: 0.5rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 2px;
+  --depth: 1;
+  --noise: 0;
+}
+
+/* Add variants based on LiveView classes */
+@custom-variant phx-click-loading (.phx-click-loading&, .phx-click-loading &);
+@custom-variant phx-submit-loading (.phx-submit-loading&, .phx-submit-loading &);
+@custom-variant phx-change-loading (.phx-change-loading&, .phx-change-loading &);
+
+/* Use the data attribute for dark mode  */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/* Make LiveView wrapper divs transparent for layout */
+[data-phx-session], [data-phx-teleported-src] { display: contents }
+
+/* This file is for your main application CSS */
+
+/* ガチャの結果(HomeLive の #reveal)。等級ごとの色は data-tier で */
+.reveal { display: flex; flex-direction: column; align-items: center; gap: .5rem; }
+.reveal-wait { font-size: 2.5rem; letter-spacing: .3em; animation: wait-blink .6s ease-in-out infinite alternate; }
+@keyframes wait-blink { from { opacity: .25 } to { opacity: 1 } }
+.reveal-tier { font-size: 1.25rem; font-weight: 700; padding: .15rem .9rem; border-radius: 999px; background: var(--color-neutral); color: var(--color-neutral-content); }
+.reveal-amount { font-size: 3.5rem; font-weight: 800; animation: pop .35s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes pop { from { transform: scale(.4); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+.reveal[data-tier="rare"] .reveal-tier { background: var(--color-info); color: var(--color-info-content); }
+.reveal[data-tier="super"] .reveal-tier { background: var(--color-warning); color: var(--color-warning-content); }
+.reveal[data-tier="super"] .reveal-amount { color: var(--color-warning); }
+
+/* ---- サーカスの地(2026-12-07) ----
+   背景: radial-gradient 2枚(上からのスポットライト + 床の照り返し)と、薄い赤白の縦縞(テント)。
+   ヘッダー: 赤とクリームの縦縞の帯。色はテーマの変数から取るので light/dark で連動する */
+:root {
+  --stripe-w: 28px;            /* 縦縞1本の幅 */
+  --tent-alpha: 7%;            /* 背景のテント縞の濃さ(文字を邪魔しない程度) */
+}
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(60% 45% at 50% -5%, color-mix(in oklch, var(--color-warning) 35%, transparent), transparent 70%),
+    radial-gradient(80% 30% at 50% 105%, color-mix(in oklch, var(--color-primary) 22%, transparent), transparent 70%),
+    repeating-linear-gradient(90deg,
+      color-mix(in oklch, var(--color-primary) var(--tent-alpha), transparent) 0 var(--stripe-w),
+      transparent var(--stripe-w) calc(var(--stripe-w) * 2)),
+    var(--color-base-100);
+  background-attachment: fixed;
+}
+header.navbar {
+  background: repeating-linear-gradient(90deg,
+    var(--color-primary) 0 var(--stripe-w),
+    oklch(96% 0.03 88) var(--stripe-w) calc(var(--stripe-w) * 2));
+  border-bottom: 4px solid var(--color-warning) !important;
+}
+/* 縞の上でも読めるよう、ヘッダーの文字は紺の札に載せる */
+header.navbar > div > a, header.navbar li {
+  background: var(--color-secondary);
+  color: var(--color-secondary-content);
+  padding: .2rem .8rem;
+  border-radius: 999px;
+}
+[data-theme=dark] header.navbar > div > a, [data-theme=dark] header.navbar li {
+  background: oklch(22% 0.05 268);
+  color: oklch(95% 0.03 88);
+}
+/* カード・表・統計は金の縁取り */
+.card, .stats, .table, .list { border: 2px solid color-mix(in oklch, var(--color-warning) 70%, transparent); }
+
+/* いまいる人: 名前の前の緑の点が脈打つ */
+.online-dot { width: .5rem; height: .5rem; border-radius: 50%; background: oklch(75% 0.2 150); box-shadow: 0 0 0 0 oklch(75% 0.2 150 / .6); animation: online-pulse 1.6s ease-out infinite; }
+@keyframes online-pulse { to { box-shadow: 0 0 0 .4rem oklch(75% 0.2 150 / 0) } }

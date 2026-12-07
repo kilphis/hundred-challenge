@@ -18,7 +18,7 @@ trap 'stop; stty echo; echo; exit' INT TERM EXIT
 play
 while IFS= read -rsn1 k; do
   if [ "$k" = $'\e' ]; then
-    read -rsn2 -t 0.1 rest
+    read -rsn2 -t 1 rest
     case "$rest" in
       "[C"|"[B") i=$(( (i+1) % N )); play ;;
       "[D"|"[A") i=$(( (i+N-1) % N )); play ;;

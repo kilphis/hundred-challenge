@@ -69,3 +69,5 @@ tags: [100日チャレンジ]
 > - [ ] Day 59 [[70_hundred_challenge/59_curling/okimochi|59_curling]] — フィルトレーション・カーリング(石のまわりの円の穴の数で点が決まる。Nim + raylib)
 > - [ ] Day 60 [[70_hundred_challenge/60_hum_variants/okimochi|60_hum_variants]] — 1つの鼻歌から曲調とテンポを変えた4曲を作って選ぶ(day55 の続き。Python)
 > - [ ] Day 61 [[70_hundred_challenge/61_game_center/okimochi|61_game_center]] — ゲーセン経営シミュレーション(斜め見下ろしのドット絵。Go + Ebitengine)
+> - [x] Day 62 [[70_hundred_challenge/62_daily_coin/okimochi|62_daily_coin]] — 今日のコイン(1日1回のガチャと全員のランキング。Elixir + Phoenix LiveView)
+> - [x] Day 63 [[70_hundred_challenge/63_csound_zukan/okimochi|63_csound_zukan]] — Csound 楽器図鑑(MIDI を3パートに分けて鳴らし、楽器の音色を聞き比べる。Csound + WASM)

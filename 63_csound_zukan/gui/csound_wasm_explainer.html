@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ブラウザの中の Csound — 楽器図鑑のしくみ</title>
+<style>
+  :root { --bg: #15120f; --card: #1e1a16; --line: #342d26; --fg: #efe7dc; --mute: #a39684;
+          --acc: #f0a54a; --acc2: #9fc3e8; --ok: #b5d68a; --code: #120f0c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--fg); font: 16px/1.85 "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+         background: radial-gradient(1100px 500px at 80% -10%, #f0a54a22, transparent 60%), var(--bg); }
+  main { max-width: 860px; margin: 0 auto; padding: 40px 18px 100px; }
+  h1 { font-size: 1.8rem; margin: 0 0 4px; letter-spacing: .03em; }
+  h1 small { display: block; font-size: .9rem; color: var(--acc); letter-spacing: .14em; font-weight: 500; }
+  h2 { font-size: 1.25rem; margin: 56px 0 10px; padding-top: 18px; border-top: 1px solid var(--line); }
+  h2 span { color: var(--acc); font-family: "SF Mono", ui-monospace, monospace; margin-right: 10px; }
+  p, li { color: #e2d9cd; }
+  .mute { color: var(--mute); }
+  code { font-family: "SF Mono", ui-monospace, Menlo, monospace; font-size: .9em; color: var(--acc); }
+  pre { background: var(--code); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
+        font: 13.5px/1.7 "SF Mono", ui-monospace, Menlo, monospace; overflow-x: auto; color: #dcd3c6; }
+  pre .c { color: #7f7466; } pre .k { color: var(--acc2); } pre .o { color: var(--acc); font-weight: 600; } pre .s { color: var(--ok); }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 14.5px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { color: var(--mute); font-weight: 500; }
+  td code { white-space: nowrap; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin: 14px 0; }
+  .card b { color: var(--acc); }
+  svg text { font-family: "Hiragino Sans", system-ui, sans-serif; }
+  nav.toc { columns: 2; font-size: 14px; margin-top: 18px; }
+  nav.toc a { color: var(--mute); text-decoration: none; display: block; }
+  nav.toc a:hover { color: var(--acc); }
+</style>
+<main>
+  <h1><small>day63 · Csound × WebAssembly</small>ブラウザの中の Csound</h1>
+  <p class="mute">楽器図鑑(<code>gui/index.html</code>)が、どうやってブラウザの中で Csound を鳴らしているか。</p>
+  <nav class="toc">
+    <a href="#s1">1. 全体の流れ</a><a href="#s2">2. WebAssembly とは</a><a href="#s3">3. 3つの入口</a>
+    <a href="#s4">4. 音符は score の1行</a><a href="#s5">5. 押している間だけ鳴らす</a><a href="#s6">6. i-rate と k-rate</a>
+    <a href="#s7">7. つまみのチャンネルを楽器ごとに分ける理由</a><a href="#s8">8. 出口: 残響と頭の抑え</a>
+    <a href="#s9">9. 本物の波形ファイルの代わり</a><a href="#s10">10. 手元の csound で確かめる</a><a href="#s11">11. 録音の楽器(サウンドフォント)</a>
+  </nav>
+
+  <h2 id="s1"><span>1</span>全体の流れ</h2>
+  <p>午前中に作った <code>piano.csd</code> は、ターミナルの <code>csound</code> コマンドが読んで wav に書き出しました。図鑑では、<b style="color:var(--acc)">同じ Csound 本体</b>がブラウザの中で動き、wav を作らずにその場でスピーカーへ音を流します。</p>
+  <svg viewBox="0 0 820 230" width="100%" role="img" aria-label="orcファイルからスピーカーまでの流れ">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#a39684"/></marker></defs>
+    <g fill="#1e1a16" stroke="#342d26">
+      <rect x="10" y="30" width="170" height="70" rx="10"/><rect x="235" y="30" width="200" height="70" rx="10"/>
+      <rect x="490" y="30" width="150" height="70" rx="10"/><rect x="690" y="30" width="120" height="70" rx="10"/>
+      <rect x="235" y="140" width="200" height="70" rx="10"/>
+    </g>
+    <g fill="#efe7dc" font-size="14" text-anchor="middle">
+      <text x="95" y="60">orc/*.orc</text><text x="95" y="82" fill="#a39684" font-size="12">楽器の定義(テキスト)</text>
+      <text x="335" y="60" fill="#f0a54a">csound.js + WASM</text><text x="335" y="82" fill="#a39684" font-size="12">Csound 本体(C で書かれたもの)</text>
+      <text x="565" y="60">AudioWorklet</text><text x="565" y="82" fill="#a39684" font-size="12">音を計算する専用の場所</text>
+      <text x="750" y="70">スピーカー</text>
+      <text x="335" y="170">app.js(画面)</text><text x="335" y="192" fill="#a39684" font-size="12">鍵盤・つまみ・見本</text>
+    </g>
+    <g stroke="#a39684" stroke-width="1.6" fill="none" marker-end="url(#ar)">
+      <path d="M180 65H230"/><path d="M435 65H485"/><path d="M640 65H685"/><path d="M335 140V105"/>
+    </g>
+    <g fill="#a39684" font-size="12" text-anchor="middle">
+      <text x="207" y="55">fetch</text><text x="460" y="55">64サンプルずつ</text>
+      <text x="400" y="125">inputMessage / setControlChannel</text>
+    </g>
+  </svg>
+
+  <h2 id="s2"><span>2</span>WebAssembly とは</h2>
+  <p>ブラウザは本来 JavaScript しか実行できません。WebAssembly(WASM)は、C・C++・Rust などで書いたプログラムを、ブラウザが実行できる機械語に近い形へ変換したものです。Csound は C で書かれているので、本体をまるごと WASM に変換できます。それを npm のパッケージ <code>@csound/browser</code>(7.0.0)として配っていて、図鑑では <code>vendor/csound.js</code>(約5MB)として置いています。WASM 本体もこのファイルの中に埋め込まれています。</p>
+  <p>WASM の Csound は計算の仕方が手元の <code>csound</code> コマンドと同じなので、<b style="color:var(--acc)">同じ orc を書けば同じ音</b>になります。</p>
+  <div class="card">音の計算は <b>AudioWorklet</b> の中で行われます。AudioWorklet は、ブラウザが音の計算のためだけに用意している別の実行場所です。画面の処理(JavaScript)が重くなっても、音が途切れにくくなります。Csound は <code>ksmps = 64</code> なので、64サンプル(48000Hz で約1.3ms)ずつ計算してブラウザに渡します。</div>
+
+  <h2 id="s3"><span>3</span>ページから Csound への3つの入口</h2>
+  <table>
+    <tr><th>呼ぶもの</th><th>何を渡すか</th><th>図鑑のどこで使うか</th></tr>
+    <tr><td><code>compileOrc(text)</code></td><td>orchestra(楽器の定義)のテキスト</td><td>「音を出す」を押したとき1回。orc/ の6ファイルをつなげて渡す</td></tr>
+    <tr><td><code>inputMessage("i …")</code></td><td>score の1行(音符)</td><td>鍵盤を押す・離す、見本フレーズ</td></tr>
+    <tr><td><code>setControlChannel(名前, 値)</code></td><td>数を1つ</td><td>つまみ・残響のスライダー</td></tr>
+  </table>
+  <pre><span class="k">const</span> cs = <span class="k">await</span> Csound()            <span class="c">// WASM を読み込んで Csound を1つ作る</span>
+<span class="k">await</span> cs.setOption(<span class="s">"-odac"</span>)              <span class="c">// 出力 = スピーカー(ファイルではなく)</span>
+<span class="k">await</span> cs.compileOrc(orc)
+<span class="k">await</span> cs.start()                       <span class="c">// ここから音の計算が回り続ける</span>
+cs.inputMessage(<span class="s">"i 20.060 0 -1 261.626 0.8"</span>)   <span class="c">// 弓の弦でドを鳴らし始める</span></pre>
+  <p class="mute">ブラウザは、ページを開いただけでは音を出させてくれません。そのため、最初に「音を出す」ボタンを押してもらう必要があります。</p>
+
+  <h2 id="s4"><span>4</span>音符は score の1行</h2>
+  <p><code>piano.csd</code> の <code>&lt;CsScore&gt;</code> に並べていた行を、1行ずつ、そのとき送っています。</p>
+  <pre><span class="o">i</span> 20      0      -1     261.626   0.8
+<span class="c">│ │       │      │      │         └ p5: 強さ(0〜1)  ← 上の段の「強さ」
+│ │       │      │      └ p4: 周波数 Hz(鍵盤の高さから計算)
+│ │       │      └ p3: 長さ(秒)。-1 は「止めるまで鳴らす」
+│ │       └ p2: いまから何秒後に始めるか(見本フレーズはここをずらして並べる)
+│ └ p1: どの楽器(instr 番号)
+└ i = 音符の行</span></pre>
+  <p>見本フレーズは、<code>p2</code> を 0, 0.32, 0.64 … と変えた行を一度に全部送っているだけです。いつ鳴らすかは Csound が数えます。</p>
+
+  <h2 id="s5"><span>5</span>押している間だけ鳴らす</h2>
+  <p>弓・息・オルガンのように鳴り続ける楽器は、離すまで長さが決まりません。そこで次の2つを組み合わせます。</p>
+  <ul>
+    <li><code>p3 = -1</code>: 止めるまで鳴らす。</li>
+    <li><b style="color:var(--acc)">小数の instr 番号</b>: <code>20.060</code> は「instr 20 の、MIDI 60 番の音」という名札です。和音で同じ楽器を3つ鳴らしても、どれを止めるか区別できます。</li>
+  </ul>
+  <pre><span class="c">押す  →</span> <span class="o">i</span> 20.060 0 -1 261.626 0.8
+<span class="c">離す  →</span> <span class="o">i</span> -20.060 0 0              <span class="c">← マイナスの番号 = その名札の音を止める</span></pre>
+  <p>止められた音は、すぐには消えません。<code>linsegr</code> の最後の区間(<code>r</code> = release)のぶんだけ鳴り続けて、ふっと消えます。</p>
+  <pre>kenv  <span class="o">linsegr</span> 0, 0.08, 1, 0.25, 0   <span class="c">; 0→1 を 0.08秒で、離したら 0.25秒で 0 へ</span></pre>
+  <p>マリンバ・はじく弦のような楽器は、叩いたら勝手に減衰します。そのため、離すのを待たずに <code>defs.js</code> の <code>dur</code> 秒の音符として送っています。</p>
+
+  <h2 id="s6"><span>6</span>i-rate と k-rate — 画面の「次の音から」と「鳴っている音も変わる」</h2>
+  <p>Csound の変数は、名前の頭の1文字で、いつ計算されるかが決まります。</p>
+  <table>
+    <tr><th>頭の文字</th><th>いつ計算されるか</th><th>例</th></tr>
+    <tr><td><code>i</code></td><td>音符が始まるときに1回だけ</td><td><code>ihrd = chnget:i("50_p1")</code> マレットの硬さ</td></tr>
+    <tr><td><code>k</code></td><td>64サンプルごと(1秒に750回)</td><td><code>kpres chnget "20_p1"</code> 弓の圧力</td></tr>
+    <tr><td><code>a</code></td><td>1サンプルごと(1秒に48000回)</td><td><code>a1 wgbow …</code> 音そのもの</td></tr>
+  </table>
+  <p>マリンバの「マレットの硬さ」は、命令(<code>marimba</code>)の側が i でしか受け取りません。叩いた瞬間に決まるものだからです。弓の圧力は k で受け取れるので、弾いている最中につまみを動かすと音が変わります。図鑑の「次の音から」「鳴っている音も変わる」の表示は、この違いを <code>app.js</code> がコードから読み取って出しています。</p>
+
+  <h2 id="s7"><span>7</span>つまみのチャンネルを楽器ごとに分ける理由</h2>
+  <p>最初はチャンネルを全楽器共通の <code>"p1"</code> にしていました。ところが、マンドリンの音が鳴り残っているうちに弓の弦へ切り替えると、弓の圧力 <code>3</code> がマンドリンの「はじく位置」(0〜1 しか受け付けない)に入り、<code>Invalid mandolin pluck position</code> のエラーになりました。そこで、<code>"15_p1"</code> のように <b style="color:var(--acc)">instr 番号を頭に付けて</b>、楽器ごとにチャンネルを分けています。</p>
+
+  <h2 id="s8"><span>8</span>出口: 残響と頭の抑え</h2>
+  <p>どの楽器も最後は <code>Out</code>(自作の命令 = UDO)を通ります。<code>Out</code> は直接スピーカーへ出さず、2つの共通の入れ物(<code>gaDry</code> と <code>gaRev</code>)に足し込みます。ずっと鳴りっぱなしの <code>instr 1000</code> が、それに残響(<code>reverbsc</code>)を付け、<code>tanh</code> で大きすぎる音をやわらかく丸めてから出します。物理モデルは、つまみによっては急に大きくなることがあるので、耳を守るための保険です。</p>
+
+  <h2 id="s9"><span>9</span>本物の波形ファイルの代わり</h2>
+  <p><code>marimba</code>・<code>vibes</code>・<code>mandol</code>・<code>moog</code>・<code>voice</code>・<code>fmrhode</code> などは、Perry Cook の STK(Synthesis ToolKit)という楽器ライブラリから Csound に移されたものです。本来は、マレットで叩いた瞬間を録音した <code>marmstk1.wav</code> のようなファイルを読みます。Homebrew の Csound にも、このファイルは入っていません。そこで <code>common.orc</code> で、近い形の波形を計算で作って代わりにしています(すぐ消える雑音・倍音20本のパルスなど)。画面ではこれらの楽器に「計算で作った近い波形で代用」と表示しています。マニュアルの音とは少し違って聞こえるはずです。</p>
+
+  <h2 id="s10"><span>10</span>手元の csound で確かめる</h2>
+  <p>WASM 版と手元の <code>csound</code> は同じ 7.0 なので、確かめは手元のコマンドでできます。</p>
+  <pre>node tools/check.mjs          <span class="c"># 全楽器を1音ずつ書き出し、無音・音割れ・エラーを調べる</span>
+node tools/check.mjs 20 30    <span class="c"># instr 番号を指定</span>
+uv run tools/smoke.py a.png   <span class="c"># ウィンドウを開かずにページを開き、全楽器で実際に音が出るか測る</span></pre>
+  <p class="mute">check.mjs は、つまみを1つずつ最小・最大にしても調べます。音割れが大きすぎたつまみは範囲を狭めました(振る楽器の「振る強さ」と、紙やすりの「粒の数」は、少し動かしただけで何十倍にもなったので外しました)。</p>
+
+  <h2 id="s11"><span>11</span>録音の楽器(サウンドフォント)</h2>
+  <p>尺八・三味線・和太鼓・エレキギター・ベース・ドラムのような楽器を作る組み込み命令はありません。ただ、Csound には <code>sf_GMbank.sf2</code> という録音の音源集(General MIDI の音色一式、Public Domain)が付いてきます。Homebrew で入れた Csound なら <code>…/CsoundLib64.framework/Versions/7.0/samples/</code> にあります。図鑑の「録音:」の楽器20種は、これを鳴らしています。</p>
+  <pre>giSF  <span class="o">sfload</span>   <span class="s">"sf_GMbank.sf2"</span>          <span class="c">; 音源集を読む(1回だけ)</span>
+giShamisen <span class="o">sfpreset</span> 106, 0, giSF, 1    <span class="c">; GM の 106 番(三味線)に名札 1 を付ける</span>
+aL, aR <span class="o">sfplay3</span> ivel, inote, 1, 1, giShamisen, 0, 0, 1   <span class="c">; 名札の音色で inote の高さを鳴らす</span></pre>
+  <ul>
+    <li><b style="color:var(--acc)">計算ではなく再生</b>です。音源の中に、楽器を鳴らした録音が音の高さごとに(数音おきに)入っています。<code>sfplay3</code> は、いちばん近い録音を選び、速さを変えて目的の高さに合わせて流します。そのため、物理モデルのように弓の圧力や息の当て方を変えることはできません。図鑑のつまみは、録音のあとにかける「明るさ」(低い音だけ通すフィルタ <code>butlp</code>)と「離したあとの余韻」だけです。</li>
+    <li>音色は「番号(program)」と「バンク」で選びます。バンク 128 は<b style="color:var(--acc)">ドラムキット</b>です。鍵盤ごとに違う打楽器が割り当てられていて(36 キック、38 スネア、42 ハイハット…)、図鑑の鍵盤にも名前を出しています。</li>
+    <li>ブラウザの Csound は、パソコンのファイルを直接は読めません。<code>app.js</code> が <code>samples/sf_GMbank.sf2</code> を取ってきて、<code>cs.fs.writeFile()</code> で <b style="color:var(--acc)">Csound の中の仮想ファイル</b>に書き込みます。そのあとで orc を渡すので、<code>sfload "sf_GMbank.sf2"</code> がそれを見つけられます。</li>
+    <li>篠笛・鼓・拍子木そのものは GM の音色にありません。いちばん近いものとして、ホイッスル(Whistle)、和太鼓(Taiko)、ウッドブロック(Wood Block)を置いています。</li>
+  </ul>
+</main>
+</html>

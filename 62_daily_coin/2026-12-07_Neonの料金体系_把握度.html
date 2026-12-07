@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<base target="_blank">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neonの料金体系の文献の把握度</title>
+<!-- <base target="_blank"> は消さない。通常クリックで全リンクが新しいタブで開く -->
+<style>
+:root {
+  --bg: #fafaf7; --card: #ffffff; --ink: #1f2328; --sub: #5b636c; --line: #dcdcd4;
+  --a: #1a7f4b; --a-bg: #e4f4ea;
+  --b: #9a6700; --b-bg: #fff3d1;
+  --c: #b3261e; --c-bg: #fde7e5;
+  --link: #0b5cad;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161a; --card: #1c1f24; --ink: #e6e8ea; --sub: #9aa3ad; --line: #30353c;
+    --a: #5fd08e; --a-bg: #16301f;
+    --b: #e8b84a; --b-bg: #33290f;
+    --c: #ff8a80; --c-bg: #3a1a18;
+    --link: #7ab8ff;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.7 -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 17px; margin: 32px 0 8px; display: flex; align-items: center; gap: 8px; }
+p.lead { color: var(--sub); margin: 0 0 16px; }
+a { color: var(--link); word-break: break-all; }
+
+.bar { display: flex; height: 22px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 12px 0 6px; }
+.bar div { display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; }
+.bar .a { background: var(--a-bg); color: var(--a); }
+.bar .b { background: var(--b-bg); color: var(--b); }
+.bar .c { background: var(--c-bg); color: var(--c); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--sub); }
+
+.tools { margin: 16px 0 0; display: flex; gap: 8px; }
+button { font: inherit; font-size: 13px; padding: 4px 12px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+
+.badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+.badge.a { background: var(--a-bg); color: var(--a); }
+.badge.b { background: var(--b-bg); color: var(--b); }
+.badge.c { background: var(--c-bg); color: var(--c); }
+
+details { background: var(--card); border: 1px solid var(--line); border-radius: 8px; margin: 8px 0; }
+details > summary { cursor: pointer; padding: 10px 14px; list-style: none; display: flex; gap: 10px; align-items: baseline; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before { content: "▸"; color: var(--sub); flex: none; }
+details[open] > summary::before { content: "▾"; }
+summary .t { font-weight: 600; flex: 1; }
+summary .read { font-size: 12px; color: var(--sub); white-space: nowrap; }
+.body { padding: 2px 14px 12px 32px; border-top: 1px dashed var(--line); }
+.body h4 { margin: 12px 0 2px; font-size: 13px; color: var(--sub); font-weight: 600; }
+.body ul { margin: 0; padding-left: 18px; }
+.body li { margin: 2px 0; }
+.num { font-variant-numeric: tabular-nums; font-weight: 600; }
+.warn { border-left: 3px solid var(--c); background: var(--c-bg); padding: 8px 12px; border-radius: 0 6px 6px 0; margin: 8px 0; font-size: 14px; }
+.note { color: var(--sub); font-size: 13px; }
+.summary { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--link); border-radius: 0 8px 8px 0; padding: 10px 16px; margin: 12px 0 20px; }
+.summary ol { margin: 4px 0; padding-left: 20px; }
+.summary li { margin: 6px 0; }
+.abstract { margin: 2px 0 8px; }
+.finding { margin: 2px 0 6px; font-weight: 600; }
+.body h4.first { margin-top: 10px; color: var(--ink); }
+.body .meta { color: var(--sub); font-size: 13px; }
+.report { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 4px 20px 16px; }
+.report h3 { font-size: 16px; margin: 22px 0 6px; padding-bottom: 3px; border-bottom: 1px solid var(--line); }
+.report h4 { font-size: 14px; margin: 14px 0 4px; }
+.report p { margin: 6px 0; }
+.report ul { margin: 4px 0; padding-left: 20px; }
+.report li { margin: 3px 0; }
+.report table { border-collapse: collapse; margin: 8px 0; font-size: 14px; }
+.report th, .report td { border: 1px solid var(--line); padding: 4px 12px; text-align: center; }
+.report th { background: var(--bg); font-weight: 600; }
+.report figure { margin: 10px 0; }
+.report figcaption { font-size: 13px; color: var(--sub); }
+.report svg { max-width: 100%; height: auto; }
+.report svg text { fill: var(--sub); font-size: 12px; }
+.report .callout { background: var(--bg); border-left: 3px solid var(--link); padding: 6px 12px; margin: 8px 0; border-radius: 0 6px 6px 0; }
+@media (max-width: 520px) { summary .read { display: none; } .report { padding: 4px 12px 12px; } }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Neonの料金体系の文献の把握度</h1>
+<p class="lead">2026-12-07「Neonの料金体系」の調査報告です。まず「わかったこと」、次に「その根拠をどこまで読んだか」を一覧します。ノート本体は <a href="Neonの料金体系.md">Neonの料金体系.md</a>。</p>
+
+<h2>この調査でわかったこと</h2>
+<div class="summary">
+  <ol>
+    <li><b>Neon は使った分だけ払う料金体系で、月額の基本料金もプロジェクトごとの料金も無い。</b>お金がかかるのは主に「計算(CU-hour)」と「保存(GB-month)」。Launch は <span class="num">$0.106</span>/CU-hour、Scale は <span class="num">$0.222</span>/CU-hour、保存はどちらも <span class="num">$0.35</span>/GB-month。根拠：本文で確認(公式料金ページ、2026-12-01 更新)。</li>
+    <li><b>Free は期限なし・カード不要。上限を超えても請求は来ず、DB が止まるだけ。</b>計算 <span class="num">100</span> CU-hour/プロジェクト/月、保存 <span class="num">1GB</span>/プロジェクト(全体 <span class="num">20GB</span>)、転送 <span class="num">5GB</span>。データは消えない。根拠：本文で確認。</li>
+    <li><b>Free で気をつけるのは計算の枠。最小の 0.25 CU でも、起きっぱなしだと約17日で使い切る。</b>誰もアクセスしなければ5分で眠り、寝ている間は数えない。ただし、つなぎっぱなしの接続があると眠れない、と公式が注意している。根拠：本文で確認。日数は私の計算(100 ÷ 0.25 = 400時間)。</li>
+    <li><b>東京リージョンは無い。いちばん近いのはシンガポール。</b>根拠：本文で確認(リージョン一覧)。</li>
+    <li><b>day62 のアプリで DB が眠れるかは、まだわからない。</b>coins は接続を5本開いたまま約1秒ごとに生存確認(ping)を送る(コードで確認)。pooler を挟んでいるので、それで Neon が眠れなくなるかは資料からは決まらない。Neon Console で実際に見る必要がある。</li>
+  </ol>
+</div>
+
+<h2>レポート本文</h2>
+<div class="report">
+<h3>1. 問い</h3>
+<p>day62「今日のコイン」(Elixir + Phoenix LiveView)の公開用 DB を、SQLite から Neon の Postgres に移した。Neon の料金はどう決まるのか。無料のまま運用できるのか。</p>
+
+<h3>2. Neon とは・料金の基本</h3>
+<p>Neon は、クラウドで Postgres(PostgreSQL、データベースの一種)を貸すサービス。料金ページには「from Databricks」とあり、いまは DB を「Lakebase Postgres」と呼んで、認証・ファイル置き場・関数なども一緒に売っている。</p>
+<ul>
+  <li><b>使った分だけ払う(従量課金)</b>。月額の基本料金も、プロジェクトごとの料金も無い</li>
+  <li>お金がかかるのは主に<b>計算(DB が起きていた時間 × 大きさ)</b>と<b>保存(データの量)</b>の2つ</li>
+  <li>誰もアクセスしないと<b>5分で DB が眠り(scale-to-zero)、寝ている間の計算代は 0</b></li>
+  <li><b>Free プランは期限なし・カード不要</b>。上限を超えても請求は来ず、止まるだけ(データは消えない)</li>
+</ul>
+<h4>単位の読み方</h4>
+<table>
+  <tr><th>単位</th><th>何の略か</th><th>意味</th></tr>
+  <tr><td>CU</td><td>Compute Unit(計算の単位)</td><td>約 4GB のメモリ + CPU + SSD をひとまとめにした大きさ。最小は 0.25 CU</td></tr>
+  <tr><td>CU-hour</td><td>Compute Unit-hour</td><td>大きさ × 起きていた時間。0.25 CU で4時間 = 1 CU-hour。寝ている間は数えない</td></tr>
+  <tr><td>GB-month</td><td>ギガバイト・月</td><td>1GB を1か月置いておくと 1 GB-month。1時間ごとに測る</td></tr>
+  <tr><td>branch-month</td><td>ブランチ・月</td><td>余分なブランチ(DB の枝分かれコピー。git のブランチと同じ考え方)を1か月置いた量</td></tr>
+  <tr><td>egress</td><td>「外に出ること」(ラテン語 egressus)</td><td>DB からネットの外へ送ったデータ量</td></tr>
+</table>
+
+<h3>3. 3つのプラン</h3>
+<table>
+  <tr><th></th><th>Free</th><th>Launch</th><th>Scale</th></tr>
+  <tr><td>料金</td><td>0円</td><td>使った分</td><td>使った分</td></tr>
+  <tr><td>向いている用途</td><td>試作・趣味</td><td>小さな会社・伸びている途中</td><td>本番の大きなサービス</td></tr>
+  <tr><td>計算</td><td><b>100 CU-hour/プロジェクト/月</b> まで無料</td><td>$0.106 / CU-hour</td><td>$0.222 / CU-hour</td></tr>
+  <tr><td>大きさの上限(自動で伸び縮み)</td><td>2 CU(8GB)</td><td>16 CU(64GB)</td><td>16 CU、固定なら 56 CU</td></tr>
+  <tr><td>眠るまで</td><td>5分(止められない)</td><td>5分(止めることもできる)</td><td>1分〜眠らない、自由</td></tr>
+  <tr><td>保存</td><td><b>1GB/プロジェクト、全体で 20GB</b></td><td>$0.35 / GB-month(上限なし)</td><td>同左</td></tr>
+  <tr><td>外への転送</td><td>5GB/プロジェクト/月</td><td>500GB まで込み、超えたら $0.09/GB</td><td>同左</td></tr>
+  <tr><td>プロジェクト数</td><td>100</td><td>100</td><td>1,000</td></tr>
+  <tr><td>ブランチ</td><td>10/プロジェクト</td><td>10 込み、超えたら $1.50/本/月</td><td>25 込み、同左</td></tr>
+  <tr><td>巻き戻せる期間(instant restore)</td><td>6時間(1GB まで)</td><td>最大7日、$0.20/GB-month</td><td>最大30日、同左</td></tr>
+  <tr><td>ログイン機能(Auth)の利用者数</td><td>6万人/月</td><td>100万人/月</td><td>同左</td></tr>
+</table>
+<ul>
+  <li>請求は<b>組織(organization)ごと</b>。毎月末にまとめて請求、<b>$0.50 未満は請求されない</b></li>
+  <li>読み取り専用の複製(read replica)も別の計算として CU-hour に数える</li>
+  <li>ログイン機能(Managed Better Auth)・HTTP で DB を読む Data API・Realtime(試験中)は追加料金なし。ただしそれが DB に投げた問い合わせの計算代・転送代はかかる</li>
+  <li>ファイル置き場(Object Storage)は $0.023/GB-month、Functions(サーバーで動く関数)は別料金。AI Gateway は前払いのクレジット制</li>
+</ul>
+
+<h4>Free の上限に達したらどうなるか</h4>
+<table>
+  <tr><th>使い切ったもの</th><th>起きること</th><th>戻るタイミング</th></tr>
+  <tr><td>計算 100 CU-hour</td><td>DB が止まる(つながらなくなる)</td><td>翌月の請求期間の頭、または有料にした瞬間</td></tr>
+  <tr><td>転送 5GB</td><td>同上</td><td>同上</td></tr>
+  <tr><td>保存 1GB(全体 20GB)</td><td>書き込みができなくなる</td><td>データを減らすか有料にする</td></tr>
+  <tr><td>ブランチ 10本</td><td>新しいブランチを作れない</td><td>—</td></tr>
+</table>
+<p><b>データは消えない</b>。眠っていても放置で消されることもない(ただし廃止予定の Azure リージョンの Free プロジェクトは、90日使わないと消される)。</p>
+
+<h4>公式の目安額(Postgres の計算 + 保存だけ)</h4>
+<table>
+  <tr><th>使い方</th><th>計算</th><th>保存</th><th>Launch</th><th>Scale</th></tr>
+  <tr><td>ときどき使う小さな DB(眠れる)</td><td>140 CU-h</td><td>1GB</td><td>$15</td><td>$31</td></tr>
+  <tr><td>小さいが常に起きている DB</td><td>190 CU-h</td><td>5GB</td><td>$22</td><td>$44</td></tr>
+  <tr><td>常に負荷がある DB</td><td>720 CU-h</td><td>10GB</td><td>$80</td><td>$163</td></tr>
+  <tr><td>本番で人が多い</td><td>3,000 CU-h</td><td>100GB</td><td>$353</td><td>$701</td></tr>
+</table>
+<p>計算式は「CU-hour × 単価 + GB-month × $0.35」。</p>
+
+<h4>使いすぎを防ぐ道具</h4>
+<ul>
+  <li><b>自動で伸びる大きさに上限を付ける</b> → 計算代の天井になる</li>
+  <li><b>使いすぎのお知らせ(spending notifications、Launch 以上)</b> → 月の金額の 80%・100% でメール。止めはしない</li>
+  <li><b>使用量の上限(consumption limits、API で設定)</b> → プロジェクトごとに上限を超えたら DB を止める</li>
+  <li>使わないブランチを消す、巻き戻せる期間を短くする</li>
+</ul>
+
+<h3>4. day62(今日のコイン)に当てはめると</h3>
+<ul>
+  <li>保存：ユーザーとコインの数字だけなので、1GB には遠く届かない</li>
+  <li>転送：ランキングの数字のやりとりだけなので、5GB にもまず届かない</li>
+  <li><b>気をつけるのは計算の 100 CU-hour</b>。最小の 0.25 CU で起きっぱなしだと、100 ÷ 0.25 = <b>400時間 ≒ 16.7日</b>で使い切る。<b>1日中起きっぱなしだと月の後半に DB が止まる</b></li>
+</ul>
+<figure>
+  <svg viewBox="0 0 640 150" role="img" aria-label="Free の計算枠 100 CU-hour と、使い方ごとの1か月の CU-hour の比較">
+    <!-- 尺度: 1 CU-hour = 2.2px、左端 x=200 -->
+    <line x1="420" y1="10" x2="420" y2="130" stroke="currentColor" stroke-dasharray="4 3" opacity="0.6"/>
+    <text x="424" y="22">Free の枠 100</text>
+    <text x="4" y="48">公式「ときどき使う」例</text>
+    <rect x="200" y="36" width="308" height="16" fill="#9a6700" opacity="0.55"/>
+    <text x="512" y="49">140</text>
+    <text x="4" y="82">0.25 CU 起きっぱなし1か月</text>
+    <rect x="200" y="70" width="402" height="16" fill="#b3261e" opacity="0.55"/>
+    <text x="560" y="64">約 183</text>
+    <text x="4" y="116">0.25 CU 起きっぱなし16.7日</text>
+    <rect x="200" y="104" width="220" height="16" fill="#1a7f4b" opacity="0.55"/>
+    <text x="300" y="145">ここで Free の枠を使い切る(400時間)</text>
+  </svg>
+  <figcaption>1か月の計算量(CU-hour)。点線が Free の枠。起きっぱなしだと月の途中で枠を超える。</figcaption>
+</figure>
+<h4>coins の設定で確かめたこと</h4>
+<ul>
+  <li>本番は Neon の <b>pooler(PgBouncer、接続を束ねる中継役)</b>につなぎ、接続を<b>5本開いたまま</b>持つ(<code>coins/config/runtime.exs</code> の <code>pool_size</code> 5)</li>
+  <li>その接続を管理する DBConnection は、既定で<b>約1秒ごとに、使っていない接続へ生存確認(ping)を送る</b>(<code>idle_interval</code> 既定 1000ms。<code>deps/db_connection/lib/db_connection.ex</code>)</li>
+</ul>
+<ul>
+  <li>有料(Launch)にした場合：起きっぱなし 0.25 CU なら 0.25 × 730時間 ≒ 183 CU-hour × $0.106 ≒ <b>$19/月</b>(約3,000円)。眠れるなら数ドル</li>
+  <li><b>リージョン(DB が置かれる場所)</b>：東京は無い。いちばん近いのは<b>シンガポール(aws-ap-southeast-1)</b>。アプリ側もシンガポール近くに置くと速い</li>
+</ul>
+
+<h3>5. 訂正・まだ言えないこと</h3>
+<ul>
+  <li><b>DB が眠れるかは未確認</b>：pooler を挟んでいるので、1秒ごとの ping が DB 本体まで届いて眠りを妨げるのか、pooler の手前で止まるのか、資料だけでは決まらない</li>
+  <li><b>料金体系の変更時期</b>：途中で今の従量課金に変わったことは検索結果の要約からわかるが、時期は本文で確かめていない。古いドキュメント(neon.tech/docs/…)には「Launch に 1,200 compute-hour 込み」「超えたら $0.16/時間」などの古い数字がある(要約による)</li>
+</ul>
+
+<h3>6. 使い所</h3>
+<div class="callout"><ul>
+  <li>day62 の proposals.md に「Neon の無料枠で月末までもつか」の提案を追加した。アプリを起動したまま10分以上触らずに、Neon Console で compute が Idle(眠っている)になるかを見れば、Free のままでよいか決まる</li>
+  <li>数字を見るときは、料金ページの「Last updated」を確かめる(今回は 2026-12-01)</li>
+</ul></div>
+</div>
+
+<h2>以下、根拠をどこまで読んだか</h2>
+
+<div class="warn">
+  <b>前提：</b>Webサーチは「ページ本文」ではなく、検索ツールが作った<b>要約</b>を返します。今回は Neon の各ページの Markdown 版を取ってきて本文を読みました。本文を読めたのは<b>7件</b>(Web 5件 + 手元のコード2件)です。残りは要約に書かれていた範囲でしか知りません。
+</div>
+
+<div class="bar" role="img" aria-label="本文を読んだ7件、要約のみ3件、取得できなかった2件">
+  <div class="a" style="flex:7">7</div>
+  <div class="b" style="flex:3">3</div>
+  <div class="c" style="flex:2">2</div>
+</div>
+<div class="legend">
+  <span><span class="badge a">本文を読んだ</span> 7件</span>
+  <span><span class="badge b">要約だけ</span> 3件</span>
+  <span><span class="badge c">未取得・読めず</span> 2件</span>
+</div>
+
+<div class="tools">
+  <button type="button" onclick="document.querySelectorAll('details').forEach(d=>d.open=true)">すべて開く</button>
+  <button type="button" onclick="document.querySelectorAll('details').forEach(d=>d.open=false)">すべて閉じる</button>
+</div>
+
+<h2><span class="badge a">本文を読んだ</span> 中身を自分の目で確認した文献</h2>
+
+<details>
+  <summary><span class="t"><a href="https://neon.com/pricing">Neon Pricing Plans</a></span><span class="read">全文</span></summary>
+  <div class="body">
+    <h4 class="first">この文献の要約</h4>
+    <p class="abstract">Neon 公式の料金ページ。Free・Launch・Scale の3プランの単価と上限を表にし、課金の単位(CU-hour など)、Free の上限に達したときの動き、典型的な月額の目安、使いすぎを防ぐ方法を Q&amp;A で説明している。2026-12-01 更新。</p>
+    <h4>この文献を読んでわかったこと</h4>
+    <p class="finding">料金は使った分だけで、計算と保存が主な費用。Free は 100 CU-hour・1GB・5GB の枠で、超えても請求されずに止まるだけ。ノートの表の大半はこのページが根拠。</p>
+    <h4>根拠になった数字・記述</h4>
+    <ul>
+      <li>Launch <span class="num">$0.106</span>/CU-hour、Scale <span class="num">$0.222</span>/CU-hour、保存 <span class="num">$0.35</span>/GB-month</li>
+      <li>Free：<span class="num">100</span> CU-hour/プロジェクト、<span class="num">1GB</span>/プロジェクト(全体 <span class="num">20GB</span>)、転送 <span class="num">5GB</span>、最大 <span class="num">2 CU</span></li>
+      <li>「Running out of CU-hours or egress (5 GB) suspends compute until the next billing period」「None of these limits delete your data」</li>
+      <li>目安額：ときどき使う DB <span class="num">140</span> CU-h → Launch <span class="num">$15</span>、本番 <span class="num">3,000</span> CU-h → Scale <span class="num">$701</span></li>
+      <li>請求額が <span class="num">$0.50</span> 未満なら請求しない</li>
+    </ul>
+    <h4>注意</h4>
+    <ul><li>Neon 自身の料金ページなので、目安額は Neon が選んだ例。CU-hour の換算(1 CU ≒ 4GB RAM)も公式の定義。</li></ul>
+    <h4>ノートでの使い所</h4>
+    <ul><li>一言でいうと／単位の読み方／3つのプラン／Free の上限／目安額／使いすぎを防ぐ道具</li></ul>
+    <h4>読んだ範囲</h4>
+    <p class="meta">Markdown 版(<a href="https://neon.com/pricing.md">pricing.md</a>)を全文。</p>
+  </div>
+</details>
+
+<details>
+  <summary><span class="t"><a href="https://neon.com/docs/introduction/plans">Plans | Neon Docs</a></span><span class="read">一部</span></summary>
+  <div class="body">
+    <h4 class="first">この文献の要約</h4>
+    <p class="abstract">各プランの中身を項目ごとに詳しく説明する公式ドキュメント。CU-hour の計算例、scale-to-zero、Free プランの全体像、大口向けの契約などを扱う。</p>
+    <h4>この文献を読んでわかったこと</h4>
+    <p class="finding">Free の 100 CU-hour は「0.25 CU なら月 400 時間ぶん」と公式も書いている。眠るまでの時間は Free・Launch とも5分。</p>
+    <h4>根拠になった数字・記述</h4>
+    <ul>
+      <li>「100 CU-hours/project/month (enough to run a 0.25 CU compute in a project for <span class="num">400</span> hours/month)」</li>
+      <li>「Free: 5 min inactivity; cannot disable」「Launch: 5 min inactivity; can disable」</li>
+      <li>計算量と転送量は毎月リセット、プロジェクト・ブランチ・保存は継続する上限</li>
+    </ul>
+    <h4>注意</h4>
+    <ul><li>全体は読んでいないので、料金ページと食い違う細則があっても気づいていない可能性がある。</li></ul>
+    <h4>ノートでの使い所</h4>
+    <ul><li>day62 に当てはめると(400時間 ≒ 16.7日)</li></ul>
+    <h4>読んだ範囲</h4>
+    <p class="meta">Markdown 版を取得し、CU-hour の例・scale-to-zero・Free の説明の段落を語句検索で拾って読んだ。</p>
+  </div>
+</details>
+
+<details>
+  <summary><span class="t"><a href="https://neon.com/docs/introduction/cost-optimization">Cost optimization | Neon Docs</a></span><span class="read">一部</span></summary>
+  <div class="body">
+    <h4 class="first">この文献の要約</h4>
+    <p class="abstract">Neon の費用を抑える方法をまとめた公式ガイド。計算・保存・転送のそれぞれについて、設定やアプリ側の工夫を挙げている。</p>
+    <h4>この文献を読んでわかったこと</h4>
+    <p class="finding">つなぎっぱなしの接続や定期的な処理があると、DB が眠れず24時間起きたままになる、と公式が注意している。day62 で眠れるかを気にする根拠。</p>
+    <h4>根拠になった数字・記述</h4>
+    <ul>
+      <li>「Applications that maintain long-lived connections or scheduled jobs (like cron tasks) can prevent your compute from scaling to zero, keeping it active 24/7.」</li>
+      <li>眠ると autovacuum の統計が消えるので、よく書き換える表は手動の VACUUM を勧めている</li>
+    </ul>
+    <h4>注意</h4>
+    <ul><li>pooler を挟んだ場合にどうなるかは、このページの読んだ範囲には書かれていなかった。</li></ul>
+    <h4>ノートでの使い所</h4>
+    <ul><li>day62 に当てはめると</li></ul>
+    <h4>読んだ範囲</h4>
+    <p class="meta">Markdown 版から、接続・scale to zero・VACUUM の段落を語句検索で拾って読んだ。</p>
+  </div>
+</details>
+
+<details>
+  <summary><span class="t"><a href="https://neon.com/docs/introduction/scale-to-zero">Scale to Zero | Neon Docs</a></span><span class="read">冒頭</span></summary>
+  <div class="body">
+    <h4 class="first">この文献の要約</h4>
+    <p class="abstract">使われていない DB を自動で眠らせる機能の説明。5分で眠り、次の問い合わせで数百ミリ秒で起きる。開発用やときどき使う DB に向く。</p>
+    <h4>この文献を読んでわかったこと</h4>
+    <p class="finding">眠っている間は計算代がかからず、起きるのは数百ミリ秒。Free では止められない。</p>
+    <h4>根拠になった数字・記述</h4>
+    <ul>
+      <li>「suspends inactive Lakebase Postgres computes after <span class="num">5</span> minutes and reactivates them within a few hundred milliseconds」</li>
+      <li>「Very large computes remain always active and are not eligible for scale to zero.」</li>
+    </ul>
+    <h4>注意</h4>
+    <ul><li>何を「使われていない」とみなすか(接続が開いているだけで起きたままか)は、読んだ範囲では書かれていなかった。</li></ul>
+    <h4>ノートでの使い所</h4>
+    <ul><li>一言でいうと(5分で眠る)</li></ul>
+    <h4>読んだ範囲</h4>
+    <p class="meta">Markdown 版の冒頭の要約と最初の節。</p>
+  </div>
+</details>
+
+<details>
+  <summary><span class="t"><a href="https://neon.com/docs/introduction/regions">Regions | Neon Docs</a></span><span class="read">一部</span></summary>
+  <div class="body">
+    <h4 class="first">この文献の要約</h4>
+    <p class="abstract">Neon が DB を置ける地域(リージョン)の一覧と、地域ごとに使える機能、Azure リージョンの廃止の案内。</p>
+    <h4>この文献を読んでわかったこと</h4>
+    <p class="finding">東京リージョンは無く、日本から近いのはシンガポール(aws-ap-southeast-1)。Azure リージョンは廃止予定。</p>
+    <h4>根拠になった数字・記述</h4>
+    <ul>
+      <li>AWS のアジア太平洋はシンガポールとシドニーだけ</li>
+      <li>Azure リージョンは新規作成不可。「Projects on the Free plan that have been inactive for <span class="num">90</span> days or more are subject to deletion as of October 5, 2026.」</li>
+    </ul>
+    <h4>注意</h4>
+    <ul><li>day62 のプロジェクトがどのリージョンにあるかはまだ見ていない(<code>neon projects get</code> か Console で確かめられる)。</li></ul>
+    <h4>ノートでの使い所</h4>
+    <ul><li>Free の上限(Azure の注記)／day62 に当てはめると(リージョン)</li></ul>
+    <h4>読んだ範囲</h4>
+    <p class="meta">リージョン一覧・機能の表・Azure 廃止の段落。IP アドレスの一覧は読んでいない。</p>
+  </div>
+</details>
+
+<details>
+  <summary><span class="t">coins/config/runtime.exs(day62 のアプリの本番設定)</span><span class="read">該当箇所</span></summary>
+  <div class="body">
+    <h4 class="first">この文献の要約</h4>
+    <p class="abstract">day62「今日のコイン」の、起動時に読まれる設定ファイル。本番(prod)では Neon の接続文字列を <code>DATABASE_URL</code> から読み、SSL・接続数などを指定する。</p>
+    <h4>この文献を読んでわかったこと</h4>
+    <p class="finding">本番は Neon の pooler につなぎ、接続を5本開いたまま持つ設定。</p>
+    <h4>根拠になった数字・記述</h4>
+    <ul>
+      <li><code>pool_size: String.to_integer(System.get_env("POOL_SIZE") || "5")</code></li>
+      <li><code>prepare: :unnamed</code>(pooler 越しでも動くようにする、とコメントあり)</li>
+      <li><code>coins/.secret</code> の接続先に <code>pooler</code> が含まれる(接続文字列そのものは表示せず、語の有無だけ確認)</li>
+    </ul>
+    <h4>注意</h4>
+    <ul><li>環境変数 <code>POOL_SIZE</code> を別に渡していれば5本ではない。<code>run.sh</code> は見ていない。</li></ul>
+    <h4>ノートでの使い所</h4>
+    <ul><li>day62 に当てはめると(coins の設定で確かめたこと)</li></ul>
+    <h4>読んだ範囲</h4>
+    <p class="meta">40〜58行目(本番の DB 設定)。</p>
+  </div>
+</details>
+
+<details>
+  <summary><span class="t">deps/db_connection/lib/db_connection.ex(DB 接続を管理するライブラリ、v2.10.3)</span><span class="read">該当箇所</span></summary>
+  <div class="body">
+    <h4 class="first">この文献の要約</h4>
+    <p class="abstract">Elixir の DB ドライバ(Postgrex など)の土台になる接続管理ライブラリ。接続の取り回しと、使っていない接続の生存確認を受け持つ。</p>
+    <h4>この文献を読んでわかったこと</h4>
+    <p class="finding">既定では、約1秒ごとに使っていない接続へ ping を送る。これが Neon まで届くなら、DB は眠れない。</p>
+    <h4>根拠になった数字・記述</h4>
+    <ul>
+      <li>「<code>:idle_interval</code> - Controls the frequency we check for idle connections in the pool. We then notify each idle connection to ping the database. … Defaults to <span class="num">1000</span>ms.」</li>
+      <li>「<code>:idle_limit</code> - The number of connections to ping on each <code>:idle_interval</code>. Defaults to the pool size (all connections).」</li>
+    </ul>
+    <h4>注意</h4>
+    <ul><li>Postgrex の ping が PgBouncer(pooler)の先の DB 本体まで届くかは、このファイルからはわからない。</li></ul>
+    <h4>ノートでの使い所</h4>
+    <ul><li>day62 に当てはめると(coins の設定で確かめたこと)／proposals.md の無料枠の提案</li></ul>
+    <h4>読んだ範囲</h4>
+    <p class="meta"><code>ping</code> コールバックの説明(195〜210行目)と、<code>idle_interval</code>・<code>idle_limit</code> の説明(425〜440行目)。</p>
+  </div>
+</details>
+
+<h2><span class="badge b">要約だけ</span> 検索結果の要約で知っているだけの文献</h2>
+<p class="note">リンク先は開いていません。数字は検索ツールの要約に書かれていたもので、どのリンクのどのページから来たかも特定できていないものがあります。</p>
+
+<details>
+  <summary><span class="t">Neon ブログ「new usage-based pricing」</span><span class="read">要約のみ</span></summary>
+  <div class="body">
+    <h4 class="first">検索結果の要約</h4>
+    <p class="abstract">Neon が従量課金の新しい料金体系を発表した記事。Free の計算 100 CU-hour、Launch <span class="num">$0.106</span>/CU-hour、Scale <span class="num">$0.222</span>/CU-hour、保存 1GB/プロジェクト(全体 20GB)を挙げている、と要約された。</p>
+    <h4>わかったこと(要約ベース)</h4>
+    <p class="finding">料金体系が途中で今の従量課金に変わったこと。数字は料金ページの本文と一致する。変わった時期は本文で確かめていない。</p>
+    <h4>要約に書かれていた数字・主張</h4>
+    <ul><li>Launch は月の最低料金なし</li></ul>
+    <h4>候補リンク</h4>
+    <ul><li><a href="https://neon.com/blog/new-usage-based-pricing">neon.com/blog/new-usage-based-pricing</a></li></ul>
+    <p class="note">ainote の「古い情報に注意」で、変更の時期を書かずに「本文は未読」と明記した。</p>
+  </div>
+</details>
+
+<details>
+  <summary><span class="t">旧ドキュメント(neon.tech/docs の Plans・Extra usage)</span><span class="read">要約のみ</span></summary>
+  <div class="body">
+    <h4 class="first">検索結果の要約</h4>
+    <p class="abstract">旧ドメイン neon.tech の料金ドキュメント。Launch に 1,200 compute-hour 込み、超えたら $0.16/compute-hour という、いまと違う数字が載っている、と要約された。</p>
+    <h4>わかったこと(要約ベース)</h4>
+    <p class="finding">古い料金の数字がまだ検索に出てくるので、記事を読むときは更新日を確かめる必要がある。</p>
+    <h4>要約に書かれていた数字・主張</h4>
+    <ul><li>Launch：<span class="num">1,200</span> compute-hour 込み、超過 <span class="num">$0.16</span>/compute-hour</li></ul>
+    <h4>候補リンク(どれが出典かは未特定)</h4>
+    <ul>
+      <li><a href="https://neon.tech/docs/introduction/plans">neon.tech/docs/introduction/plans</a></li>
+      <li><a href="https://neon.tech/docs/introduction/extra-usage">neon.tech/docs/introduction/extra-usage</a></li>
+    </ul>
+    <p class="note">ainote には「検索結果の要約による」と添えて書いた。</p>
+  </div>
+</details>
+
+<details>
+  <summary><span class="t">How Neon prices(Orb の Pricing Atlas)</span><span class="read">要約のみ</span></summary>
+  <div class="body">
+    <h4 class="first">検索結果の要約</h4>
+    <p class="abstract">料金設計のサービスを提供する Orb が、Neon の課金の仕組みを解説したページ。検索結果に出たが、要約に固有の数字は無かった。</p>
+    <h4>わかったこと(要約ベース)</h4>
+    <p class="finding">今回の結論には使っていない。</p>
+    <h4>候補リンク</h4>
+    <ul><li><a href="https://www.withorb.com/pricing-atlas/neon">withorb.com/pricing-atlas/neon</a></li></ul>
+    <p class="note">ainote には載せていない。</p>
+  </div>
+</details>
+
+<h2><span class="badge c">未取得・読めず</span> 知りたかったが手に入っていないもの</h2>
+
+<details>
+  <summary><span class="t">day62 の DB が実際に眠れているか(Neon Console の実測)</span><span class="read">未取得</span></summary>
+  <div class="body">
+    <h4 class="first">どんな文献か</h4>
+    <p class="abstract">Neon Console のプロジェクト画面に出る compute の状態(Active / Idle)と、Usage の CU-hour。アプリを起動したまま放置したとき、DB が眠るかがここでわかる。</p>
+    <h4>わからないこと</h4>
+    <p class="finding">これが無いと、day62 が Free のまま月末までもつか(約17日で止まるか)が決まらない。</p>
+    <p class="meta">ユーザーのアカウントで見る画面なので、Claude からは見ていない。proposals.md の「Neon の無料枠で月末までもつか」の事前準備に入れた。</p>
+  </div>
+</details>
+
+<details>
+  <summary><span class="t">ヒットしたが開いていないリンク(読みたければ指名してください)</span><span class="read">未開封</span></summary>
+  <div class="body">
+    <ul>
+      <li><a href="https://neon.com/docs/introduction/usage-metrics">Usage metrics | Neon Docs</a></li>
+      <li><a href="https://neon.com/docs/introduction/extra-usage">Extra usage | Neon Docs</a></li>
+      <li><a href="https://neon.com/blog/making-pricing-more-predictable">making pricing more predictable(Neon ブログ)</a></li>
+      <li><a href="https://neon.com/faqs/free-plan-limits-and-quotas">Free plan limits and quotas(FAQ。取得はしたが本文は読んでいない)</a></li>
+      <li><a href="https://neon.com/docs/guides/consumption-limits">Consumption limits | Neon Docs</a></li>
+    </ul>
+  </div>
+</details>
+
+<h2>ノートの書き方が根拠より強かった箇所</h2>
+<div class="warn">
+  <ul style="margin:0;padding-left:18px">
+    <li>「2025年に Databricks の傘下に入り」→ 料金ページに言えるのは「from Databricks」まで。時期は私の記憶で、今回の資料には無い</li>
+    <li>「2025年8月に料金体系が今の従量課金に変わった」→ ブログ記事は本文未読。時期は確かめていない</li>
+    <li>「Launch は月 $19 で計算時間付き」→ 今回の資料のどこにも無い(私の記憶)。要約にあったのは「1,200 compute-hour 込み・$0.16」</li>
+    <li>「Ecto は接続を開いたまま持ち、ときどき生きているか確かめる作りのはず(推測)」→ コードを読んで確かめたので、事実と未確認の部分に分けて書き直した</li>
+  </ul>
+</div>
+<p class="note">4か所とも ainote 本体を直しました。</p>
+
+</main>
+<script src="../../90_System/scripts/html-comments.js"></script>
+</body>
+</html>

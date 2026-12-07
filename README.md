@@ -65,6 +65,8 @@
 | 59 | フィルトレーション・カーリング(石のまわりの円の穴の数で点が決まる。Nim + raylib)| `cd 59_curling && nim r curling.nim` |
 | 60 | 1つの鼻歌から曲調とテンポを変えた4曲を作って選ぶ(day55 の続き。Python)| `cd 60_hum_variants && ./listen55.sh` |
 | 61 | ゲーセン経営シミュレーション(斜め見下ろしのドット絵。Go + Ebitengine)| `cd 61_game_center && go run .` |
+| 62 | 今日のコイン(1日1回のガチャと全員のランキング。Elixir + Phoenix LiveView)| `cd 62_daily_coin && ./run.sh` |
+| 63 | Csound 楽器図鑑(MIDI を3パートに分けて鳴らし、楽器の音色を聞き比べる。Csound + WASM)| `cd 63_csound_zukan/gui && ./serve.sh` |
 
 ブラウザで動く日は表のリンクから遊べる(GitHub Pages)。
 
