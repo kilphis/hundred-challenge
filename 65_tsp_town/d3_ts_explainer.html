@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D3 と TypeScript の読み方</title>
+<style>
+  :root {
+    --bg: #fafaf7; --fg: #1d2126; --mute: #5d6670; --card: #ffffff; --line: #d9dbd4;
+    --a: #c2410c; --a-bg: #fff1e8;   /* D3 */
+    --b: #0f766e; --b-bg: #e6f6f3;   /* TypeScript */
+    --s: #4338ca; --s-bg: #eceafd;   /* 生成関数 */
+    --code: #eef0ea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171a; --fg: #e8eaec; --mute: #9aa3ab; --card: #1c2024; --line: #343a40;
+      --a: #fb923c; --a-bg: #2b1d14; --b: #2dd4bf; --b-bg: #12282a; --s: #a5a0ff; --s-bg: #1f1e3a;
+      --code: #23282d;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 16px/1.8 "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 32px 16px 80px; }
+  h1 { font-size: 1.7rem; line-height: 1.4; margin: 0 0 4px; }
+  h2 { font-size: 1.25rem; margin: 56px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1rem; margin: 24px 0 4px; }
+  .lead { color: var(--mute); margin: 0 0 8px; }
+  code { background: var(--code); padding: 1px 6px; border-radius: 4px; font: 0.9em ui-monospace, Menlo, monospace; }
+  pre { background: var(--code); padding: 12px 16px; border-radius: 8px; overflow-x: auto; font: 0.86em/1.6 ui-monospace, Menlo, monospace; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 16px; margin: 16px 0; }
+  .fig { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 16px 0; }
+  .fig svg { width: 100%; height: auto; display: block; }
+  .fig figcaption { color: var(--mute); font-size: 0.88rem; margin-top: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+  th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { color: var(--mute); font-weight: 600; }
+  .A { color: var(--a); font-weight: 700; } .B { color: var(--b); font-weight: 700; } .S { color: var(--s); font-weight: 700; }
+  svg text { fill: var(--fg); font: 13px "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; }
+  svg .mute { fill: var(--mute); font-size: 12px; }
+  svg .bold { font-weight: 700; }
+  .box { fill: var(--card); stroke: var(--line); stroke-width: 1.5; }
+  .boxA { fill: var(--a-bg); stroke: var(--a); stroke-width: 1.5; }
+  .boxB { fill: var(--b-bg); stroke: var(--b); stroke-width: 1.5; }
+  .boxS { fill: var(--s-bg); stroke: var(--s); stroke-width: 1.5; }
+  .ln { stroke: var(--mute); fill: none; stroke-width: 1.6; }
+</style>
+
+<main>
+  <h1>D3 と TypeScript の読み方</h1>
+  <p class="lead">day65「巡回セールスマンの街」の読み物。初めての2つ(D3・TypeScript)と、アルゴリズムを1手ずつ動かす仕掛け(生成関数)を、このアプリのコードで見る。</p>
+
+  <h2>1. 全体の流れ</h2>
+  <figure class="fig">
+    <svg viewBox="0 0 680 250" role="img" aria-label="ファイルのつながり">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--mute)"/></marker></defs>
+      <rect class="boxB" x="20" y="20" width="190" height="62" rx="10"/>
+      <text class="bold" x="115" y="46" text-anchor="middle">town.ts</text>
+      <text class="mute" x="115" y="66" text-anchor="middle">家・畑・池・木を作る</text>
+      <rect class="boxS" x="245" y="20" width="190" height="62" rx="10"/>
+      <text class="bold" x="340" y="46" text-anchor="middle">algos/*.ts</text>
+      <text class="mute" x="340" y="66" text-anchor="middle">yield で1手ずつ途中経過</text>
+      <rect class="box" x="245" y="140" width="190" height="62" rx="10"/>
+      <text class="bold" x="340" y="166" text-anchor="middle">main.ts(毎フレーム)</text>
+      <text class="mute" x="340" y="186" text-anchor="middle">何手か進める → 描く → 歩く</text>
+      <rect class="boxA" x="470" y="20" width="190" height="62" rx="10"/>
+      <text class="bold" x="565" y="46" text-anchor="middle">render.ts</text>
+      <text class="mute" x="565" y="66" text-anchor="middle">D3 で SVG に描く</text>
+      <rect class="boxA" x="470" y="140" width="190" height="62" rx="10"/>
+      <text class="bold" x="565" y="166" text-anchor="middle">walker.ts / chart.ts</text>
+      <text class="mute" x="565" y="186" text-anchor="middle">セールスマン・折れ線</text>
+      <path class="ln" d="M115 84 L260 140" marker-end="url(#ar)"/>
+      <path class="ln" d="M340 84 L340 138" marker-end="url(#ar)"/>
+      <path class="ln" d="M420 140 L520 84" marker-end="url(#ar)"/>
+      <path class="ln" d="M437 171 L468 171" marker-end="url(#ar)"/>
+      <text class="mute" x="20" y="235">数値・色・文言はすべて defs.ts。距離や長さの計算は geo.ts。</text>
+    </svg>
+    <figcaption><span class="B">緑</span>=データを作る、<span class="S">紫</span>=考える、<span class="A">橙</span>=描く。</figcaption>
+  </figure>
+
+  <h2>2. TypeScript: 型の付いた JavaScript</h2>
+  <p>中身は JavaScript そのもの。<code>: 型</code> を書き足すと、まちがった使い方を<strong>実行前に</strong>教えてくれる(<code>npx tsc --noEmit</code>)。ブラウザは型を読めないので、Vite が型を消してから渡す。</p>
+  <pre>// geo.ts — アルゴリズムが返す途中経過の形
+export type Snap = {
+  tour: number[];      // 家の番号の並び
+  closed: boolean;     // 一周しているか
+  bestLen: number;
+  info: [string, string][];  // (名前, 値) の組の配列
+  pher?: Float64Array;       // ? は「無くてもよい」(蟻コロニーだけが持つ)
+};</pre>
+  <table>
+    <tr><th>書き方</th><th>意味</th></tr>
+    <tr><td><code>number[]</code></td><td>数の配列</td></tr>
+    <tr><td><code>[string, string]</code></td><td>長さ2で、両方文字列の組(タプル)</td></tr>
+    <tr><td><code>type AlgoId = "nn2opt" | "sa" | …</code></td><td>この4つの文字列のどれか。打ち間違えるとエラー</td></tr>
+    <tr><td><code>Record&lt;AlgoId, string&gt;</code></td><td>4つ全部をキーに持つ表。1つでも書き忘れるとエラー(defs.ts の名前表)</td></tr>
+    <tr><td><code>Float64Array</code></td><td>小数だけの速い配列。距離行列 <code>D[i*n+j]</code> に使う</td></tr>
+  </table>
+
+  <h2>3. 生成関数: アルゴリズムを1手ずつ止める</h2>
+  <p>ふつうの関数は最後まで走りきる。<code>function*</code> で書いた関数は <code>yield</code> の所で<strong>一時停止</strong>し、呼んだ側が <code>.next()</code> したら続きから動く。これで、アルゴリズムは「画面のこと」を知らずに素直なループで書け、画面は好きな速さで進められる。</p>
+  <pre>// algos/sa.ts(焼きなまし法)
+export function* sa(D, n) {
+  ...
+  while (T &gt; tMin) {
+    // 道の一部を逆向きにする手を試す
+    if (d &lt; 0 || Math.random() &lt; Math.exp(-d / T)) { reverse(tour, i + 1, j); ... }
+    T *= alpha;
+    yield snap;          // ← ここで止まって、途中経過を渡す
+  }
+  return snap;           // 終わり(r.done が true になる)
+}
+
+// main.ts — 1フレームで k 手だけ進める
+for (let i = 0; i &lt; k; i++) {
+  const r = gen.next();  // 次の yield まで動かす
+  snap = r.value;
+  if (r.done) { ... 結果に記録 ... }
+}</pre>
+  <p>「考える速さ」スライダーは、この <code>k</code>(1フレームの手数)を変えているだけ。表は defs.ts の <code>STEPS_PER_FRAME</code>。</p>
+
+  <h2>4. D3: データを SVG の図形に結びつける</h2>
+  <p>D3 の芯は <code>selection.data(配列).join("要素")</code>。配列の1つ1つに SVG の要素を1つずつ対応させ、足りなければ作り、余れば消す。そのあと <code>.attr(名前, データ =&gt; 値)</code> で、データから見た目を決める。</p>
+  <pre>// render.ts — フェロモンの濃い辺を線にする(毎フレーム呼ぶ)
+L.pher.selectAll("line")
+  .data(edges, (e) =&gt; e.k)       // e.k = 辺の番号。同じ辺は同じ線を使い回す
+  .join("line")                  // 増えた辺は作る / 消えた辺は消す
+  .attr("x1", (e) =&gt; e.a.x).attr("y1", (e) =&gt; e.a.y)
+  .attr("stroke-width", (e) =&gt; 1 + e.r * 7)  // 濃いほど太い
+  .attr("opacity", (e) =&gt; 0.15 + e.r * 0.7);</pre>
+  <figure class="fig">
+    <svg viewBox="0 0 680 150" role="img" aria-label="data join の図">
+      <text class="bold" x="20" y="24">データ edges</text>
+      <rect class="boxS" x="20" y="36" width="60" height="34" rx="6"/><text x="50" y="58" text-anchor="middle">辺 3</text>
+      <rect class="boxS" x="90" y="36" width="60" height="34" rx="6"/><text x="120" y="58" text-anchor="middle">辺 7</text>
+      <rect class="boxS" x="160" y="36" width="60" height="34" rx="6"/><text x="190" y="58" text-anchor="middle">辺 9</text>
+      <text class="bold" x="380" y="24">画面の &lt;line&gt;</text>
+      <rect class="boxA" x="380" y="36" width="60" height="34" rx="6"/><text x="410" y="58" text-anchor="middle">辺 3</text>
+      <rect class="boxA" x="450" y="36" width="60" height="34" rx="6"/><text x="480" y="58" text-anchor="middle">辺 7</text>
+      <rect class="box" x="520" y="36" width="60" height="34" rx="6" stroke-dasharray="4 3"/><text class="mute" x="550" y="58" text-anchor="middle">辺 5</text>
+      <path class="ln" d="M230 53 L372 53" marker-end="url(#ar)"/>
+      <text class="mute" x="300" y="44" text-anchor="middle">join</text>
+      <text class="mute" x="20" y="108">辺 3・7 … 前のフレームの線をそのまま使い、太さだけ変える(update)</text>
+      <text class="mute" x="20" y="128">辺 9 … 線が無いので新しく作る(enter)/ 辺 5 … データから消えたので線も消す(exit)</text>
+    </svg>
+  </figure>
+
+  <h3>このアプリで使っている D3 の道具</h3>
+  <table>
+    <tr><th>道具</th><th>どこで</th><th>何をする</th></tr>
+    <tr><td><code>Delaunay.from(点).voronoi()</code></td><td>town.ts</td><td>畑の区画。点ごとに「その点が一番近い場所」で地面を分ける(ボロノイ図)</td></tr>
+    <tr><td><code>d3.line()</code> / <code>curveBasisClosed</code></td><td>render.ts</td><td>点の並びを SVG の <code>path</code> の文字列に。曲線にすると池のいびつな丸になる</td></tr>
+    <tr><td><code>scaleLinear</code> / <code>axisLeft</code></td><td>chart.ts</td><td>「手数・長さ」を「画面の座標」に変換し、目盛りを描く</td></tr>
+    <tr><td><code>d3.area()</code></td><td>chart.ts</td><td>折れ線の下を塗る</td></tr>
+  </table>
+
+  <h2>5. 動かす・直す</h2>
+  <div class="card">
+    <p><code>./run.sh</code> … ビルドして開く(<code>--develop</code> で開発モード)<br>
+    <code>npm run dev</code> … 直しながら見る(保存するとすぐ画面が変わる)<br>
+    <code>npm run check</code> … 9都市で総当たりの最短と比べる・40/100都市で長さと時間を並べる<br>
+    <code>./shot.sh 名前 "seed=7&amp;n=40&amp;algo=aco&amp;speed=6"</code> … ウィンドウを開かずに撮る</p>
+  </div>
+</main>
+</html>

@@ -67,6 +67,9 @@
 | 61 | ゲーセン経営シミュレーション(斜め見下ろしのドット絵。Go + Ebitengine)| `cd 61_game_center && go run .` |
 | 62 | 今日のコイン(1日1回のガチャと全員のランキング。Elixir + Phoenix LiveView)| `cd 62_daily_coin && ./run.sh` |
 | 63 | Csound 楽器図鑑(MIDI を3パートに分けて鳴らし、楽器の音色を聞き比べる。Csound + WASM)| `cd 63_csound_zukan/gui && ./serve.sh` |
+| 64 | 五度圏で作曲(調で使えるコードと次の候補を円の上で見て鳴らす。Flutter、Mac アプリ)| `cd 64_fifths_circle && ./run.sh` |
+| 65 | 巡回セールスマンの街(4つのアルゴリズムが巡回路を考える様子を眺める。D3.js + TypeScript)| `cd 65_tsp_town && ./run.sh` |
+| 66 | T を当てる(入力と出力の例から規則 T を推理する LTI システムの問題集。素の JS)| `open 66_guess_t/index.html` |
 
 ブラウザで動く日は表のリンクから遊べる(GitHub Pages)。
 
