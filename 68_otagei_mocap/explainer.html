@@ -1,0 +1,30 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RTMPose と Rerun</title>
+<style>
+body{font:16px/1.8 -apple-system,"Hiragino Sans",sans-serif;max-width:760px;margin:40px auto;padding:0 20px;background:#0d0f16;color:#dde1ee}
+h1{font-size:24px}h2{font-size:18px;margin-top:36px;color:#28dcff}code,pre{font-family:ui-monospace,Menlo,monospace;background:#191d2a;border-radius:6px}
+code{padding:1px 5px}pre{padding:14px;overflow-x:auto;font-size:13px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.flow span{border:1px solid #3a4056;border-radius:8px;padding:6px 12px;font-size:14px}.flow b{color:#ff3cbe}
+</style>
+<h1>今日使った2つの道具</h1>
+<div class="flow"><span>動画の1コマ</span><b>→</b><span>人を枠で囲む(YOLOX)</span><b>→</b><span>枠の中の26関節(RTMPose)</span><b>→</b><span>棒の先を計算(stick.py)</span><b>→</b><span>Rerun に記録</span></div>
+
+<h2>RTMPose — 画像から関節の座標を出す</h2>
+<p>2段構えです。先に人がいる枠を見つけ、その枠だけを切り出して関節を探します。小さく映った人でも、切り出して拡大するので当てやすくなります。</p>
+<p>関節の位置は「横のどの列か」と「縦のどの行か」を別々に当てる方式(SimCC)で出します。絵の上に確率の地図を描く方式より軽いのが特徴です。</p>
+<p>出力は関節ごとの <code>(x, y)</code> と自信の点数です。<code>pose.py</code> で実際に呼んでいるのはこれだけです。</p>
+<pre>model = BodyWithFeet(mode="performance")   # 26関節(足先まで)
+points, scores = model(frame)              # (人数, 26, 2), (人数, 26)</pre>
+<p>1コマずつ独立に推定するので、前のコマとのつながりは知りません。細かい震えは <code>show.py</code> の <code>clean()</code> で、前後のコマと混ぜて抑えています。</p>
+
+<h2>Rerun — 時間つきのデータを並べて眺める</h2>
+<p>グラフを描く命令を書くのではなく、「何の」「いつの」データかを記録していくと、ビューアが再生してくれます。</p>
+<pre>rr.set_time("time", duration=i / fps)          # いつの
+rr.log("neon/skeleton", rr.LineStrips2D(bones)) # 何の(パス名)と、形</pre>
+<ul>
+<li><b>パス名</b>:<code>neon/left/trail</code> のようにフォルダ式に付ける。画面ごとにどのフォルダを映すかを決める</li>
+<li><b>時間軸</b>:下の再生バー。どの画面も同じ時刻にそろう</li>
+<li><b>blueprint</b>:画面の分け方の設定(<code>show.py</code> の <code>blueprint()</code>)</li>
+<li><b>.rrd</b>:記録を保存したファイル。<code>rerun out/mocap.rrd</code> で開く</li>
+</ul>
+</html>

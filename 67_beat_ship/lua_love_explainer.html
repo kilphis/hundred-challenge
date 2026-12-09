@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lua と LÖVE — 拍で働く船の中身</title>
+<style>
+  :root { --bg:#fafaf7; --fg:#1d2126; --mute:#5d6670; --card:#fff; --line:#d9dbd4; --a:#b45309; --b:#0f766e; --code:#eef0ea; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#14171a; --fg:#e8eaec; --mute:#9aa3ab; --card:#1c2024; --line:#343a40; --a:#fbbf24; --b:#2dd4bf; --code:#23282d; } }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.8 "Hiragino Sans",system-ui,sans-serif }
+  main { max-width:820px; margin:0 auto; padding:32px 16px 80px }
+  h1 { font-size:1.6rem } h2 { font-size:1.25rem; margin:52px 0 8px; padding-top:16px; border-top:1px solid var(--line) }
+  code { background:var(--code); padding:1px 5px; border-radius:4px; font:.9em ui-monospace,Menlo,monospace }
+  pre { background:var(--code); padding:12px 16px; border-radius:8px; overflow-x:auto; font:.85em/1.6 ui-monospace,Menlo,monospace }
+  table { border-collapse:collapse; width:100%; font-size:.93rem }
+  th,td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top }
+  figure { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin:16px 0 }
+  svg { width:100%; height:auto; display:block } figcaption,.mute { color:var(--mute); font-size:.88rem }
+  svg text { fill:var(--fg); font:13px "Hiragino Sans",system-ui,sans-serif }
+  svg .box { fill:none; stroke:var(--fg); stroke-opacity:.4 }
+</style>
+<main>
+<h1>Lua と LÖVE — 拍で働く船の中身</h1>
+<p class="mute">読む順: ① Lua の読み方 → ② LÖVE の呼ばれ方 → ③ 音を数で作る → ④ 拍の時計 → ⑤ 自分で直す</p>
+
+<h2>① Lua の読み方(これだけで8割読める)</h2>
+<table>
+<tr><th>書き方</th><th>意味</th></tr>
+<tr><td><code>local x = 1</code></td><td>そのファイル・ブロックだけの変数。<code>local</code> が無いと全体で共有される</td></tr>
+<tr><td><code>{ 10, 20 }</code> / <code>{ x = 1 }</code></td><td>配列も辞書も同じ「テーブル」。<strong>番号は 1 から</strong></td></tr>
+<tr><td><code>#t</code></td><td>配列の長さ</td></tr>
+<tr><td><code>for i, v in ipairs(t) do … end</code></td><td>配列を順に回る。順番が要らない辞書は <code>pairs</code></td></tr>
+<tr><td><code>a and b or c</code></td><td>「a なら b、そうでなければ c」</td></tr>
+<tr><td><code>~=</code> / <code>..</code></td><td>「≠」/ 文字列をつなぐ</td></tr>
+<tr><td><code>s:setVolume(0)</code></td><td><code>s.setVolume(s, 0)</code> の省略形</td></tr>
+<tr><td><code>local D = require("defs")</code></td><td><code>defs.lua</code> を読み、最後に <code>return</code> されたテーブルを受け取る</td></tr>
+</table>
+<p>この作品の各ファイルは「テーブルを1つ作る → 関数を生やす → <code>return</code> する」の形。</p>
+
+<h2>② LÖVE は「こちらの関数を呼びに来る」</h2>
+<p><code>love.何とか</code> という名前の関数を書いておくと、LÖVE が決まった時に呼ぶ。自分で繰り返しの輪は書かない。</p>
+<figure>
+<svg viewBox="0 0 760 170">
+  <rect class="box" x="10" y="60" width="150" height="48" rx="8"/><text x="85" y="89" text-anchor="middle">love.load(1回)</text>
+  <rect class="box" x="250" y="60" width="180" height="48" rx="8"/><text x="340" y="89" text-anchor="middle">love.update(dt)</text>
+  <rect class="box" x="520" y="60" width="150" height="48" rx="8"/><text x="595" y="89" text-anchor="middle">love.draw()</text>
+  <path d="M160 84 H244 M430 84 H514" stroke="currentColor" fill="none"/>
+  <path d="M595 108 V145 H340 V112" stroke="currentColor" fill="none"/>
+  <path d="M334 120 L340 110 L346 120" stroke="currentColor" fill="none"/>
+  <text x="468" y="163" text-anchor="middle">毎フレーム繰り返す</text>
+  <text x="340" y="30" text-anchor="middle">キー・マウスは love.keypressed などが割り込む</text>
+</svg>
+<figcaption><code>dt</code> は前のフレームからの秒数。動きは「速さ × dt」で書く。</figcaption>
+</figure>
+<p><code>main.lua</code> は <code>love.update = game.update</code> のようにつなぐだけ。実体は <code>game.lua</code>。船の揺れは <code>push → translate → rotate → translate</code> で座標ごと傾け、描き終えたら <code>pop</code> で戻す(<code>draw_world.lua</code> の <code>pushShip</code>)。</p>
+
+<h2>③ 音は「数の列」</h2>
+<p>1秒の音は 44100 個の数(-1〜1)の列。<code>SoundData</code> がその列で、<code>love.audio.newSource</code> に渡すと鳴らせる。音のファイルは1つも使っていない。</p>
+<pre>-- 足踏みの芯(synth.lua の S.stomp)
+local f = 120 * (45 / 120) ^ math.min(t / 0.12, 1)  -- 音程が 120Hz → 45Hz へ落ちる
+phase = phase + 2 * pi * f / SR                      -- 位相を少し進める
+local x = sin(phase) * exp(-t / 0.13)                -- だんだん小さく
+-- + 靴底(30ms の雑音) + 胴鳴り(180Hz)
+b.d[i] = math.tanh(2.0 * x)                          -- 山を潰して太くする</pre>
+<p><strong>なぜ重く聞こえるか:</strong> 低い音へ「落ちる」動きが、重い物がぶつかった感じになる。<code>tanh</code> は山の頭を丸く潰すので倍音が足され、小さいスピーカーでも低音の存在が分かる。</p>
+<p><strong>声:</strong> 基音の整数倍の音(倍音)を足し、700Hz と 1200Hz の近くだけ強くすると「アー」に聞こえる。毎回足すと遅いので、波1周ぶんの表を音程ごとに1回作り、それを速さを変えて読む。大勢は、6声を少しずつ高さと開始をずらして重ねる(揃いすぎると1人に聞こえる)。</p>
+
+<h2>④ 拍の時計は、音そのもの</h2>
+<p>画面の時計(<code>dt</code> の積み上げ)は音と少しずつずれる。なので判定は、太鼓のループが<strong>いま何秒目を鳴らしているか</strong>(<code>source:tell("seconds")</code>)だけを見る。</p>
+<pre>-- music.lua
+function M.offset(t, period)                 -- t にいちばん近い拍とのずれ
+  local i = math.floor(t / period + 0.5)     -- 四捨五入で拍の番号
+  return t - i * period, i                   -- 負なら早い、正なら遅い
+end</pre>
+<figure>
+<svg viewBox="0 0 760 110">
+  <path d="M20 60 H740" stroke="currentColor"/>
+  <g style="fill:var(--b);opacity:.25"><rect x="146" y="40" width="108" height="40"/><rect x="506" y="40" width="108" height="40"/></g>
+  <g style="fill:var(--a);opacity:.55"><rect x="173" y="40" width="54" height="40"/><rect x="533" y="40" width="54" height="40"/></g>
+  <path d="M200 30 V90 M560 30 V90" stroke="currentColor" stroke-width="3"/>
+  <text x="200" y="22" text-anchor="middle">拍</text><text x="560" y="22" text-anchor="middle">次の拍</text>
+  <text x="380" y="102" text-anchor="middle">濃い帯 = ピタリ(±0.07秒) / 薄い帯 = よし(±0.14秒) / 外 = ずれ</text>
+</svg>
+</figure>
+<p><code>latency</code> は「再生位置の数字」と「耳に届く音」の差の補正。持ち場ごとの太鼓・音頭取り・船員の3本は同じ長さで同時に再生開始するので、互いにずれない。</p>
+
+<h2>⑤ 自分で直してみる</h2>
+<ol>
+<li><code>defs.lua</code> の <code>D.songs.capstan</code>(仮の節)の音名を1つ変えて、巻き上げ機の前で聞く。</li>
+<li><code>synth.lua</code> の <code>0.13</code>(足踏みの余韻)を <code>0.05</code> と <code>0.3</code> にして、重さがどう変わるか比べる。</li>
+<li>考える: 拍の合計を奇数にした節を <code>period = 2</code> の帆の綱に入れると、何が起きる?<details><summary>答え</summary>呼びかけ+応えで2倍になるので偶数にはなる。ただし呼びかけが奇数拍だと、応えの歌い出しが重い足踏み(小節の頭)とずれる。</details></li>
+</ol>
+</main>
+</html>

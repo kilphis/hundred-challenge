@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<base target="_blank">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>海外ボーカルの文献の把握度</title>
+<!-- <base target="_blank"> は消さない。通常クリックで全リンクが新しいタブで開く -->
+<style>
+:root {
+  --bg: #fafaf7; --card: #ffffff; --ink: #1f2328; --sub: #5b636c; --line: #dcdcd4;
+  --a: #1a7f4b; --a-bg: #e4f4ea;
+  --b: #9a6700; --b-bg: #fff3d1;
+  --c: #b3261e; --c-bg: #fde7e5;
+  --link: #0b5cad;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161a; --card: #1c1f24; --ink: #e6e8ea; --sub: #9aa3ad; --line: #30353c;
+    --a: #5fd08e; --a-bg: #16301f;
+    --b: #e8b84a; --b-bg: #33290f;
+    --c: #ff8a80; --c-bg: #3a1a18;
+    --link: #7ab8ff;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.7 -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 17px; margin: 32px 0 8px; display: flex; align-items: center; gap: 8px; }
+p.lead { color: var(--sub); margin: 0 0 16px; }
+a { color: var(--link); word-break: break-all; }
+
+.bar { display: flex; height: 22px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); margin: 12px 0 6px; }
+.bar div { display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; }
+.bar .a { background: var(--a-bg); color: var(--a); }
+.bar .b { background: var(--b-bg); color: var(--b); }
+.bar .c { background: var(--c-bg); color: var(--c); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--sub); }
+
+.tools { margin: 16px 0 0; display: flex; gap: 8px; }
+button { font: inherit; font-size: 13px; padding: 4px 12px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+
+.badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+.badge.a { background: var(--a-bg); color: var(--a); }
+.badge.b { background: var(--b-bg); color: var(--b); }
+.badge.c { background: var(--c-bg); color: var(--c); }
+
+details { background: var(--card); border: 1px solid var(--line); border-radius: 8px; margin: 8px 0; }
+details > summary { cursor: pointer; padding: 10px 14px; list-style: none; display: flex; gap: 10px; align-items: baseline; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before { content: "▸"; color: var(--sub); flex: none; }
+details[open] > summary::before { content: "▾"; }
+summary .t { font-weight: 600; flex: 1; }
+summary .read { font-size: 12px; color: var(--sub); white-space: nowrap; }
+.body { padding: 2px 14px 12px 32px; border-top: 1px dashed var(--line); }
+.body h4 { margin: 12px 0 2px; font-size: 13px; color: var(--sub); font-weight: 600; }
+.body ul { margin: 0; padding-left: 18px; }
+.body li { margin: 2px 0; }
+.num { font-variant-numeric: tabular-nums; font-weight: 600; }
+.warn { border-left: 3px solid var(--c); background: var(--c-bg); padding: 8px 12px; border-radius: 0 6px 6px 0; margin: 8px 0; font-size: 14px; }
+.note { color: var(--sub); font-size: 13px; }
+.summary { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--link); border-radius: 0 8px 8px 0; padding: 10px 16px; margin: 12px 0 20px; }
+.summary ol { margin: 4px 0; padding-left: 20px; }
+.summary li { margin: 6px 0; }
+.abstract { margin: 2px 0 8px; }
+.finding { margin: 2px 0 6px; font-weight: 600; }
+.body h4.first { margin-top: 10px; color: var(--ink); }
+.body .meta { color: var(--sub); font-size: 13px; }
+.report { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 4px 20px 16px; }
+.report h3 { font-size: 16px; margin: 22px 0 6px; padding-bottom: 3px; border-bottom: 1px solid var(--line); }
+.report h4 { font-size: 14px; margin: 14px 0 4px; }
+.report p { margin: 6px 0; }
+.report ul { margin: 4px 0; padding-left: 20px; }
+.report li { margin: 3px 0; }
+.report table { border-collapse: collapse; margin: 8px 0; font-size: 14px; }
+.report th, .report td { border: 1px solid var(--line); padding: 4px 12px; text-align: center; }
+.report th { background: var(--bg); font-weight: 600; }
+.report figure { margin: 10px 0; }
+.report figcaption { font-size: 13px; color: var(--sub); }
+.report svg { max-width: 100%; height: auto; }
+.report svg text { fill: var(--sub); font-size: 12px; }
+.report .callout { background: var(--bg); border-left: 3px solid var(--link); padding: 6px 12px; margin: 8px 0; border-radius: 0 6px 6px 0; }
+@media (max-width: 520px) { summary .read { display: none; } .report { padding: 4px 12px 12px; } }
+</style>
+</head>
+<body>
+<main><h1>海外ボーカルの文献の把握度</h1><p class="lead">2026-12-09 の調査報告です。ノート本体は <a href="2026-12-09_海外ボーカル.md">2026-12-09_海外ボーカル.md</a>。</p><h2>この調査でわかったこと</h2><div class="summary"><ol><li><b>英語で低く歌わせる本命は Synthesizer V の ASTERIAN II(低音の男声)。</b>声 $89.99 に加えてエディタが要る。値段は検索の要約のみ。</li><li><b>無料で試すなら OpenUtau + Apollo DiffSinger(男声バリトン、Bass の声色あり)。</b>ページで確認。ただし利用条件の記載が無い。</li><li><b>コマンドだけで作れるのは novox。ただしロボット声。</b>ページで確認。いまの gen_vocal.py と同じ流れにしやすいのはこれ(私の推測)。</li><li><b>Drunken Sailor の英語詞は、いまの節の音符にそのまま乗りそう。</b>1行目は10音節で10音符、4行目は6音節で6音符(私が数えた)。</li><li><b>どの候補も、音は一度も聞いていない。</b>ASTERIAN II の動画利用の条件も未確認。</li></ol></div><h2>レポート本文</h2><div class="report"><h3>1. 問い</h3><p>船の歌を英語詞でも歌わせたい。VOICEVOX は日本語向けなので(私の知識、今回は未確認)、英語で低い男声を出せる道具を探した。</p><h3>2. 候補の比較</h3><table><tr><th>候補</th><th>声</th><th>費用</th><th>作り方</th><th>気になる点</th></tr><tr><td>Synthesizer V + ASTERIAN II</td><td>低音の男声(B1まで)・米英語</td><td>声 $89.99、エディタ $99〜179</td><td>画面で入力して書き出し</td><td>自動化できるか未確認</td></tr><tr><td>OpenUtau + Apollo</td><td>男声バリトン A2〜F4</td><td>価格の記載なし(直接ダウンロード)</td><td>画面で入力して書き出し</td><td>主はポルトガル語。利用条件の記載なし</td></tr><tr><td>novox</td><td>合成(フォルマント)。bass の型あり</td><td>無料(エンジンは MIT)</td><td>コマンド: MIDI+歌詞→WAV</td><td>ロボット声。型の名前は未確認</td></tr><tr><td>mortiflix-singer</td><td>同梱の声は非営利のみ。性別・言語は不明</td><td>無料(AGPL-3.0)</td><td>コマンドは開発版</td><td>開発初期。勧めない</td></tr></table><p>体験版はエディタ14日、声は1つあたり7日とのこと(要約のみ)。外れた候補は Peiton と CHiAKi。</p><h3>3. 英語詞の乗り方</h3><p>What / shall / we / do / with / the / drun- / ken / sai- / lor(10) ／ Ear- / ly / in / the / mor- / ning(6)</p><h3>4. まだ言えないこと</h3><p>音は聞いていない。利用条件と自動化の可否は未確認。</p><h3>5. 使い所</h3><div class="callout"><ul><li>声と歌詞は「WAV のセット」を切り替える形にする。ゲームは今も vocal/ の WAV を読むだけなので、作る道具が何でも差し替えられる(私の案)。</li><li>外部の道具で書き出した WAV は、長さをループに合わせる小さな変換が要る(ずれると読み込まれない)。</li><li>「声が高い」: いまは節の高さのまま(踏み鳴らしだけ1オクターブ下で、中心は A3 付近)。下げるなら歌声側だけ移調できる。</li></ul></div></div><h2>以下、根拠をどこまで読んだか</h2><div class="warn"><b>前提：</b>検索は要約を返します。ページを開いて読めたのは<b>3件だけ</b>です(調査役が確認)。</div><div class="bar" role="img" aria-label="本文を読んだ3件、要約のみ3件、取得できなかった2件"><div class="a" style="flex:3">3</div><div class="b" style="flex:3">3</div><div class="c" style="flex:2">2</div></div><div class="legend"><span><span class="badge a">本文を読んだ</span> 3件</span><span><span class="badge b">要約だけ</span> 3件</span><span><span class="badge c">未取得・読めず</span> 2件</span></div><div class="tools"><button type="button" onclick="document.querySelectorAll('details').forEach(d=>d.open=true)">すべて開く</button> <button type="button" onclick="document.querySelectorAll('details').forEach(d=>d.open=false)">すべて閉じる</button></div><h2><span class="badge a">本文を読んだ</span></h2><details><summary><span class="t"><a href="https://sites.google.com/view/cabaretike/downloads/apollo-diffsinger">Apollo DiffSinger の配布ページ</a></span><span class="read">一部</span></summary><div class="body"><h4 class="first">この文献の要約</h4><p class="abstract">OpenUtau 用の男声の歌声ライブラリの配布ページ。ポルトガル語を主に、日本語と英語を収録。</p><h4>この文献を読んでわかったこと</h4><p class="finding">英語で歌える男声で、低い声色(Bass)がある。</p><h4>根拠になった数字・記述</h4><ul><li>声域は <span class="num">A2〜F4</span>、声色は Normal / Legacy / Soft / Whisper / Hard / Bass</li></ul><h4>注意</h4><ul><li>価格と利用条件の記載が無い。</li></ul><h4>ノートでの使い所</h4><ul><li>候補の表</li></ul><h4>読んだ範囲</h4><p class="meta">調査役(サブエージェント)がそのページを確認。私は直接読んでいません。</p></div></details><details><summary><span class="t"><a href="https://github.com/songadaymann/novox-the-robot">novox-the-robot</a></span><span class="read">一部</span></summary><div class="body"><h4 class="first">この文献の要約</h4><p class="abstract">MIDI などの楽譜と歌詞から、コンピュータに歌わせるオープンソースの合成器。意図的にロボットらしい声。</p><h4>この文献を読んでわかったこと</h4><p class="finding">コマンドだけで WAV が作れる。</p><h4>根拠になった数字・記述</h4><ul><li><code>novox render melody.mid --lyrics ... -o song.wav</code></li><li>エンジンと CLI は MIT、Apple Silicon 対応</li></ul><h4>注意</h4><ul><li>低音の型の正確な名前と、出力した音の利用条件は記載なし。</li></ul><h4>ノートでの使い所</h4><ul><li>候補の表</li></ul><h4>読んだ範囲</h4><p class="meta">調査役(サブエージェント)がそのページを確認。私は直接読んでいません。</p></div></details><details><summary><span class="t"><a href="https://github.com/GTKottman/mortiflix-singer">mortiflix-singer</a></span><span class="read">一部</span></summary><div class="body"><h4 class="first">この文献の要約</h4><p class="abstract">音符と歌詞から歌声を作るオープンソースのアプリ。開発初期と自称。</p><h4>この文献を読んでわかったこと</h4><p class="finding">そのまま使える英語の低い男声は確認できない。</p><h4>根拠になった数字・記述</h4><ul><li>同梱される入門の声は非営利のみ</li><li>AGPL-3.0、dmg は未署名</li></ul><h4>注意</h4><ul><li>声の性別・言語の記載なし。</li></ul><h4>ノートでの使い所</h4><ul><li>候補の表(勧めない)</li></ul><h4>読んだ範囲</h4><p class="meta">調査役(サブエージェント)がそのページを確認。私は直接読んでいません。</p></div></details><h2><span class="badge b">要約だけ</span></h2><details><summary><span class="t">ASTERIAN II(声の紹介と値段)</span><span class="read">要約のみ</span></summary><div class="body"><h4 class="first">検索結果の要約</h4><p class="abstract">Eclipsed Sounds の米英語の低音男声。低音は B1 まで。単体 $89.99。</p><h4>わかったこと(要約ベース)</h4><p class="finding">低さでは一番の候補。本文では確かめていない。</p><h4>候補リンク</h4><ul><li><a href="https://eclipsedsounds.com/products/asterian-ii-synthesizer-v-studio-2-digital">製品ページ</a></li><li><a href="https://synthv.fandom.com/wiki/ASTERIAN_II">SynthV Wiki</a></li></ul><p class="note">2ページとも本文は開けなかった。</p></div></details><details><summary><span class="t">Synthesizer V Studio 2 Pro(エディタ)</span><span class="read">要約のみ</span></summary><div class="body"><h4 class="first">検索結果の要約</h4><p class="abstract">価格は店により $99〜$179。体験版はエディタ14日、声は7日。Apple Silicon 対応。</p><h4>わかったこと(要約ベース)</h4><p class="finding">試してから買える。本文では確かめていない。</p><h4>候補リンク</h4><ul><li><a href="https://www.pluginboutique.com/products/17506-Synthesizer-V-Studio-2-Pro">Plugin Boutique</a></li><li><a href="https://www.avid.com/plugins/synthesizer-v-studio-2-pro">Avid</a></li><li><a href="https://www.native-instruments.com/en/pricing/synthesizer-v-studio-2-pro">Native Instruments</a></li></ul><p class="note">値段は変わりやすい。</p></div></details><details><summary><span class="t">Peiton / CHiAKi</span><span class="read">要約のみ</span></summary><div class="body"><h4 class="first">検索結果の要約</h4><p class="abstract">Peiton は英語の DiffSinger で中性的なテノール。CHiAKi は無料の多言語だが女声。</p><h4>わかったこと(要約ベース)</h4><p class="finding">どちらも低い男声の条件に合わない。</p><h4>候補リンク</h4><ul><li><a href="https://utaurepository.miraheze.org/wiki/Peiton">Peiton</a></li><li><a href="https://huggingface.co/chiakic/chiaki-diffsinger">CHiAKi</a></li></ul><p class="note">外れた候補。</p></div></details><h2><span class="badge c">未取得・読めず</span></h2><details><summary><span class="t">ASTERIAN II の利用条件</span><span class="read">未取得</span></summary><div class="body"><h4 class="first">どんな文献か</h4><p class="abstract">製品ページと利用規約。</p><h4>わからないこと</h4><p class="finding">動画の公開に使えるかがわからない。</p><p class="meta">取得が拒否された(429)。買う前にブラウザで読む。</p></div></details><details><summary><span class="t">Synthesizer V の自動化</span><span class="read">未取得</span></summary><div class="body"><h4 class="first">どんな文献か</h4><p class="abstract">Dreamtonics の公式資料。</p><h4>わからないこと</h4><p class="finding">スクリプトや一括書き出しで gen_vocal.py のように作れるかがわからない。</p><p class="meta">公式サイトは 403。</p></div></details><h2>ノートの書き方が根拠より強かった箇所</h2><div class="warn">「VOICEVOX は日本語向け」は出典を当たっていない私の知識。ノートにもそう書いた。</div></main><script src="../../90_System/scripts/html-comments.js"></script></body></html>

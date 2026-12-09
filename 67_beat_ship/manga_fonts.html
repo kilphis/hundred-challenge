@@ -1,0 +1,35 @@
+<!doctype html><meta charset="utf-8"><title>マンガ文字のフォント比べ</title>
+<style>
+@font-face{font-family:"f0";src:local("HiraginoSans-W9"),local("ヒラギノ角ゴ W9");}
+@font-face{font-family:"f1";src:local("HiraginoSans-W8"),local("ヒラギノ角ゴ W8");}
+@font-face{font-family:"f2";src:local("HiraginoSans-W6"),local("ヒラギノ角ゴ W6");}
+@font-face{font-family:"f3";src:local("HiraginoMaruGothicProN-W4"),local("ヒラギノ丸ゴ W4");}
+@font-face{font-family:"f4";src:local("AquaKana-Bold"),local("Aqua かな Bold");}
+@font-face{font-family:"f5";src:local("ArialUnicodeMS"),local("Arial Unicode MS");}
+
+body{margin:0;padding:24px;background:#1b2330;color:#eee;font-family:sans-serif}
+h1{font-size:20px} .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:#263246;border-radius:10px;padding:12px}
+h3{margin:0 0 2px;font-size:15px} .memo{margin:0 0 6px;font-size:12px;color:#aab}
+.stage{background:linear-gradient(#6aa8e8,#2a6db0);border-radius:8px;height:150px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.row{display:flex;gap:18px;font-size:54px;line-height:1}
+.row.sk{transform:skewX(-14deg)}
+.w{position:relative;color:#ffdb26;-webkit-text-stroke:9px #fff;paint-order:stroke fill;white-space:nowrap}
+.w::before{content:attr(data-t);position:absolute;left:0;top:0;z-index:-1;color:#150d0d;-webkit-text-stroke:15px #150d0d}
+.w{isolation:isolate}
+</style>
+<h1>マンガ文字のフォント比べ(左=まっすぐ / 右=斜め)</h1>
+<p style="font-size:13px;color:#aab">LÖVE が読めるのはフォントファイル(ttf/ttc)で、ttc は先頭の1書体だけ。そのため明朝の太字(W6)は入っていても使えません。実際のゲームでは、これに集中線と、出だしの拡大・震えが付きます。</p>
+<div class="grid"><div class="card"><h3>ヒラギノ角ゴ W9(いま使用中) ・ まっすぐ</h3><p class="memo">いちばん太い。きりっとした印象</p><div class="stage"><div class="row" style="font-family:f0,sans-serif"><span class="w" data-t="ハイッ!">ハイッ!</span><span class="w" data-t="セイッ!">セイッ!</span><span class="w" data-t="ヨイショッ!">ヨイショッ!</span></div></div></div>
+<div class="card"><h3>ヒラギノ角ゴ W9(いま使用中) ・ 斜め(shear)</h3><p class="memo">いちばん太い。きりっとした印象</p><div class="stage"><div class="row sk" style="font-family:f0,sans-serif"><span class="w" data-t="ハイッ!">ハイッ!</span><span class="w" data-t="セイッ!">セイッ!</span><span class="w" data-t="ヨイショッ!">ヨイショッ!</span></div></div></div>
+<div class="card"><h3>ヒラギノ角ゴ W8 ・ まっすぐ</h3><p class="memo">W9 より少し細く、字のすき間が見える</p><div class="stage"><div class="row" style="font-family:f1,sans-serif"><span class="w" data-t="ハイッ!">ハイッ!</span><span class="w" data-t="セイッ!">セイッ!</span><span class="w" data-t="ヨイショッ!">ヨイショッ!</span></div></div></div>
+<div class="card"><h3>ヒラギノ角ゴ W8 ・ 斜め(shear)</h3><p class="memo">W9 より少し細く、字のすき間が見える</p><div class="stage"><div class="row sk" style="font-family:f1,sans-serif"><span class="w" data-t="ハイッ!">ハイッ!</span><span class="w" data-t="セイッ!">セイッ!</span><span class="w" data-t="ヨイショッ!">ヨイショッ!</span></div></div></div>
+<div class="card"><h3>ヒラギノ角ゴ W6 ・ まっすぐ</h3><p class="memo">標準的な太字。ふちを太くして補う</p><div class="stage"><div class="row" style="font-family:f2,sans-serif"><span class="w" data-t="ハイッ!">ハイッ!</span><span class="w" data-t="セイッ!">セイッ!</span><span class="w" data-t="ヨイショッ!">ヨイショッ!</span></div></div></div>
+<div class="card"><h3>ヒラギノ角ゴ W6 ・ 斜め(shear)</h3><p class="memo">標準的な太字。ふちを太くして補う</p><div class="stage"><div class="row sk" style="font-family:f2,sans-serif"><span class="w" data-t="ハイッ!">ハイッ!</span><span class="w" data-t="セイッ!">セイッ!</span><span class="w" data-t="ヨイショッ!">ヨイショッ!</span></div></div></div>
+<div class="card"><h3>ヒラギノ丸ゴ W4 ・ まっすぐ</h3><p class="memo">角が丸くやわらかい。ふちを太くすると丸文字っぽい</p><div class="stage"><div class="row" style="font-family:f3,sans-serif"><span class="w" data-t="ハイッ!">ハイッ!</span><span class="w" data-t="セイッ!">セイッ!</span><span class="w" data-t="ヨイショッ!">ヨイショッ!</span></div></div></div>
+<div class="card"><h3>ヒラギノ丸ゴ W4 ・ 斜め(shear)</h3><p class="memo">角が丸くやわらかい。ふちを太くすると丸文字っぽい</p><div class="stage"><div class="row sk" style="font-family:f3,sans-serif"><span class="w" data-t="ハイッ!">ハイッ!</span><span class="w" data-t="セイッ!">セイッ!</span><span class="w" data-t="ヨイショッ!">ヨイショッ!</span></div></div></div>
+<div class="card"><h3>Aqua かな Bold ・ まっすぐ</h3><p class="memo">かなだけ。昔のMacのやわらかい書体</p><div class="stage"><div class="row" style="font-family:f4,sans-serif"><span class="w" data-t="ハイッ!">ハイッ!</span><span class="w" data-t="セイッ!">セイッ!</span><span class="w" data-t="ヨイショッ!">ヨイショッ!</span></div></div></div>
+<div class="card"><h3>Aqua かな Bold ・ 斜め(shear)</h3><p class="memo">かなだけ。昔のMacのやわらかい書体</p><div class="stage"><div class="row sk" style="font-family:f4,sans-serif"><span class="w" data-t="ハイッ!">ハイッ!</span><span class="w" data-t="セイッ!">セイッ!</span><span class="w" data-t="ヨイショッ!">ヨイショッ!</span></div></div></div>
+<div class="card"><h3>Arial Unicode MS ・ まっすぐ</h3><p class="memo">参考。細くて普通の字</p><div class="stage"><div class="row" style="font-family:f5,sans-serif"><span class="w" data-t="ハイッ!">ハイッ!</span><span class="w" data-t="セイッ!">セイッ!</span><span class="w" data-t="ヨイショッ!">ヨイショッ!</span></div></div></div>
+<div class="card"><h3>Arial Unicode MS ・ 斜め(shear)</h3><p class="memo">参考。細くて普通の字</p><div class="stage"><div class="row sk" style="font-family:f5,sans-serif"><span class="w" data-t="ハイッ!">ハイッ!</span><span class="w" data-t="セイッ!">セイッ!</span><span class="w" data-t="ヨイショッ!">ヨイショッ!</span></div></div></div>
+</div>

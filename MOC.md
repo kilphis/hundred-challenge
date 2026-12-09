@@ -71,7 +71,9 @@ tags: [100日チャレンジ]
 > - [ ] Day 61 [[70_hundred_challenge/61_game_center/okimochi|61_game_center]] — ゲーセン経営シミュレーション(斜め見下ろしのドット絵。Go + Ebitengine)
 > - [x] Day 62 [[70_hundred_challenge/62_daily_coin/okimochi|62_daily_coin]] — 今日のコイン(1日1回のガチャと全員のランキング。Elixir + Phoenix LiveView)
 > - [x] Day 63 [[70_hundred_challenge/63_csound_zukan/okimochi|63_csound_zukan]] — Csound 楽器図鑑(MIDI を3パートに分けて鳴らし、楽器の音色を聞き比べる。Csound + WASM)
+> - [ ] Day 64 [[70_hundred_challenge/64/okimochi|64]] — 五度圏で作曲(調で使えるコードと次の候補を円の上で見て鳴らす。Flutter、Mac アプリ)
 > - [ ] Day 64 [[70_hundred_challenge/64_fifths_circle/okimochi|64_fifths_circle]] — 五度圏で作曲(調で使えるコードと次の候補を円の上で見て鳴らす。Flutter、Mac アプリ)
 > - [x] Day 65 [[70_hundred_challenge/65_tsp_town/okimochi|65_tsp_town]] — 巡回セールスマンの街(4つのアルゴリズムが巡回路を考える様子を眺める。D3.js + TypeScript)
 > - [x] Day 66 [[70_hundred_challenge/66_guess_t/okimochi|66_guess_t]] — T を当てる(入力と出力の例から規則 T を推理する LTI システムの問題集。素の JS)
-> - [ ] Day 67 [[70_hundred_challenge/67/okimochi|67]] — 67
+> - [x] Day 67 [[70_hundred_challenge/67_beat_ship/okimochi|67_beat_ship]] — 拍で働く船(Drunken Sailor の低い足踏みの拍に乗せて船の仕事をする帆船の箱庭。Lua + LÖVE 11.5)
+> - [x] Day 68 [[70_hundred_challenge/68_otagei_mocap/okimochi|68_otagei_mocap]] — オタ芸モーションキャプチャ(YouTube の動画から骨格を取り、光の棒の軌跡を眺める。Python + RTMPose + Rerun)

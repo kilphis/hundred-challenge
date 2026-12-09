@@ -8,7 +8,11 @@ import 'prog_bar.dart';
 import 'sound.dart';
 import 'state.dart';
 
-void main() => runApp(FifthsApp(AppState(PlayerSound())));
+void main() {
+  // 音のプレイヤーは Mac 側と通信するので、先に Flutter の準備を済ませる(無いと無音のまま固まる)
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(FifthsApp(AppState(PlayerSound())));
+}
 
 class FifthsApp extends StatelessWidget {
   final AppState st;

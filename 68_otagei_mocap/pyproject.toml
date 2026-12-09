@@ -1,0 +1,9 @@
+[project]
+name = "mocap"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "onnxruntime>=1.32.0",
+    "rerun-sdk>=0.45.0",
+    "rtmlib>=0.0.16",
+]

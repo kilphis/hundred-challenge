@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>キャラ4案の比較</title>
+<style>
+  body { margin: 0; padding: 16px 20px; background: #12121a; color: #e8e8f0; font: 14px/1.6 system-ui, sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 8px; }
+  .bar { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  button { background: #26263a; color: inherit; border: 1px solid #44445e; border-radius: 6px; padding: 3px 11px; cursor: pointer; }
+  button.on { background: #e8e8f0; color: #12121a; }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .card { background: #1b1b28; border: 1px solid #2e2e44; border-radius: 10px; padding: 10px; }
+  .card canvas { display: block; width: 100% !important; height: auto !important; aspect-ratio: 1; background: #08080d; border-radius: 6px; touch-action: none; }
+  .card h2 { font-size: 15px; margin: 8px 0 2px; }
+  .card p { margin: 0; color: #b4b4c8; font-size: 13px; }
+  .foot { display: flex; gap: 14px; margin-top: 12px; align-items: flex-start; color: #b4b4c8; }
+  #skel { width: 220px; background: #08080d; border-radius: 6px; }
+</style>
+</head>
+<body>
+<h1>キャラ4案の比較 — 同じ1コマ</h1>
+<div class="bar">
+  <span>ポーズ <span id="poses"></span></span>
+  <span>キャラ <span id="chars"></span></span>
+  <span>向き <span id="views"></span>(②〜④はドラッグでも回せる)</span>
+</div>
+<div class="grid">
+  <div class="card"><canvas id="c1" width="512" height="512"></canvas>
+    <h2>① ドット絵のまま(2D)</h2><p>day44 の描画関数に骨格を渡しただけ。絵はいちばん整う。回せない。頭は傾かない。</p></div>
+  <div class="card"><canvas id="c2"></canvas>
+    <h2>② 角ばった立体</h2><p>部品ごとに同じ厚みで押し出す。ブロック人形らしさが出る。横から見ると板が重なった感じ。</p></div>
+  <div class="card"><canvas id="c3"></canvas>
+    <h2>③ 丸い立体</h2><p>中央ほど厚くふくらませる。斜めや横から見ても人の形になる。顔の端は少し崩れる。</p></div>
+  <div class="card"><canvas id="c4"></canvas>
+    <h2>④ 紙人形</h2><p>厚み1の板を骨に付ける。作るのがいちばん楽。真横からはほぼ消える。</p></div>
+</div>
+<div class="foot">
+  <canvas id="skel" width="440" height="260"></canvas>
+  <div>左が元の骨格(水色 = 踊る人の左手、ピンク = 右手)。<br>骨の向きは動画から、長さはキャラに合わせている(首の傾きは ±25 度まで)。<br>②〜④の髪は肩の高さで切っている(長いままだと板になって体を隠す)。<br>骨格は 2D なので、②〜④の腕の前後は仮に置いた値。</div>
+</div>
+
+<script src="../44_pixel_dance/defs.js"></script>
+<script src="../44_pixel_dance/sprite.js"></script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+// 動画の3コマ分の関節(Halpe26 の 0〜19 番、画素座標)
+const FRAMES = {
+  '横に開く': [[665,237],[677,231],[654,230],[692,246],[637,245],[721,309],[607,303],[795,326],[525,318],[874,339],[441,322],[697,475],[630,472],[775,573],[556,573],[843,654],[477,657],[664,198],[663,281],[663,468]],
+  '腕を上げる': [[679,309],[690,300],[676,302],[700,297],[664,298],[724,352],[645,308],[642,372],[607,251],[591,331],[564,199],[698,498],[630,493],[786,583],[542,577],[863,650],[471,654],[685,244],[685,339],[665,496]],
+  '深く傾く': [[819,340],[833,352],[829,335],[831,383],[818,346],[799,432],[762,341],[727,408],[802,272],[719,346],[853,213],[708,511],[647,498],[786,610],[550,588],[857,657],[474,655],[873,353],[782,381],[679,505]],
+};
+const LEN = { spine: 13, waist: 6, neck: 11, shoulder: 5, hip: 2.5, upper: 6.2, fore: 5, thigh: 6, shin: 5, stick: 6.5 };
+const CYAN = '#28dcff', PINK = '#ff3cbe';
+
+const add = (a, d, l) => ({ x: a.x + d.x * l, y: a.y + d.y * l });
+const dir = (a, b) => { const x = b[0] - a[0], y = b[1] - a[1], n = Math.hypot(x, y) || 1; return { x: x / n, y: y / n }; };
+
+// 動画の骨の向き + day44 のキャラの長さ。L は画面の左(= 踊る人の右手)
+function retarget(k) {
+  const root = { x: 24, y: 34 }, spine = dir(k[19], k[18]), p = { look: 0, mouth: 'open', sway: 0, hairSway: 0 };
+  p.waist = { ...add(root, spine, LEN.waist), w: 4 };
+  const neck = add(root, spine, LEN.spine);
+  p.chest = { ...neck, w: LEN.shoulder };
+  const base = Math.atan2(spine.y, spine.x), hd = dir(k[18], k[17]);
+  const bend = Math.atan2(spine.x * hd.y - spine.y * hd.x, spine.x * hd.x + spine.y * hd.y);
+  const neckA = base + Math.max(-0.44, Math.min(0.44, bend));
+  p.head = add(neck, { x: Math.cos(neckA), y: Math.sin(neckA) }, LEN.neck);
+  p.neck = neck;
+  const across = dir(k[6], k[5]);
+  for (const [s, sh, el, wr, hip, kn, an, sg] of [['L', 6, 8, 10, 12, 14, 16, -1], ['R', 5, 7, 9, 11, 13, 15, 1]]) {
+    p['sh' + s] = add(neck, across, sg * LEN.shoulder);
+    p['el' + s] = add(p['sh' + s], dir(k[sh], k[el]), LEN.upper);
+    p['hd' + s] = add(p['el' + s], dir(k[el], k[wr]), LEN.fore);
+    p['tip' + s] = add(p['hd' + s], dir(k[el], k[wr]), LEN.stick);
+    p['hip' + s] = { x: root.x + sg * LEN.hip, y: root.y };
+    p['kn' + s] = add(p['hip' + s], dir(k[hip], k[kn]), LEN.thigh);
+    p['ft' + s] = add(p['kn' + s], dir(k[kn], k[an]), LEN.shin);
+  }
+  return p;
+}
+
+// ---------- ① 2D ----------
+function draw2d(ch, p) {
+  const ctx = document.getElementById('c1').getContext('2d'), S = 8, O = 8;   // 64x64 の舞台に 48x48 を置く
+  ctx.clearRect(0, 0, 512, 512);
+  const q = Object.fromEntries(Object.entries(p).map(([n, v]) =>
+    [n, typeof v === 'object' ? { ...v, x: Math.round(v.x * 2) / 2, y: Math.round(v.y * 2) / 2 } : v]));
+  for (const [s, col] of [['L', PINK], ['R', CYAN]])
+    for (const [c, w] of [[col, 2.2], ['#fff', 0.8]]) {
+      ctx.strokeStyle = c; ctx.lineWidth = w * S; ctx.lineCap = 'round'; ctx.beginPath();
+      ctx.moveTo((q['hd' + s].x + O) * S, (q['hd' + s].y + O) * S);
+      ctx.lineTo((q['tip' + s].x + O) * S, (q['tip' + s].y + O) * S); ctx.stroke();
+    }
+  const img = document.createElement('canvas'); img.width = img.height = 48;
+  img.getContext('2d').putImageData(new ImageData(makeSprite(ch, q), 48, 48), 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, O * S, O * S, 48 * S, 48 * S);
+}
+
+// ---------- 部品(ドット絵) ---------- 画素 = {x, y(下向き), c, hair}。原点は付け根
+function spritePart(ch, on, pivot) {
+  const far = (x, y) => ({ x, y }), c = POSES.a;
+  const rest = { ...c, head: { x: 24, y: 11 }, chest: { x: 24, y: 22, w: LEN.shoulder }, waist: { x: 24, y: 29, w: 4 },
+    shL: far(-100, 22), elL: far(-100, 28), hdL: far(-100, 33), shR: far(148, 22), elR: far(148, 28), hdR: far(148, 33) };
+  const col = makeSprite(ch, rest, { on, shade: false, outline: false });
+  const part = makeSprite(ch, rest, { on, shade: false, outline: false, view: 'part' });
+  const hair = PART_COLORS[PART.hair], out = [];
+  for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
+    const i = (y * 48 + x) * 4;
+    if (!col[i + 3]) continue;
+    out.push({ x: x + 0.5 - pivot[0], y: y + 0.5 - pivot[1], c: (col[i] << 16) | (col[i + 1] << 8) | col[i + 2],
+      hair: ((part[i] << 16) | (part[i + 1] << 8) | part[i + 2]) === hair });
+  }
+  return out;
+}
+// 手足: 長さ len のカプセル。colorAt(根元からの距離) で色を変え、先に手や靴の丸を足す
+function limb(len, r, colorAt, end) {
+  const out = [];
+  for (let y = -2; y <= len + 2; y++) for (let x = -3; x <= 2; x++) {
+    const px = x + 0.5, py = y + 0.5, t = Math.max(0, Math.min(len, py));
+    if (end && (px / end.rx) ** 2 + ((py - len - 0.5) / end.ry) ** 2 <= 1) out.push({ x: px, y: py, c: end.c });
+    else if (Math.hypot(px, py - t) <= r) out.push({ x: px, y: py, c: colorAt(py) });
+  }
+  return out;
+}
+function makeParts(ch) {
+  const c = ch.pal, short = ch.sleeves === 'short';
+  return {
+    head: spritePart(ch, [0, 0, 0, 1, 1], [24, 22]).filter(v => v.y < 3),
+    torso: spritePart(ch, [0, 0, 1, 0, 0], [24, 29]).filter(v => v.y > -8.5),
+    skirt: spritePart(ch, [0, 1, 0, 0, 0], [24, 29]),
+    upper: limb(LEN.upper, 1.8, y => (short && y > LEN.upper * 0.55 ? c.skin : c.sleeve)),
+    fore: limb(LEN.fore, 1.5, () => (short ? c.skin : c.sleeve), { rx: 1.6, ry: 1.7, c: c.skin }),
+    thigh: limb(LEN.thigh, 1.7, () => (ch.legwear === 'tights' ? c.legs : c.skin)),
+    shin: limb(LEN.shin, 1.6, () => c.legs, { rx: 2.2, ry: 1.4, c: c.shoes }),
+  };
+}
+
+// ---------- 厚みの付け方(ここが②③④の違い) ----------
+const FLAT = { head: 9, torso: 5, skirt: 7, upper: 3, fore: 3, thigh: 3, shin: 3 };
+function inflate(pix) {                       // 縁までの距離が遠いほど厚い
+  const filled = new Set(pix.map(v => v.x + ',' + v.y)), edge = [];
+  for (const v of pix) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]])
+    if (!filled.has((v.x + dx) + ',' + (v.y + dy))) edge.push([v.x + dx, v.y + dy]);
+  const d = pix.map(v => Math.min(...edge.map(([x, y]) => Math.hypot(v.x - x, v.y - y))) - 0.5);
+  const R = Math.max(...d);
+  return d.map(q => Math.max(1, Math.round(2 * Math.sqrt(R * R - (R - q) ** 2))));
+}
+function voxels(name, pix, style, ch) {
+  const t = style === 'paper' ? pix.map(() => 1) : style === 'flat' ? pix.map(() => FLAT[name]) : inflate(pix);
+  const out = [];
+  pix.forEach((v, i) => {
+    const hanging = name === 'head' && v.hair && v.y > -4;           // 首より下に垂れる髪は後ろ側だけ
+    const n = Math.min(t[i], 12);
+    for (let j = 0; j < n; j++) {
+      let z = j - (n - 1) / 2, col = v.c;
+      if (hanging && style !== 'paper') z -= 3;
+      if (style !== 'paper' && z < -0.5) {                           // 背中側に顔やリボンを出さない
+        if (name === 'head' && v.y < -7) col = ch.pal.hair;
+        if (name === 'torso') col = ch.pal.top;
+      }
+      out.push({ x: v.x, y: -v.y, z, c: col });
+    }
+  });
+  return out;
+}
+
+function mesh(list, depthScale) {
+  const m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, depthScale), new THREE.MeshLambertMaterial(), list.length);
+  const o = new THREE.Object3D(), c = new THREE.Color();
+  list.forEach((v, i) => {
+    o.position.set(v.x, v.y, v.z); o.updateMatrix(); m.setMatrixAt(i, o.matrix);
+    m.setColorAt(i, c.setHex(v.c));
+  });
+  return m;
+}
+
+// ---------- ②③④ 3D ----------
+const W = (q, z = 0) => new THREE.Vector3(q.x - 24, 29 - q.y, z);
+// 部品を骨に付ける: まず画面の中で回し、そのあと手前へ傾ける
+function attach(obj, a, b, rest) {
+  obj.position.copy(a);
+  const d = b.clone().sub(a).normalize(), flat = new THREE.Vector3(d.x, d.y, 0).normalize();
+  const r = new THREE.Vector3(0, rest, 0);
+  const spin = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.atan2(flat.y, flat.x) - Math.atan2(r.y, r.x));
+  obj.quaternion.setFromUnitVectors(flat, d).multiply(spin);
+}
+function stick(a, b, color) {
+  const g = new THREE.Group(), len = a.distanceTo(b);
+  for (const [r, c, o] of [[0.55, 0xffffff, 1], [1.25, color, 0.55]]) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 10),
+      new THREE.MeshBasicMaterial({ color: c, transparent: o < 1, opacity: o, depthWrite: o === 1 }));
+    m.position.y = len / 2; g.add(m);
+  }
+  g.position.copy(a);
+  g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+  return g;
+}
+function build(style, ch, p, parts) {
+  const g = new THREE.Group(), paper = style === 'paper';
+  const put = (name, a, b, rest, scale = 1) => {
+    const m = mesh(voxels(name, parts[name], style, ch), paper ? 0.4 : 1);
+    attach(m, a, b, rest); m.scale.setScalar(scale); g.add(m);
+  };
+  const z = v => (paper ? v * 0.3 : v);                 // 紙人形は重なり順ぶんだけ前後させる
+  put('torso', W(p.waist), W(p.neck), 1);
+  put('skirt', W(p.waist, z(0.1)), W({ x: 2 * p.waist.x - (p.waist.x + p.neck.x) / 2, y: 2 * p.waist.y - (p.waist.y + p.neck.y) / 2 }, z(0.1)), -1);
+  put('head', W(p.neck, z(paper ? 2 : 0.5)), W(p.head, z(paper ? 2 : 0.5)), 1);
+  for (const [s, col] of [['L', 0xff3cbe], ['R', 0x28dcff]]) {
+    const raised = p['hd' + s].y < p.neck.y && Math.abs(p['hd' + s].x - p.head.x) < 9;
+    const sh = W(p['sh' + s], z(1)), el = W(p['el' + s], z(raised ? 6 : 3)), hd = W(p['hd' + s], z(raised ? 9 : 5));
+    put('upper', sh, el, -1);
+    put('fore', el, hd, -1);
+    g.add(stick(hd, W(p['tip' + s], hd.z), col));
+    put('thigh', W(p['hip' + s], z(-1)), W(p['kn' + s], z(-1)), -1);
+    put('shin', W(p['kn' + s], z(-1)), W(p['ft' + s], z(-1)), -1);
+  }
+  return g;
+}
+
+const views = [['c2', 'flat'], ['c3', 'round'], ['c4', 'paper']].map(([id, style]) => {
+  const canvas = document.getElementById(id);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setSize(512, 512, false);
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x666688, 2.2));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.2); scene.add(sun);
+  const camera = new THREE.OrthographicCamera(-32, 32, 32, -32, 1, 400);
+  return { canvas, style, renderer, scene, camera, sun, doll: null };
+});
+
+const params = new URLSearchParams(location.search);
+const state = { pose: Object.keys(FRAMES)[+params.get('pose') || 0], char: params.get('char') || 'B', yaw: +(params.get('yaw') ?? 35) };
+
+function render() {
+  const a = state.yaw * Math.PI / 180, cx = 0, cy = 5;      // 舞台の中心は ① の 64x64 と同じ
+  for (const v of views) {
+    v.camera.position.set(cx + 150 * Math.sin(a), cy + 20, 150 * Math.cos(a));
+    v.camera.lookAt(cx, cy, 0);
+    v.sun.position.copy(v.camera.position).add(new THREE.Vector3(-60, 60, 0));
+    v.renderer.render(v.scene, v.camera);
+  }
+}
+function drawSkeleton(k) {
+  const ctx = document.getElementById('skel').getContext('2d');
+  ctx.clearRect(0, 0, 440, 260);
+  ctx.save(); ctx.scale(0.36, 0.36); ctx.translate(-50, -10);
+  const line = (a, b, c, w) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(...k[a]); ctx.lineTo(...k[b]); ctx.stroke(); };
+  for (const [a, b] of [[17,18],[18,5],[18,6],[5,7],[7,9],[6,8],[8,10],[18,19],[19,11],[19,12],[11,13],[13,15],[12,14],[14,16]]) line(a, b, '#9a9ab0', 8);
+  line(7, 9, CYAN, 14); line(8, 10, PINK, 14);
+  ctx.restore();
+}
+function update() {
+  const ch = CHARS[state.char], k = FRAMES[state.pose], p = retarget(k), parts = makeParts(ch);
+  draw2d(ch, p); drawSkeleton(k);
+  for (const v of views) {
+    if (v.doll) v.scene.remove(v.doll);
+    v.doll = build(v.style, ch, p, parts); v.scene.add(v.doll);
+  }
+  render();
+  for (const [id, key] of [['poses', 'pose'], ['chars', 'char'], ['views', 'yaw']])
+    for (const b of document.getElementById(id).children) b.classList.toggle('on', b.dataset.v == state[key]);
+}
+for (const [id, key, items] of [
+  ['poses', 'pose', Object.keys(FRAMES).map(n => [n, n])],
+  ['chars', 'char', Object.keys(CHARS).filter(n => n === 'A' || n === 'B').map(n => [n, n])],
+  ['views', 'yaw', [['正面', 0], ['斜め', 35], ['横', 90], ['後ろ', 180]]]])
+  for (const [label, v] of items) {
+    const b = document.createElement('button');
+    b.textContent = label; b.dataset.v = v;
+    b.onclick = () => { state[key] = v; update(); };
+    document.getElementById(id).append(b, ' ');
+  }
+for (const v of views) {
+  v.canvas.onpointerdown = e => v.canvas.setPointerCapture(e.pointerId);
+  v.canvas.onpointermove = e => { if (e.buttons) { state.yaw += e.movementX * 0.8; render(); } };
+}
+update();
+</script>
+</body>
+</html>

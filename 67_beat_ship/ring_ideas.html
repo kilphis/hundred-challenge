@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>拍の輪 4案</title>
+<style>
+  body { margin: 0; padding: 24px; background: #0b0f1a; color: #e8e4da; font: 14px/1.7 "Hiragino Sans", sans-serif; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; max-width: 900px; }
+  .card { background: #121a2b; border-radius: 12px; padding: 12px; }
+  canvas { width: 100%; border-radius: 8px; display: block; }
+  h1 { font-size: 18px; } h2 { font-size: 15px; margin: 8px 0 2px; color: #ffdb70; } p { margin: 0; opacity: .8; }
+  label { margin-right: 16px; }
+</style>
+<h1>拍の輪 4案(中心に重なる瞬間が拍)</h1>
+<div style="margin-bottom:12px">
+  <label>速さ <input id="spd" type="range" min="0.2" max="1.5" step="0.1" value="1"></label>
+  <label><input id="snd" type="checkbox"> 拍の音</label>
+</div>
+<div class="grid" id="grid"></div>
+<script>
+const W = 380, H = 220, CX = 190, CY = 110, TAU = Math.PI * 2;
+const gold = a => `rgba(255,205,100,${a})`, pale = a => `rgba(190,225,255,${a})`, white = a => `rgba(255,250,235,${a})`;
+const ease = k => k * k;
+
+function glow(g, r, color, x = CX, y = CY) {
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, color(0.8)); gr.addColorStop(1, color(0));
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+}
+function arc(g, r, a0, a1, w, c) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(CX, CY, r, a0, a1); g.stroke(); }
+function line(g, a, r0, r1, w, c) {
+  g.strokeStyle = c; g.lineWidth = w; g.beginPath();
+  g.moveTo(CX + Math.cos(a) * r0, CY + Math.sin(a) * r0); g.lineTo(CX + Math.cos(a) * r1, CY + Math.sin(a) * r1); g.stroke();
+}
+
+// k: 拍の中の位置 0..1、hit: 拍の直後 1→0、n: 拍の番号
+const IDEAS = [
+  { name: "A. 灯りの弧", desc: "左右の光の尾が下から登り、てっぺんで出会う瞬間が拍。叩くと横一文字の光。静かで上品。",
+    draw(g, k, hit) {
+      const R = 40, down = Math.PI / 2, top = down + Math.PI;
+      arc(g, R, 0, TAU, 1, white(0.15));
+      for (const s of [1, -1]) {
+        for (let i = 0; i < 30; i++) {
+          const f = k - i * 0.008; if (f < 0) break;
+          const a = down + s * f * Math.PI;
+          arc(g, R, a - 0.05, a + 0.05, 5 * (1 - i / 30), gold((1 - i / 30) * 0.6));
+        }
+        glow(g, 9, white, CX + Math.cos(down + s * k * Math.PI) * R, CY + Math.sin(down + s * k * Math.PI) * R);
+      }
+      line(g, top, R - 5, R + 5, 2, white(0.7));
+      glow(g, 14 + hit * 26, gold);
+      if (hit > 0) {
+        const w = 30 + (1 - hit) * 150, gr = g.createLinearGradient(CX - w, 0, CX + w, 0);
+        gr.addColorStop(0, white(0)); gr.addColorStop(0.5, white(hit)); gr.addColorStop(1, white(0));
+        g.fillStyle = gr; g.fillRect(CX - w, CY - 1 - hit * 2, w * 2, 2 + hit * 4);
+      }
+    } },
+  { name: "B. 真鍮の羅針盤", desc: "目盛りの輪が回りながら締まり、拍で目盛りがぴたりと揃う。叩くと八方の星。船の道具らしい。",
+    draw(g, k, hit) {
+      const R = 24 + (1 - k) * 42, rot = (1 - ease(k)) * 1.6;
+      arc(g, 24, 0, TAU, 2, gold(0.8)); arc(g, 19, 0, TAU, 0.7, gold(0.4));
+      for (let i = 0; i < 8; i++) line(g, i * TAU / 8, 25, 29, 1.5, gold(0.55));
+      for (let i = 0; i < 32; i++) line(g, i * TAU / 32 + rot, R, R + (i % 4 ? 4 : 10), i % 4 ? 1 : 2, gold(0.25 + k * 0.7));
+      glow(g, 10 + hit * 14, gold);
+      for (let i = 0; i < 8 && hit > 0; i++) {
+        const a = i * TAU / 8, len = (i % 2 ? 22 : 52) * (1.2 - hit * 0.5), half = 6 * hit;
+        g.fillStyle = white(hit * 0.9); g.beginPath();
+        g.moveTo(CX + Math.cos(a) * len, CY + Math.sin(a) * len);
+        g.lineTo(CX + Math.cos(a + 1.57) * half, CY + Math.sin(a + 1.57) * half);
+        g.lineTo(CX + Math.cos(a - 1.57) * half, CY + Math.sin(a - 1.57) * half); g.fill();
+      }
+    } },
+  { name: "C. 低音のうねり", desc: "細い波紋が外から集まり、拍で輪がぶるんと歪んで震える。「低い音の重さ」が目に見える。",
+    draw(g, k, hit) {
+      for (let i = 0; i < 3; i++) {
+        const f = k - i * 0.09; if (f < 0) continue;
+        arc(g, 22 + (1 - ease(f)) * 60, 0, TAU, 2.2 - i * 0.6, pale((0.15 + f * 0.7) / (i + 1)));
+      }
+      const amp = 9 * Math.max(0, 1 - k * 2.2) ** 2;
+      for (let j = 0; j < 3; j++) {
+        g.strokeStyle = j ? pale(0.45) : white(0.9); g.lineWidth = j ? 1 : 2.5; g.beginPath();
+        for (let i = 0; i <= 90; i++) {
+          const a = i / 90 * TAU, r = 22 + amp * Math.sin(a * (3 + j) + k * 40 + j * 2) + j * amp * 0.8;
+          g[i ? "lineTo" : "moveTo"](CX + Math.cos(a) * r, CY + Math.sin(a) * r);
+        }
+        g.stroke();
+      }
+      glow(g, 14 + hit * 30, pale);
+    } },
+  { name: "D. 大勢の灯", desc: "船員の数だけの光の粒が輪になって寄り、拍で1つの塊になって弾ける。「一人じゃなく大勢」。",
+    draw(g, k, hit, n) {
+      for (let i = 0; i < 24; i++) {
+        const jit = Math.sin(i * 12.9 + n * 3.1), a = i / 24 * TAU + k * 0.7 + jit * 0.15 * (1 - k);
+        const r = 20 + (1 - ease(k)) * (40 + jit * 20);
+        for (let t = 0; t < 4; t++)
+          glow(g, 6 - t, gold, CX + Math.cos(a - t * 0.05) * (r + t * 3 * k), CY + Math.sin(a - t * 0.05) * (r + t * 3 * k));
+      }
+      for (let i = 0; i < 24 && hit > 0; i++) {
+        const a = i / 24 * TAU + 0.13, r = 20 + (1 - hit ** 2) * (50 + 30 * Math.abs(Math.sin(i * 7.7)));
+        line(g, a, r, r + 14 * hit, 2 * hit, white(hit));
+      }
+      arc(g, 20, 0, TAU, 1.5, white(0.35 + hit * 0.6));
+      glow(g, 8 + hit * 34, gold);
+    } },
+];
+
+const ctxs = IDEAS.map(idea => {
+  const card = document.createElement("div"); card.className = "card";
+  card.innerHTML = `<canvas width="${W * 2}" height="${H * 2}"></canvas><h2>${idea.name}</h2><p>${idea.desc}</p>`;
+  grid.append(card);
+  const g = card.querySelector("canvas").getContext("2d"); g.scale(2, 2); return g;
+});
+
+let ac, beats = 0, last = 0, prevN = 0;
+snd.onchange = () => { ac ||= new AudioContext(); ac.resume(); };
+function thump() {
+  const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime;
+  o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.15);
+  v.gain.setValueAtTime(0.7, t); v.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+  o.connect(v).connect(ac.destination); o.start(t); o.stop(t + 0.3);
+}
+function render(b) {
+  const n = Math.floor(b), k = b - n, hit = Math.max(0, 1 - k * 3.5);
+  IDEAS.forEach((idea, i) => {
+    const g = ctxs[i];
+    g.globalCompositeOperation = "source-over"; g.fillStyle = "#070b14"; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = "lighter"; idea.draw(g, k, hit, n);
+  });
+}
+const fixed = new URLSearchParams(location.search).get("t");
+function frame(ms) {
+  beats += Math.min(0.1, (ms - last) / 1000) * spd.value / 1.2; last = ms;
+  if (Math.floor(beats) !== prevN) { prevN = Math.floor(beats); if (snd.checked) thump(); }
+  render(beats); requestAnimationFrame(frame);
+}
+fixed ? render(+fixed) : requestAnimationFrame(frame);
+</script>
+</html>

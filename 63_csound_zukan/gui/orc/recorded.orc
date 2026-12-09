@@ -4,7 +4,7 @@
 ; ブラウザでは app.js が samples/ から読み込み、Csound の中の仮想ファイルに書き込んでから使う。
 
 giSF sfload "sf_GMbank.sf2"
-giSfGain = 1                                       ; 音源ぜんたいの音量
+giSfGain = 3/32768   ; sfplay3 は 16bit の目盛り(±32768)で出すので、0dbfs=1 に合わせて割る
 
 ; sfpreset 番号, バンク, 音源, 名札  … GM の「何番の音色」を、名札(0, 1, 2 …)で呼べるようにする
 ; バンク 128 はドラムキット(鍵盤ごとに違う打楽器)

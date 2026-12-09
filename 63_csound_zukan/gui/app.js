@@ -40,8 +40,10 @@ async function boot() {
   cs = await Csound()
   // 録音の音源(4MB)を、Csound の中の仮想ファイルに書き込む。orc の sfload がこの名前で読む
   $("#start").textContent = "録音の音源を読み込み中…"
-  const sf = await fetch(`samples/${SOUNDFONT}`).then((r) => r.arrayBuffer())
-  await cs.fs.writeFile(SOUNDFONT, new Uint8Array(sf))
+  // 音源が無いと sfload で orc 全体が通らず、組み込みの楽器まで鳴らなくなる。無ければ録音の楽器だけ外す
+  const res = await fetch(`samples/${SOUNDFONT}`)
+  if (res.ok) await cs.fs.writeFile(SOUNDFONT, new Uint8Array(await res.arrayBuffer()))
+  else { orc = orc.split("\n").filter((l) => !/sfload|sfpreset/.test(l)).join("\n").replace(/^instr 1[12]\d\b[\s\S]*?^endin/gm, ""); console.warn("音源が無いので録音の楽器を外した") }
   await cs.setOption("-odac")
   await cs.setOption("-d")
   await cs.setOption("-m0")

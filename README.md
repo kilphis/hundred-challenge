@@ -70,6 +70,8 @@
 | 64 | 五度圏で作曲(調で使えるコードと次の候補を円の上で見て鳴らす。Flutter、Mac アプリ)| `cd 64_fifths_circle && ./run.sh` |
 | 65 | 巡回セールスマンの街(4つのアルゴリズムが巡回路を考える様子を眺める。D3.js + TypeScript)| `cd 65_tsp_town && ./run.sh` |
 | 66 | T を当てる(入力と出力の例から規則 T を推理する LTI システムの問題集。素の JS)| `open 66_guess_t/index.html` |
+| 67 | 拍で働く船(Drunken Sailor の低い足踏みの拍に乗せて船の仕事をする帆船の箱庭。Lua + LÖVE 11.5)| `cd 67_beat_ship && ./run.sh` |
+| 68 | オタ芸モーションキャプチャ(YouTube の動画から骨格を取り、光の棒の軌跡を眺める。Python + RTMPose + Rerun)| `cd 68_otagei_mocap && ./run.sh` |
 
 ブラウザで動く日は表のリンクから遊べる(GitHub Pages)。
 
