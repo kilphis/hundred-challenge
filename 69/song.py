@@ -66,8 +66,14 @@ def _(mo):
         label="待つ区切り",
         inline=True,
     )
-    mo.vstack([mo.hstack([mode, seed], justify="start", gap=2), 区切り])
-    return mode, seed, 区切り
+    音色 = mo.ui.radio(
+        options={"楽団(楽器が旋律を弾く。乗客で楽器が加わる)": "楽団", "歌声(VOICEVOX)": "歌声"},
+        value="楽団(楽器が旋律を弾く。乗客で楽器が加わる)",
+        label="音色",
+        inline=True,
+    )
+    mo.vstack([mo.hstack([mode, seed], justify="start", gap=2), 区切り, 音色])
+    return mode, seed, 区切り, 音色
 
 
 @app.cell(hide_code=True)
@@ -546,8 +552,10 @@ def _():
 
 
 @app.cell
-def _(BASS, KEY, SINGER, TEMPO, TUNES, VOCALS, VOCAL_GAIN, VOICES, mo):
+def _(BASS, KEY, SINGER, TEMPO, TUNES, VOCALS, VOCAL_GAIN, VOICES, mo, 音色):
     import wave
+
+    import band  # 楽団の合成(楽器・重なり方の定義は band.py の上)
     from functools import lru_cache
 
     import numpy as np
@@ -609,18 +617,22 @@ def _(BASS, KEY, SINGER, TEMPO, TUNES, VOCALS, VOCAL_GAIN, VOICES, mo):
 
     テープ = []  # 再生 した音をここに貯める(ノートブックは音をサーバで鳴らせないので、録って最後にまとめて渡す)
 
-    def 一行(tune, k, 人数):
+    def 一行(tune, k, 人数, take=0):
+        if 音色.value == "楽団":
+            n = round(4 * 60 / TEMPO * RATE)
+            return band.render_line(tune, k, 人数, TUNES, BASS, hz, TEMPO, RATE, n, take)
         return vocal_audio(tune, k, 人数) if tune in VOCALS else line_audio(tune, k)
 
     def 再生(tune, k, 歌い手=1):
         # 歌い手 = 人数、または (前, 後, 行の頭から何秒で増えたか)。途中で増えたら 0.25 秒で混ぜ替える
+        take = len(テープ) % 3  # 楽団は同じ行でも3通りの揺れを順に使う(繰り返し疲れを減らす)
         if isinstance(歌い手, tuple):
             前, 後, at = 歌い手
-            a, b = 一行(tune, k, 前), 一行(tune, k, 後)
+            a, b = 一行(tune, k, 前, take), 一行(tune, k, 後, take)
             w = np.clip((np.arange(len(a)) / RATE - at) / 0.25, 0, 1)
             テープ.append(a * (1 - w) + b * w)
         else:
-            テープ.append(一行(tune, k, 歌い手))
+            テープ.append(一行(tune, k, 歌い手, take))
     return RATE, np, テープ, 再生, 長さ
 
 
