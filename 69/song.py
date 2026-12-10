@@ -60,7 +60,7 @@ def _(RATE, marks, mo, song, total):
 
 
 @app.cell(hide_code=True)
-def _(Hub, at, cut, full_log, make_song, mo, nodes_from, weights):
+def _(Hub, cut, full_log, make_song, mo, nodes_from, player, weights):
     def label(n, k=None):
         rep = f" ×{n.repeat}" if n.repeat > 1 else ""
         if k is not None and n.repeat > 1:
@@ -102,7 +102,7 @@ def _(Hub, at, cut, full_log, make_song, mo, nodes_from, weights):
                 out.append(f"  class s{n.name} now")
             elif n in done:
                 out.append(f"  class s{n.name} done")
-        if now is None and at.value > 0 and not cut:
+        if now is None and step > 0 and not cut:
             out.append("  class END now")
         return "\n".join(out)
 
@@ -217,7 +217,7 @@ def _(DiceHub, Hub, Node):
 
 
 @app.cell
-def _(EVENTS, Hub, MAX_STEPS, Machine, WEIGHTS, events, make_song, mode, np, seed, テープ):
+def _(EVENTS, Hub, MAX_STEPS, Machine, RATE, WEIGHTS, events, make_song, mode, np, seed, テープ):
     import random
 
     def tilted(names):
@@ -261,7 +261,7 @@ def _(EVENTS, Hub, MAX_STEPS, Machine, WEIGHTS, events, make_song, mode, np, see
             else:
                 todo.append(n.hub)
         return seen
-    return cut, full_log, nodes_from, song, total, weights
+    return cut, full_log, marks, nodes_from, song, total, weights
 
 
 @app.cell
