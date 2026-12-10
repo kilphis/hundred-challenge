@@ -192,6 +192,18 @@ def _(mo, total):          # ← 引数 = このセルが読む変数
   <li>新しいセルで <code>total = 3</code> と書いて走らせる。「同じ名前を2つのセルで作れない」エラーを見たら、そのセルを消す。</li>
 </ol>
 </div>
+
+<h2>7. anywidget — ブラウザから値を返す部品(再生に合わせて図が光る)</h2>
+<div class="card">
+<p>marimo の標準の部品(スライダー・ラジオ…)で足りないとき、<b>自分で JS を書いた部品</b>を作る仕組みが anywidget。Python のクラスに JS(<code>_esm</code>)と、両側で同じ値を持つ変数(<code>traitlets</code> に <code>sync=True</code>)を書く。</p>
+<ul>
+  <li><code>player.py</code> の <code>Player</code>: ブラウザの <code>&lt;audio&gt;</code> で歌を鳴らし、毎フレーム再生位置を見て、<b>歩か回が変わったときだけ</b> <code>pos = [歩, 何回目]</code> を Python へ送る(<code>model.set</code> → <code>model.save_changes</code>)。</li>
+  <li>どこで歩が変わるかは Python が渡す表 <code>marks = [[歩, 回, 始まりの秒], …]</code>。走らせるセルが、テープに積んだ行の長さから作る。</li>
+  <li>song.py では <code>player = mo.ui.anywidget(Player(...))</code> と包んで変数に入れる。図のセルが <code>player.value["pos"]</code> を読むので、pos が変わるたびに図が描き直る(スライダーと同じ決まり)。</li>
+  <li>送るのは変わった値だけ。音(約5MB の data URL)は最初に1回送られるだけで、歩ごとには往復しない。</li>
+  <li>光が音より少し遅れることがある: 歩が変わる → Python で図を作り直す → Mermaid を描く、の往復があるため。光を音とぴったりにしたければ、図そのものを JS 側で描いて JS の中で光らせる(図を Python から作る、という今の利点は減る)。</li>
+</ul>
+</div>
 </main>
 
 <script>

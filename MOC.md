@@ -77,3 +77,7 @@ tags: [100日チャレンジ]
 > - [x] Day 66 [[70_hundred_challenge/66_guess_t/okimochi|66_guess_t]] — T を当てる(入力と出力の例から規則 T を推理する LTI システムの問題集。素の JS)
 > - [x] Day 67 [[70_hundred_challenge/67_beat_ship/okimochi|67_beat_ship]] — 拍で働く船(Drunken Sailor の低い足踏みの拍に乗せて船の仕事をする帆船の箱庭。Lua + LÖVE 11.5)
 > - [x] Day 68 [[70_hundred_challenge/68_otagei_mocap/okimochi|68_otagei_mocap]] — オタ芸モーションキャプチャ(YouTube の動画から骨格を取り、光の棒の軌跡を眺める。Python + RTMPose + Rerun)
+> - [x] Day 69 [[70_hundred_challenge/69_sailor_machine/okimochi|69_sailor_machine]] — 酔いどれ水夫の状態機械(歌の1行=1状態の遷移図を動かして確かめる。Python + marimo)
+> - [x] Day 70 [[70_hundred_challenge/70_sinsy/okimochi|70_sinsy]] — Sinsy で歌わせる(英語の男声低音を、つまみを動かしながら聴き比べる。Python)
+> - [x] Day 71 [[70_hundred_challenge/71_kakusu/okimochi|71_kakusu]] — かくす(写真の個人情報を端末の中で隠す静的ページ。素の JS)
+> - [ ] Day 72 [[70_hundred_challenge/72/okimochi|72]] — 72
