@@ -32,8 +32,30 @@ function render({ model, el }) {
   info.style.marginLeft = "0.8em";
   info.style.fontFamily = "monospace";
 
+  // 「引く」: 鳴らしながら押した時刻を貯める(スペースキーでも)。Python 側で台本に入れて判定する
+  const pull = document.createElement("button");
+  pull.textContent = "引く (Space)";
+  pull.style.marginLeft = "0.8em";
+  const pulls = document.createElement("span");
+  pulls.style.marginLeft = "0.5em";
+  let presses = [];
+  function press() {
+    if (audio.paused) return;
+    presses = [...presses, Math.round(audio.currentTime * 1000) / 1000];
+    pulls.textContent = `押した ${presses.length} 回`;
+    model.set("presses", presses);
+    model.save_changes();
+  }
+  pull.onmousedown = (e) => { e.preventDefault(); press(); };
+  const onKey = (e) => {
+    if (e.code !== "Space" || audio.paused || e.repeat) return;
+    e.preventDefault();
+    press();
+  };
+  document.addEventListener("keydown", onKey);
+
   const bar = document.createElement("div");
-  bar.append(prev, next, info);
+  bar.append(prev, next, info, pull, pulls);
   bar.style.marginTop = "0.3em";
   el.append(audio, bar);
 
@@ -95,7 +117,7 @@ function render({ model, el }) {
   next.onclick = () => jump(pos()[0] + 1);
 
   push(true);
-  return () => cancelAnimationFrame(raf);
+  return () => { cancelAnimationFrame(raf); document.removeEventListener("keydown", onKey); };
 }
 export default { render };
 """
@@ -123,6 +145,7 @@ class Player(anywidget.AnyWidget):
     start = traitlets.Float(0.0).tag(sync=True)  # 最初に置く再生位置(秒)
     pos = traitlets.List([0, 0]).tag(sync=True)  # いまの [歩, 何回目](ブラウザが書く)
     t = traitlets.Float(0.0).tag(sync=True)  # いまの再生位置(秒)(ブラウザが書く)
+    presses = traitlets.List([]).tag(sync=True)  # 「引く」を押した再生位置(秒)の並び(ブラウザが書く)
 
     def __init__(self, samples, rate, marks, total, ticks=(), start=0.0):
         super().__init__(src=wav_data_url(samples, rate), marks=marks, total=total, ticks=list(ticks), start=float(start), t=float(start))

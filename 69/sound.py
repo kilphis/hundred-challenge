@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 
 import band  # 楽団の合成(楽器・重なり方の定義は band.py の上)
-from defs import BASS, KEY, SINGER, TEMPO, TUNES, VOCAL_GAIN, VOCALS, VOICES
+from defs import BASS, KEY, SINGER, TEMPO, TUNES, VOCAL_GAIN, VOCALS, VOICES, 天気の楽器, 応えの節, 歌声の音量
 
 RATE = 22050
 HERE = Path(__file__).parent
@@ -72,21 +72,36 @@ def vocal_audio(kind, k, 人数=1):
     return VOCAL_GAIN * voice + bass_audio(kind, k, len(voice))
 
 
-def 一行(音色, tune, k, 人数, take=0):
-    if 音色 == "楽団":
-        n = round(4 * 60 / TEMPO * RATE)
-        return band.render_line(tune, k, 人数, TUNES, BASS, hz, TEMPO, RATE, n, take)
-    return vocal_audio(tune, k, 人数) if tune in VOCALS else line_audio(tune, k)
+def 船員の歌(音色, tune, k, 人数):
+    # 作業中の船員の声。応えの行(サビ・hub)は大勢 + 人数ぶん、呼びかけの行は音頭取り(「応え」では歌わない)
+    ひとり = [w for w in _声の順 if w != "crowd"]
+    if tune in 応えの節:
+        who = ["crowd"] + ひとり[: 人数 - 1]
+    elif 音色 == "応え":
+        return 0.0
+    else:
+        who = ひとり[:人数]
+    return 歌声の音量 * sum(voice_audio(tune, k, w) for w in who) / len(who) ** 0.4
+
+
+def 一行(音色, tune, k, 場, take=0):
+    # 場 = dict(声, 天気, 作業)(Machine._場)。音色: 応え / 全部 = 楽団 + 作業中の歌、歌声 = 前の形(全部 VOICEVOX)
+    if 音色 == "歌声":
+        人数 = 場["声"] if isinstance(場, dict) else 場
+        return vocal_audio(tune, k, 人数) if tune in VOCALS else line_audio(tune, k)
+    n = round(4 * 60 / TEMPO * RATE)
+    x = band.render_line(tune, k, 天気の楽器[場["天気"]], TUNES, BASS, hz, TEMPO, RATE, n, take)
+    return x + 船員の歌(音色, tune, k, 場["声"]) if 場["作業"] else x
 
 
 class 録音:
     # 再生 した音をテープに貯める(ノートブックは音をサーバで鳴らせないので、録って最後にまとめて渡す)
-    def __init__(self, 音色="楽団"):
+    def __init__(self, 音色="応え"):
         self.音色 = 音色
         self.テープ = []
 
     def 再生(self, tune, k, 歌い手=1):
-        # 歌い手 = 人数、または (前, 後, 行の頭から何秒で増えたか)。途中で増えたら 0.25 秒で混ぜ替える
+        # 歌い手 = 場(Machine._場)、または (前の場, 後の場, 行の頭から何秒で変わったか)。途中で変わったら 0.25 秒で混ぜ替える
         take = len(self.テープ) % 3  # 楽団は同じ行でも3通りの揺れを順に使う(繰り返し疲れを減らす)
         if isinstance(歌い手, tuple):
             前, 後, at = 歌い手

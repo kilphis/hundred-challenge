@@ -38,12 +38,13 @@ def _():
     # 中身は別ファイル: 数値と文言 defs.py / 状態機械 machine.py / 音 sound.py・band.py / 図 board.py / 再生器 player.py
     import random
 
+    from axes import 三つの軸
     from board import いまを見る, 板
-    from defs import MAX_STEPS, WEIGHTS, 例の台本, 出来事
+    from defs import MAX_STEPS, WEIGHTS, 例の台本, 出来事, 天気, 天気_初め, 天気の楽器, 応えの節, 拍の窓, 声_上限
     from machine import Machine, make_song
     from player import Player  # anywidget。鳴らしながら、いま何歩目の何回目か・何秒かを返す
     from sound import RATE, 録音, 長さ
-    return MAX_STEPS, Machine, Player, RATE, WEIGHTS, make_song, random, いまを見る, 例の台本, 出来事, 板, 録音, 長さ
+    return MAX_STEPS, Machine, Player, RATE, WEIGHTS, make_song, random, いまを見る, 例の台本, 出来事, 天気, 天気_初め, 天気の楽器, 応えの節, 拍の窓, 声_上限, 三つの軸, 板, 録音, 長さ
 
 
 @app.cell
@@ -64,8 +65,12 @@ def _(mo):
         inline=True,
     )
     音色 = mo.ui.radio(
-        options={"楽団(楽器が旋律を弾く。乗客で楽器が加わる)": "楽団", "歌声(VOICEVOX)": "歌声"},
-        value="楽団(楽器が旋律を弾く。乗客で楽器が加わる)",
+        options={
+            "楽団 + 作業中は応えだけ歌う": "応え",
+            "楽団 + 作業中は全部歌う(呼びかけは音頭取り)": "全部",
+            "歌声だけ(前の形。天気・作業は効かない)": "歌声",
+        },
+        value="楽団 + 作業中は応えだけ歌う",
         label="音色",
         inline=True,
     )
@@ -96,6 +101,7 @@ def _(get_台本, mo, player, set_再開, set_台本, 例の台本, 出来事):
         return 台本を(lambda ev: sorted(ev + [(名前, _t)], key=lambda e: e[1]))
 
     _ボタン = [mo.ui.button(label=f"{名} @ {_t:.1f}秒", tooltip=d["意味"], on_click=足す(名)) for 名, d in 出来事.items()]
+    _押した = list(player.value.get("presses", []))  # 再生器で鳴らしながら押した時刻(前の「引く」は置き換える)
     _台本 = "、".join(f"{n} {t:.1f}秒" for n, t in get_台本()) or "(なし)"
     mo.vstack(
         [
@@ -105,6 +111,11 @@ def _(get_台本, mo, player, set_再開, set_台本, 例の台本, 出来事):
                 [
                     mo.ui.button(label="全部消す", on_click=台本を(lambda ev: [])),
                     mo.ui.button(label="例に戻す", on_click=台本を(lambda ev: list(例の台本))),
+                    mo.ui.button(
+                        label=f"押した「引く」{len(_押した)} 回を台本に入れる",
+                        disabled=not _押した,
+                        on_click=台本を(lambda ev: sorted([e for e in ev if e[0] != "引く"] + [("引く", t) for t in _押した], key=lambda e: e[1])),
+                    ),
                     mo.md(f"台本: {_台本}"),
                 ],
                 justify="start",
@@ -123,12 +134,19 @@ def _(cut, full_log, mo, mode, player, total, いまを見る, 出来事ログ, 
     return
 
 
+@app.cell(hide_code=True)
+def _(full_log, mo, player, 三つの軸, 出来事ログ, 天気, 天気の楽器, 音色):
+    mo.Html(三つの軸(full_log, 出来事ログ, player.value["t"], 天気, 天気の楽器, 音色.value))
+    return
+
+
 @app.cell
-def _(MAX_STEPS, Machine, WEIGHTS, get_台本, make_song, mode, random, seed, 出来事, 区切り, 録音, 長さ, 音色):
+def _(MAX_STEPS, Machine, WEIGHTS, get_台本, make_song, mode, random, seed, 出来事, 区切り, 天気, 天気_初め, 応えの節, 拍の窓, 声_上限, 録音, 長さ, 音色):
     # 台本どおりに最後まで走らせる。各行の sing が 再生 を呼ぶので、回し終えるとテープに全曲が入っている
     _rec = 録音(音色.value)
     _weights = dict(WEIGHTS) if mode.value == "サイコロ" else None
-    _m = Machine(make_song(_weights, random.Random(seed.value)), get_台本(), 出来事, 区切り.value, 長さ, MAX_STEPS, _rec.再生)
+    _m = Machine(make_song(_weights, random.Random(seed.value)), get_台本(), 出来事, 区切り.value, 長さ, MAX_STEPS, _rec.再生,
+                 天気=天気_初め, 天気_上限=len(天気) - 1, 応え=応えの節, 窓=拍の窓, 声_上限=声_上限)
     while _m.step():
         pass
     cut = _m.cut  # 上限で打ち切ったか

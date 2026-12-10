@@ -52,8 +52,14 @@ class DiceHub(Hub):
 class Machine:
     # 紙の Machine に「時計」と「出来事の台本」を足したもの。
     # 横の出来事は予約に入り、区切り(節 = hub の終わり / 行 = 各行の終わり)で実行される
-    def __init__(self, start, 台本=(), 出来事=None, 区切り="節", 長さ=None, 上限=40, 再生=None):
+    def __init__(self, start, 台本=(), 出来事=None, 区切り="節", 長さ=None, 上限=40, 再生=None,
+                 天気=0, 天気_上限=3, 応え=("chorus", "hub"), 窓=0.15, 声_上限=5):
         self.current = start
+        # 縦の軸は2つ: 天気(楽団の楽器の数)と、作業(作業中だけ船員が歌う。声の数 = 歌い手)
+        self.天気, self.天気_上限 = 天気, 天気_上限
+        self.作業 = None  # None / "綱" / "甲板"
+        self.作業傾き = {}  # 作業の種類で傾くサイコロの重み(横の出来事の傾きとは別に掛け合わせる)
+        self.応え, self.窓, self.声_上限 = 応え, 窓, 声_上限
         self.k = 0  # いまの状態の何回目か
         self.歩 = 0  # 状態を訪れた回数(0 から)
         self.t = 0.0
@@ -81,23 +87,56 @@ class Machine:
         self.log = []  # 歌った行
         self.記録 = []  # 出来事の命令と実行
 
-    def _受ける(self, t0, t1):
-        # この行の間 [t0, t1) に来た出来事を受け取る。縦はその場で、横は予約に
-        増える = []
-        while self.台本 and self.台本[0][1] < t1:
-            名前, te = self.台本.pop(0)
+    def _場(self):
+        # 音を作るのに要る縦の様子(録音.再生 に渡す)
+        return dict(声=self.歌い手, 天気=self.天気, 作業=self.作業)
+
+    def _拍(self, n, t0, te):
+        # 「引く」の判定: 綱を引く作業中、応えの行の頭から 窓 秒以内なら揃った
+        if self.作業 != "綱":
+            return "綱を引いていない(数えない)"
+        ずれ = te - t0
+        if n.tune in self.応え and abs(ずれ) <= self.窓:
+            self.歌い手 = min(self.声_上限, self.歌い手 + 1)
+            return f"揃った(ずれ {ずれ:+.2f}秒)→ 声 {self.歌い手}"
+        self.歌い手 = max(1, self.歌い手 - 1)
+        return f"外れた({'呼びかけの行' if n.tune not in self.応え else f'ずれ {ずれ:+.2f}秒'})→ 声 {self.歌い手}"
+
+    def _受ける(self, n, t0, t1):
+        # この行の間 [t0, t1) に来た出来事を受け取る。縦(人・天気・作業)はその場で、横は予約に、拍は判定。
+        # 次の行の頭のすぐ手前で押した「引く」は、次の行の頭に向けたものなので残しておく
+        変わる, 残す = [], []
+        for 名前, te in self.台本:
             d = self.出来事[名前]
+            if te >= t1 or (d["軸"] == "拍" and te >= t1 - self.窓):
+                残す.append((名前, te))
+                continue
             e = dict(名前=名前, 軸=d["軸"], 命令=te, 実行=None, 待ち=None, 結果="", 行き先=d.get("行き先"), 元=None, 着=None, 消えた=None)
             self.記録.append(e)
-            if d["軸"] == "縦":
-                e.update(実行=te, 待ち=0.0, 結果=f"歌い手 {self.歌い手 + len(増える) + 1} 人に(その場で)")
-                増える.append(te - t0)
-            else:
+            if d["軸"] != "横":
+                e.update(実行=te, 待ち=0.0)
+                変わる.append(max(0.0, te - t0))
+            if "天気" in d or d["軸"] == "天気":
+                self.天気 = d["天気"] if "天気" in d else min(self.天気_上限, max(0, self.天気 + d["量"]))
+                if d["軸"] == "天気":
+                    e["結果"] = f"天気 {self.天気} 段に(その場で)"
+            if d["軸"] == "拍":
+                e["結果"] = self._拍(n, t0, te)
+            elif d["軸"] == "作業":
+                self.作業, self.作業傾き = d["作業"], d.get("傾き", {})
+                e["結果"] = f"作業 {self.作業}(歌う)" if self.作業 else "作業おわり(歌が止む)"
+            elif d["軸"] == "縦":
+                self.歌い手 = min(self.声_上限, self.歌い手 + 1)
+                e["結果"] = f"人手 {self.歌い手} 人に(その場で)"
+            elif d["軸"] == "横":
+                if "天気" in d:
+                    変わる.append(max(0.0, te - t0))
                 if self.予約 is not None:
                     self.予約.update(結果=f"{名前} に上書きされた", 消えた=te)
                 e["結果"] = "予約中"
                 self.予約 = e
-        return 増える
+        self.台本 = 残す
+        return 変わる
 
     def _命令(self, now, t):
         # 予約の行き先へ移す(紙で節を待つとき・行で待つとき)。移らなかったら None
@@ -116,7 +155,7 @@ class Machine:
     def _振る(self):
         # サイコロの hub を、いま効いている傾きで振る。戻り値は (行き先, 確率の表)
         base = self.hub.weights
-        self.hub.weights = {k: v * self.傾き.get(k, 1) for k, v in base.items()}
+        self.hub.weights = {k: v * self.傾き.get(k, 1) * self.作業傾き.get(k, 1) for k, v in base.items()}
         p = self.hub.odds()
         to = self.hub.go()
         self.hub.weights = base
@@ -144,11 +183,12 @@ class Machine:
     def step(self):
         n, t0 = self.current, self.t
         t1 = t0 + self.長さ(n.tune, self.k)
-        前 = self.歌い手
-        増える = self._受ける(t0, t1)
-        self.歌い手 += len(増える)
-        声 = 前 if not 増える else (前, self.歌い手, 増える[0])
-        self.log.append(dict(状態=n.name, k=self.k, 歩=self.歩, 行=n.sing(self.k, 声, self.再生), 始=round(t0, 3), 終=round(t1, 3), 歌い手=self.歌い手))
+        前 = self._場()
+        変わる = self._受ける(n, t0, t1)
+        後 = self._場()
+        声 = 前 if not 変わる or 前 == 後 else (前, 後, min(変わる))  # 行の途中で縦が変わったら、そこから混ぜ替える
+        self.log.append(dict(状態=n.name, k=self.k, 歩=self.歩, 行=n.sing(self.k, 声, self.再生), 始=round(t0, 3), 終=round(t1, 3),
+                             歌い手=self.歌い手, 天気=self.天気, 作業=self.作業, 前=前))
         self.t = t1
         最後 = self.k + 1 >= n.repeat
         nxt = False  # False = まだ決まっていない
