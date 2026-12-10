@@ -74,8 +74,14 @@ def _(mo):
         label="音色",
         inline=True,
     )
-    mo.vstack([mo.hstack([mode, seed], justify="start", gap=2), 区切り, 音色])
-    return mode, seed, 区切り, 音色
+    楽団 = mo.ui.radio(
+        options={"海(手風琴・弓・笛)": "海", "ケルト(ホイッスル・フィドル・パイプス・ハープ・ブズーキ・ボーラン)": "ケルト"},
+        value="海(手風琴・弓・笛)",
+        label="楽団",
+        inline=True,
+    )
+    mo.vstack([mo.hstack([mode, seed], justify="start", gap=2), 区切り, 楽団, 音色])
+    return mode, seed, 区切り, 楽団, 音色
 
 
 @app.cell(hide_code=True)
@@ -141,9 +147,9 @@ def _(full_log, mo, player, 三つの軸, 出来事ログ, 天気, 天気の楽�
 
 
 @app.cell
-def _(MAX_STEPS, Machine, WEIGHTS, get_台本, make_song, mode, random, seed, 出来事, 区切り, 天気, 天気_初め, 応えの節, 拍の窓, 声_上限, 録音, 長さ, 音色):
+def _(MAX_STEPS, Machine, WEIGHTS, get_台本, make_song, mode, random, seed, 出来事, 区切り, 天気, 天気_初め, 応えの節, 拍の窓, 声_上限, 録音, 長さ, 楽団, 音色):
     # 台本どおりに最後まで走らせる。各行の sing が 再生 を呼ぶので、回し終えるとテープに全曲が入っている
-    _rec = 録音(音色.value)
+    _rec = 録音(音色.value, 楽団.value)
     _weights = dict(WEIGHTS) if mode.value == "サイコロ" else None
     _m = Machine(make_song(_weights, random.Random(seed.value)), get_台本(), 出来事, 区切り.value, 長さ, MAX_STEPS, _rec.再生,
                  天気=天気_初め, 天気_上限=len(天気) - 1, 応え=応えの節, 窓=拍の窓, 声_上限=声_上限)

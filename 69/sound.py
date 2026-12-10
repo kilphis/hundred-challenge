@@ -84,20 +84,21 @@ def 船員の歌(音色, tune, k, 人数):
     return 歌声の音量 * sum(voice_audio(tune, k, w) for w in who) / len(who) ** 0.4
 
 
-def 一行(音色, tune, k, 場, take=0):
+def 一行(音色, tune, k, 場, take=0, 楽団="海"):
     # 場 = dict(声, 天気, 作業)(Machine._場)。音色: 応え / 全部 = 楽団 + 作業中の歌、歌声 = 前の形(全部 VOICEVOX)
     if 音色 == "歌声":
         人数 = 場["声"] if isinstance(場, dict) else 場
         return vocal_audio(tune, k, 人数) if tune in VOCALS else line_audio(tune, k)
     n = round(4 * 60 / TEMPO * RATE)
-    x = band.render_line(tune, k, 天気の楽器[場["天気"]], TUNES, BASS, hz, TEMPO, RATE, n, take)
+    x = band.render_line(tune, k, 天気の楽器[場["天気"]], TUNES, BASS, hz, TEMPO, RATE, n, take, 楽団)
     return x + 船員の歌(音色, tune, k, 場["声"]) if 場["作業"] else x
 
 
 class 録音:
     # 再生 した音をテープに貯める(ノートブックは音をサーバで鳴らせないので、録って最後にまとめて渡す)
-    def __init__(self, 音色="応え"):
+    def __init__(self, 音色="応え", 楽団="海"):
         self.音色 = 音色
+        self.楽団 = 楽団
         self.テープ = []
 
     def 再生(self, tune, k, 歌い手=1):
@@ -105,11 +106,11 @@ class 録音:
         take = len(self.テープ) % 3  # 楽団は同じ行でも3通りの揺れを順に使う(繰り返し疲れを減らす)
         if isinstance(歌い手, tuple):
             前, 後, at = 歌い手
-            a, b = 一行(self.音色, tune, k, 前, take), 一行(self.音色, tune, k, 後, take)
+            a, b = 一行(self.音色, tune, k, 前, take, self.楽団), 一行(self.音色, tune, k, 後, take, self.楽団)
             w = np.clip((np.arange(len(a)) / RATE - at) / 0.25, 0, 1)
             self.テープ.append(a * (1 - w) + b * w)
         else:
-            self.テープ.append(一行(self.音色, tune, k, 歌い手, take))
+            self.テープ.append(一行(self.音色, tune, k, 歌い手, take, self.楽団))
 
     def 曲(self):
         return np.concatenate(self.テープ)
