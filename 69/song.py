@@ -201,9 +201,9 @@ def _(DiceHub, Hub, Node):
     def make_song(weights=None, rng=None):
         # weights が None なら紙どおり(交互)、あればサイコロの hub
         n1 = Node("What will we do with a drunken sailor?", repeat=3, name="1", tune="sailor")  # 歌声
-        n3 = Node("Way hay and up she rises", repeat=3, name="3", tune="chorus")
-        n4 = Node("That's what we do with a drunken sailor", repeat=3, name="4")
-        n5 = Node("Shave his belly with a rusty razor", repeat=3, name="5")
+        n3 = Node("Way hay and up she rises", repeat=3, name="3", tune="chorus")  # 歌声
+        n4 = Node("That's what we do with a drunken sailor", repeat=3, name="4", tune="thats")  # 歌声
+        n5 = Node("Shave his belly with a rusty razor", repeat=3, name="5", tune="shave")  # 歌声
         n6 = Node("Put him in a long boat till he's sober", repeat=3, name="6", tune="longboat")  # 歌声
         if weights is None:
             hub = Hub("Early in the morning", chorus=n3, verses=[n5, n6, n4], name="2")
@@ -287,14 +287,20 @@ def _():
     }
     # 伴奏の根音(行ごと)。1回目 D、2回目 C、3回目 D、hub は C → D
     BASS = {"verse": ["D3", "C3", "D3"], "chorus": ["D3", "C3", "D3"], "hub": ["D3"]}
-    BASS["sailor"] = BASS["longboat"] = BASS["verse"]
+    for _t in ("sailor", "longboat", "thats", "shave"):
+        BASS[_t] = BASS["verse"]
 
-    # 歌声(day67 の VOICEVOX の録音)。この tune の状態は、合成の代わりに wav から行を切り出して鳴らす
+    # 歌声(VOICEVOX)。VOCALS にある tune の状態は、合成の代わりに wav から行を切り出して鳴らす(いまは全部の状態)
     # wav の中身: 32拍のループ。前半16拍 = 音頭取り(1行4拍 ×3 + Early in the morning)、後半16拍 = 大勢が同じ節で応える
+    # (wav, 何行目から)。1・6・hub は day67 の録音、3・4・5 は tools/gen_lines.py で作ったもの
     SINGER = "青山龍星"  # 音頭取りの声。ほか 玄野武宏 / 麒ヶ島宗麟 / 剣崎雌雄、"crowd" で大勢(後半を使う)
     VOCALS = {
-        "sailor": "from67/vocal/en/{who}_stomp.wav",  # 状態1
-        "longboat": "from67/vocal/en/verses/longboat_{who}.wav",  # 状態6
+        "sailor": ("from67/vocal/en/{who}_stomp.wav", 0),  # 状態1
+        "hub": ("from67/vocal/en/{who}_stomp.wav", 3),  # 状態2 = 4行目の Early in the morning
+        "chorus": ("vocal/wayhay_{who}.wav", 0),  # 状態3
+        "thats": ("vocal/thats_{who}.wav", 0),  # 状態4
+        "shave": ("vocal/shave_{who}.wav", 0),  # 状態5
+        "longboat": ("from67/vocal/en/verses/longboat_{who}.wav", 0),  # 状態6
     }
     VOCAL_GAIN = 4.0  # 合成の音量に揃える倍率(歌は息継ぎで隙間があるので、RMS を揃えると大きめになる)
     return BASS, KEY, SINGER, TEMPO, TUNES, VOCALS, VOCAL_GAIN
@@ -338,11 +344,12 @@ def _(BASS, KEY, SINGER, TEMPO, TUNES, VOCALS, VOCAL_GAIN, mo):
     _PRE = 0.04  # 行の頭の子音が拍より少し前に出ているので、その分だけ手前から切る(秒)
 
     def vocal_audio(kind, k):
-        # wav の k 行目(0〜2)を4拍ぶん切り出す。大勢なら後半16拍から
-        x = load_wav(mo.notebook_dir() / VOCALS[kind].format(who=SINGER))
+        # wav の (first + k) 行目を4拍ぶん切り出す。大勢なら後半16拍から
+        path, first = VOCALS[kind]
+        x = load_wav(mo.notebook_dir() / path.format(who=SINGER))
         beat = 60 / TEMPO
         n = round(4 * beat * RATE)
-        start = round(((16 if SINGER == "crowd" else 0) + 4 * (k % 3)) * beat * RATE - _PRE * RATE)
+        start = round(((16 if SINGER == "crowd" else 0) + 4 * (first + k % 3)) * beat * RATE - _PRE * RATE)
         voice = np.take(x, np.arange(start, start + n), mode="wrap")  # 1行目の手前はループの末尾に回り込んでいる
         return VOCAL_GAIN * voice + bass_audio(kind, k, n)
 

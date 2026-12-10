@@ -7,11 +7,12 @@
 - 見るだけ: `uv run marimo run song.py`(図と歩数のスライダーだけ出る)
 - 書き換えながら: `uv run marimo edit song.py`(コードを直すと図と歌詞の列が描き直る)
 
-音: 紙の `sing` の `print(self.line)` を `再生(self.tune, k)` に置き換えた。機械を最後まで回すと各状態がテープに自分の行を録り、上の再生ボタン1つで全曲(16歩・約74秒)が鳴る。節は状態ごとの `tune`(sailor / longboat / verse / chorus / hub)、旋律と速さは `TUNES` / `TEMPO` のセル。
+音: 紙の `sing` の `print(self.line)` を `再生(self.tune, k)` に置き換えた。機械を最後まで回すと各状態がテープに自分の行を録り、上の再生ボタン1つで全曲が鳴る(サイコロしだいで長さが変わる。例: 34歩・約157秒)。節は状態ごとの `tune`(sailor / hub / chorus / thats / shave / longboat)、旋律と速さは `TUNES` / `TEMPO` のセル。
 
-- 状態 1(`sailor`)と 6(`longboat`)は day67 の歌声の wav から行ごとに4拍ずつ切り出して鳴らす(`VOCALS`・`SINGER`。既定は音頭取り 青山龍星、`"crowd"` で大勢)。下に合成の根音を敷く
-- 残り(3・4・5・2)は numpy の合成(手回しオルガン風、伴奏は根音だけ)
-- テンポとキーは歌声に合わせた: `TEMPO = 104`(day67 の踏み鳴らしの bpm)、`KEY = -5`(D ドリアン → A ドリアン)。歌声は合成より1オクターブ低い
+- 全部の状態を歌声で鳴らす。wav から行ごとに4拍ずつ切り出す(`VOCALS`・`SINGER`。既定は音頭取り 青山龍星、`"crowd"` で大勢)。下に合成の根音を敷く
+- 1・6・2(hub)は day67 の録音(`from67/vocal/`)、3・4・5 は `uv run tools/gen_lines.py` で作った `vocal/`(day67 の `gen_vocal.py` の関数を借りる。歌詞はカタカナ読みの英語で `LINES`、VOICEVOX を起動しておく)
+- 合成の旋律(`TUNES`・手回しオルガン風)は、`VOCALS` に無い tune のときだけ使う
+- テンポとキーは歌声に合わせた: `TEMPO = 104`(day67 の踏み鳴らしの bpm)、`KEY = -5`(D ドリアン → A ドリアン)
 - 歌声の音量は `VOCAL_GAIN`
 
 図はコードから作る(`nodes_from` が `go` の行き先をたどる)。状態や替え詞を足せば図にも出る。
