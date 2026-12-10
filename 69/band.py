@@ -38,7 +38,7 @@ TUNE_OF = {"sailor": "verse", "thats": "verse", "shave": "verse", "longboat": "v
 # 人数で足されるもの(縦の遷移)。1人目 = 旋律+低音、そこから順に加わる
 LAYERS = ["旋律+低音", "足踏み+手拍子", "裏拍の和音", "旋律を1オクターブ下で重ねる", "3度上の合いの手"]
 GAIN = dict(lead=0.55, bass=0.5, stomp=0.6, clap=0.18, strum=0.16, double=0.3, harmony=0.22,
-            bodhran=0.7, rim=0.2, pick=0.2, drone=0.1)
+            bodhran=0.5, rim=0.15, pick=0.2, drone=0.1)
 SWING = 0.008  # 音の出だしを毎回少し揺らす幅(秒)。同じ行を何度聞いても機械的に揃わない
 OCTAVE = {"whistle": 12, "pluck": 0, "reed": 0, "fiddle": 0, "harp": 0, "pipes": 0, "flute": 0, "bouzouki": 0}
 
@@ -76,7 +76,7 @@ def voice(kind, f, sec, rate, rng):
         return w * _env(t, sec, 0.003, release=0.02)
     if kind == "harp":  # ハープ: 柔らかい出だし、倍音は低い方だけ、長めに響く
         w = sum(np.sin(2 * np.pi * f * h * t) / h ** 1.5 * np.exp(-t * (1.0 + 1.1 * h)) for h in range(1, 7))
-        return w * _env(t, sec + 0.3, 0.004, release=0.15) * 1.3
+        return w * _env(t, sec + 0.3, 0.004, release=0.15) * 0.9
     if kind == "pipes":  # ユーリアンパイプス: 鼻にかかった二枚リード。全倍音が出て、息が切れずに伸びる
         w = sum(np.sin(2 * np.pi * f * h * t) / h ** 0.7 * (1.6 if h in (3, 4, 5) else 1) for h in range(1, 14))
         w += 0.5 * sum(np.sin(2 * np.pi * f * 1.003 * h * t) / h for h in range(1, 6))
