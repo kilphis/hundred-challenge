@@ -88,17 +88,17 @@ def _(mo, total):          # ← 引数 = このセルが読む変数
 <p>引数と <code>return</code> は marimo が自動で書くので、自分で書く必要はない(エディタで直すと marimo が書き直す)。最後の行の式(ここでは <code>at</code>)がセルの出力として画面に出る。</p>
 
 <h2>3. song.py のセルの依存図</h2>
-<p>song.py の7つのセルを、「作った変数 → 読むセル」の矢印でつなぐとこうなる。ボタンを押すと、そのセルを書き換えたときに<span class="run">走り直すセル</span>が光る(<span class="hot">書き換えたセル</span>はオレンジ)。</p>
+<p>song.py には9つのセルがある。状態機械・音・図の描き方は別のファイル(<code>machine.py</code>・<code>sound.py</code>・<code>board.py</code>、数値は <code>defs.py</code>)にあり、ノートブックはそれを読み込んで画面の部品とつなぐだけ。「作った変数 → 読むセル」の矢印でつなぐとこうなる。ボタンを押すと、そのときに<span class="run">走り直すセル</span>が光る(<span class="hot">きっかけのセル</span>はオレンジ)。</p>
 <div class="btns" id="btns">
-  <button data-src="C" data-run="D">スライダーを動かす</button>
-  <button data-src="E" data-run="F G C D">クラス(Node/Hub/Machine)を直す</button>
-  <button data-src="F" data-run="G C D">曲(make_song)を直す</button>
-  <button data-src="G" data-run="C D">走らせるセルを直す</button>
+  <button data-src="P" data-run="D K">再生する(歩が進む)</button>
+  <button data-src="U" data-run="R P K D">つまみを変える(サイコロ・区切り・音色)</button>
+  <button data-src="K" data-run="R P D">出来事のボタンを押す</button>
+  <button data-src="I" data-run="S R P K D">defs.py などを直す</button>
   <button data-src="B" data-run="">説明の文を直す</button>
 </div>
 <p id="say" class="lead">ボタンを押すと、ここに何が起きるかが出る。</p>
 <figure class="fig">
-<svg viewBox="0 0 980 345" role="img" aria-label="song.py のセル依存図">
+<svg viewBox="0 0 980 395" role="img" aria-label="song.py のセル依存図">
   <defs>
     <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color: var(--mute)"/>
@@ -106,40 +106,50 @@ def _(mo, total):          # ← 引数 = このセルが読む変数
   </defs>
 
   <!-- 矢印 -->
-  <path class="edge" d="M170,248 L228,268" marker-end="url(#ah)"/>
-  <text class="elab" x="150" y="296">Node, Hub</text>
-  <path class="edge" d="M170,240 C290,200 360,210 428,224" marker-end="url(#ah)"/>
-  <text class="elab" x="250" y="196">Hub, Machine</text>
-  <path class="edge" d="M380,262 C405,250 410,240 428,236" marker-end="url(#ah)"/>
-  <text class="elab" x="384" y="278">make_song</text>
-  <path class="edge" d="M580,220 C600,200 600,150 618,142" marker-end="url(#ah)"/>
-  <text class="elab" x="596" y="196">total</text>
-  <path class="edge" d="M580,232 L808,232" marker-end="url(#ah)"/>
-  <text class="elab" x="620" y="226">full_log, nodes_from</text>
-  <path class="edge" d="M770,146 C800,150 790,205 808,218" marker-end="url(#ah)"/>
-  <text class="elab" x="796" y="172">at</text>
-  <path class="edge" d="M95,276 V318 H885 V262" marker-end="url(#ah)"/>
-  <text class="elab" x="420" y="336">Hub(図で Hub かどうかを見る)</text>
-  <path class="edge" d="M305,296 V306 H870 V262" marker-end="url(#ah)" style="stroke-dasharray:4 3"/>
-  <text class="elab" x="600" y="300">make_song</text>
+  <path class="edge" d="M150,170 C170,120 230,120 262,106" marker-end="url(#ah)"/>
+  <text class="elab" x="150" y="128">例の台本</text>
+  <path class="edge" d="M170,198 L428,198" marker-end="url(#ah)"/>
+  <text class="elab" x="180" y="190">Machine make_song 録音 長さ</text>
+  <path class="edge" d="M330,106 C330,140 420,150 470,168" marker-end="url(#ah)"/>
+  <text class="elab" x="340" y="150">get_台本</text>
+  <path class="edge" d="M330,280 C330,250 430,240 470,228" marker-end="url(#ah)"/>
+  <text class="elab" x="250" y="250">mode seed 区切り 音色</text>
+  <path class="edge" d="M580,180 C610,170 600,110 628,100" marker-end="url(#ah)"/>
+  <text class="elab" x="596" y="150">song marks ticks</text>
+  <path class="edge" d="M580,215 C700,215 720,295 818,295" marker-end="url(#ah)"/>
+  <text class="elab" x="640" y="232">full_log 出来事ログ</text>
+  <path class="edge" d="M780,78 L818,78" marker-end="url(#ah)"/>
+  <text class="elab" x="782" y="44">player</text>
+  <path class="edge" d="M705,106 C705,200 895,190 895,278" marker-end="url(#ah)"/>
+  <text class="elab" x="780" y="185">player</text>
+  <path class="edge" d="M380,318 L818,318" marker-end="url(#ah)"/>
+  <text class="elab" x="600" y="312">mode 区切り</text>
+  <path class="edge" d="M95,226 V365 H935 V338" marker-end="url(#ah)"/>
+  <text class="elab" x="400" y="382">いまを見る 板(図の描き方は board.py)</text>
+  <path class="edge" d="M895,50 V24 H305 V48" marker-end="url(#ah)" style="stroke-dasharray:4 3"/>
+  <text class="elab" x="420" y="18">on_click が set_台本 を呼ぶ → get_台本 を読むセルが走る</text>
 
   <!-- セル -->
-  <g class="cell" id="A"><rect x="20" y="30" width="150" height="56" rx="10"/>
-    <text x="34" y="54" class="bold">import marimo</text><text x="34" y="74" class="mute">作る: mo</text></g>
-  <g class="cell" id="B"><rect x="230" y="30" width="150" height="56" rx="10"/>
-    <text x="244" y="54" class="bold">説明(md)</text><text x="244" y="74" class="mute">読む: mo</text></g>
-  <g class="cell" id="E"><rect x="20" y="220" width="150" height="56" rx="10"/>
-    <text x="34" y="244" class="bold">クラス</text><text x="34" y="264" class="mute">作る: Node Hub Machine</text></g>
-  <g class="cell" id="F"><rect x="230" y="240" width="150" height="56" rx="10"/>
-    <text x="244" y="264" class="bold">曲</text><text x="244" y="284" class="mute">作る: make_song</text></g>
-  <g class="cell" id="G"><rect x="430" y="200" width="150" height="56" rx="10"/>
-    <text x="444" y="224" class="bold">走らせる</text><text x="444" y="244" class="mute">作る: full_log total…</text></g>
-  <g class="cell" id="C"><rect x="620" y="110" width="150" height="56" rx="10"/>
-    <text x="634" y="134" class="bold">スライダー</text><text x="634" y="154" class="mute">作る: at</text></g>
-  <g class="cell" id="D"><rect x="810" y="200" width="150" height="62" rx="10"/>
-    <text x="824" y="224" class="bold">図と歌詞</text><text x="824" y="244" class="mute">mo.mermaid で描く</text></g>
+  <g class="cell" id="A"><rect x="20" y="50" width="150" height="56" rx="10"/>
+    <text x="34" y="74" class="bold">import marimo</text><text x="34" y="94" class="mute">作る: mo</text></g>
+  <g class="cell" id="I"><rect x="20" y="170" width="150" height="56" rx="10"/>
+    <text x="34" y="194" class="bold">読み込み</text><text x="34" y="214" class="mute">作る: Machine 板 録音…</text></g>
+  <g class="cell" id="S"><rect x="230" y="50" width="150" height="56" rx="10"/>
+    <text x="244" y="74" class="bold">台本(mo.state)</text><text x="244" y="94" class="mute">作る: get/set_台本</text></g>
+  <g class="cell" id="U"><rect x="230" y="280" width="150" height="56" rx="10"/>
+    <text x="244" y="304" class="bold">つまみ</text><text x="244" y="324" class="mute">作る: mode 区切り 音色</text></g>
+  <g class="cell" id="B"><rect x="430" y="50" width="150" height="56" rx="10"/>
+    <text x="444" y="74" class="bold">説明(md)</text><text x="444" y="94" class="mute">読む: mo</text></g>
+  <g class="cell" id="R"><rect x="430" y="170" width="150" height="56" rx="10"/>
+    <text x="444" y="194" class="bold">曲を作る</text><text x="444" y="214" class="mute">作る: song full_log…</text></g>
+  <g class="cell" id="P"><rect x="630" y="50" width="150" height="56" rx="10"/>
+    <text x="644" y="74" class="bold">再生器</text><text x="644" y="94" class="mute">作る: player</text></g>
+  <g class="cell" id="K"><rect x="820" y="50" width="150" height="56" rx="10"/>
+    <text x="834" y="74" class="bold">出来事のボタン</text><text x="834" y="94" class="mute">読む: player.t</text></g>
+  <g class="cell" id="D"><rect x="820" y="280" width="150" height="56" rx="10"/>
+    <text x="834" y="304" class="bold">図と帯</text><text x="834" y="324" class="mute">board.py の 板() で描く</text></g>
 </svg>
-<figcaption><code>mo</code> は説明・スライダー・図の3つが読むが、矢印は省いた。画面での並び(説明→スライダー→図→クラス…)と、この図の向きは関係ない。</figcaption>
+<figcaption><code>mo</code> はほぼ全部のセルが読むので矢印は省いた。読み込みのセルが作る名前(<code>Player</code> <code>RATE</code> <code>出来事</code> など)も、主なものだけ描いた。出来事のボタンは <code>get_台本</code> も読む。画面での並びと、この図の向きは関係ない。</figcaption>
 </figure>
 
 <h3>歌の状態機械との対応</h3>
@@ -154,12 +164,12 @@ def _(mo, total):          # ← 引数 = このセルが読む変数
 <h2>4. 守る決まり(はまりどころ)</h2>
 <div class="card">
 <ol>
-  <li><b>同じ名前の変数を2つのセルで作れない。</b>どちらが正しいか決まらないから。song.py の図のセルで <code>_now</code> のように <code>_</code> を頭に付けているのはこのため: <code>_</code> で始まる名前はそのセルの中だけのもので、他と被ってもよい。</li>
+  <li><b>同じ名前の変数を2つのセルで作れない。</b>どちらが正しいか決まらないから。song.py の図のセルで <code>_様</code> <code>_html</code> のように <code>_</code> を頭に付けているのはこのため: <code>_</code> で始まる名前はそのセルの中だけのもので、他と被ってもよい。</li>
   <li><b>中身の書き換え(mutation)は追わない。</b>別のセルで <code>verses.append(n7)</code> としても、<code>verses</code> を読むセルは走り直さない。marimo が見ているのは「変数を作った・読んだ」だけ。足すなら、そのリストを作っているセル(曲のセル)で足す。</li>
   <li><b>スライダーは変数に入れる。</b><code>at = mo.ui.slider(...)</code> のように名前を付けて初めて、値が変わったときに <code>at</code> を読むセルが走る。</li>
   <li><b>作ったセルの中では <code>.value</code> を読めない。</b>値を使うのは別のセル(song.py では図のセル)。</li>
-  <li><b>スライダーのセルが走り直すと、値は最初に戻る。</b>song.py でクラスや曲を直すと <code>total</code> が作り直され、スライダーのセルも走るので、歩数は 0 に戻る。</li>
-  <li><b>セルが作った状態は、走り直すたびに作り直される。</b>だから図のセルでは <code>make_song()</code> で機械を作り直している。Hub の <code>switch</code> のように歩くと変わる中身は、前の実行のものを使い回すと途中から始まってしまう。</li>
+  <li><b>部品のセルが走り直すと、値は最初に戻る。</b>song.py で出来事を押すと曲が作り直され、再生器のセルも走るので、再生位置は 0 に戻ってしまう。だから押した時刻を <code>mo.state</code>(<code>get_再開</code>)に残し、作り直した再生器をその時刻から始めている。</li>
+  <li><b>セルが作った状態は、走り直すたびに作り直される。</b>だから図を描く <code>board.py</code> の <code>図()</code> では <code>make_song()</code> で機械を作り直している。Hub の <code>switch</code> のように歩くと変わる中身は、前の実行のものを使い回すと途中から始まってしまう。</li>
 </ol>
 </div>
 
@@ -186,10 +196,10 @@ def _(mo, total):          # ← 引数 = このセルが読む変数
 
 <script>
   const say = {
-    C: "スライダーの値が変わると、at を読む「図と歌詞」だけが走る。スライダーのセル自体は走らないので、値はそのまま。",
-    E: "Node/Hub/Machine を作り直すと、それを読む曲・走らせる・図が走る。走らせるセルが total を作り直すので、スライダーも作り直され、歩数は 0 に戻る。",
-    F: "make_song が変わると、走らせる(16歩を数え直す)→ スライダー → 図 の順に走る。歩数は 0 に戻る。",
-    G: "full_log・total・nodes_from が作り直され、スライダーと図が走る。",
+    P: "再生器が pos(歩・何回目)と t を送るたびに、player を読む「図と帯」と「出来事のボタン」(押す時刻をラベルに出す)だけが走る。曲は作り直さない。",
+    U: "サイコロ・区切り・音色を変えると、曲を作る → 再生器 → ボタンと図 の順に走る。図は mode と 区切り を直接も読む。再生器は作り直されるので、再生位置は最初に戻る。",
+    K: "on_click が set_台本 を呼ぶと、get_台本 を読む「曲を作る」が走って全曲を作り直す。続いて再生器(get_再開 の時刻から始まる)と図が走る。ボタンのセルも player を読むので作り直される。",
+    I: "defs.py・machine.py・board.py などを直して再読み込みすると、読み込みのセルから届く先が全部走る。台本のセルも 例の台本 を読むので走り直し、押した出来事は例に戻る。",
     B: "説明のセルが作る変数は無い。矢印が出ていないので、走るのはそのセルだけ。"
   };
   const btns = document.querySelectorAll("#btns button");
