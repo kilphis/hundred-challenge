@@ -2,7 +2,7 @@
 
 目的: インタラクティブミュージックの**横の遷移**(どの行からどの行へ移るか)を状態遷移で表し、それを動かしながら見られる道具を作る。Drunken Sailor をゲームに組み込むとき、遷移を把握するための「道具を作るための道具」。
 
-いまの形: 紙に書いた Node / Hub / Machine(歌の1行=1状態、Early in the morning = hub)を marimo ノートブックに打ち、状態遷移図(Mermaid)で確かめる。
+いまの形: 紙に書いた Node / Hub / Machine(歌の1行=1状態、Early in the morning = hub)を marimo ノートブックに打ち、状態遷移図で確かめる。図は Mermaid をやめて自前の HTML/SVG(`図()`。カードの位置は 960×520 の座標で決め、CSS は `_css`。色相は `--h`(背景)と `_色相`(状態ごと))。
 
 - 見るだけ: `uv run marimo run song.py`(再生器・出来事のボタン・帯・図だけ出る)
 - 書き換えながら: `uv run marimo edit song.py`(コードを直すと図と歌詞の列が描き直る)
