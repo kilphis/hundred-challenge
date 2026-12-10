@@ -1,0 +1,46 @@
+filters:
+  and:
+    - file.path.startsWith("70_hundred_challenge/")
+    - file.path.endsWith("/okimochi.md")
+formulas:
+  dir: file.folder.split("/")[1]
+  day: number(formula.dir.split("_")[0])
+  note: file.asLink(formula.dir)
+  written: file.size > 60
+  titles: '"|01_shooting::縦スクロール弾幕シューティング(ターミナル)|02_gacha::ガチャ(ターミナル ANSI エフェクト)|03_bookstore::本屋のピックアップコーナー(Three.js)|04_hakoniwa::箱庭ゲーム(pygame-ce)|05_kaiwa_game::自作イラストのゲーム|06_image_grid::画像 → グリッド|07_ballgame::跳ね返るボールの最小ゲームループ(C#)|08_asset_stack::asset-stack|09_drive::自動運転ドライブ|10_archery::的当て / 的当て 3D|11_cart_archer::馬車とゴースト|12_gallery::成果物ギャラリー|13_typing_battle::Rust|14_farm::farm(Rust)|15_kibasen::騎馬戦(Rust + macroquad, WASM)|16_robot_surgery::ロボット手術シミュレーション(C# + Raylib-cs)|17_mouse_run::ネズミになってリビングと壁裏を走るゲーム(Three.js)|18_cloud_giant::雲の巨人(PixiJS)|19_samurai::侍の3Dモデル(Three.js)|20_samurai_duel::侍との立ち合い(Three.js)|21_mouse_climb::ネズミの壁のぼり(Three.js)|22_tda_tutorial::TDA 分析チュートリアル(Three.js)|23_task_board::画像解析タスク看板|24::(欠番)|25_tashousen::多将戦(Rust + macroquad)|26_boids::Boids で並列処理を学ぶ(Rust + macroquad + rayon)|27_vtuber::VTuber アバター(PixiJS)|28_blue_ball::青い球|29_markets::加工所と4マーケット(Rust + Bevy)|30_branch_predictor::分岐予測器を外から測る(C + clang, Apple M4)|31_zombie_konbini::ゾンビ街のコンビニ|32_boids_gpu::Boids GPU 版(Rust + wgpu)|33_pikmin_circle::円に集まる100体(ピクミン風、2D)|34_dungeon::ダンジョン探索(Python、端末)|35_konbini_3d::コンビニ店員 × ゾンビ街(3D版)|36_ruby_lisp::Ruby と Lisp の比較(コイン集めゲーム)|37_sand_boss::砂のボス戦(Rust + Bevy)|38_raft_river::筏で川下り(Rust + Bevy、一人称)|39_make_ten::メイクテン 2人対戦(Swift)|40_image_cards::金のフレーズ単語帳(各単語のイメージ効果、HTML)|41_walking_lantern::歩く灯籠(多脚の彫刻を IK で歩かせ、脚の付け根の曲げを見る。Three.js)|42_tsunami_evacuation::津波避難シミュレータ(Julia + Agents.jl + GLMakie)|43_dvorak_sheet::Programmer Dvorak のチートシート(SwiftUI)|44_pixel_dance::ドット絵のダンスと草原ラン(48x48、スカートの女性2キャラ。キャラ作成パネル、Zig → WASM のゲーム)|45_ppap_apple::PPAP のネタ動画(ピコ太郎の動画に Apple を足す)|46_devil_shooter::小悪魔シューティング(エフェクト重視の3D、Babylon.js)|47_unit_battle::ユニット召喚の陣取りバトル(Odin + raylib)|48_brush_love::筆書きアプリ(保存と取り消しだけ、Lua + LÖVE)|49_ice_puck::アイスホッケー風の駒飛ばし対戦(iPad の Web、Go)|50_portfolio::ポートフォリオサイト(B 自己紹介 → C 年表 → A 一覧。Astro)|51_where_compute::計算はどこでやる?(サーバ計算 vs 端末計算を通信量で比べる。Deno)|52_dsp_draw::ディジタル信号処理の問題を手書きで答えるゲーム(Elm)|53_paper_curl::端をつまんだ紙片が、幅方向に丸めると垂れなくなる現象のシミュレーション(Taichi)|54_balance_sheet::バランスシート探偵(BSを5段階のクイズで読み、怪しい科目を見抜く。Svelte 5 + Vite)|55_hum_to_song::鼻歌を曲にする(pYIN で音程 → コード・ベース・ドラムを付けて WAV/MIDI に。Python + librosa)|56_terminal_face::カメラの表情で動くターミナルの顔(目2つと口だけ。Python + MediaPipe)|57_adaptive_music::状況に合わせて曲のパートが出入りする、宝石運びゲームの適応的音楽(Godot)|58_swipe_games::スワイプの手触りで遊ぶミニゲーム10個と、スライドの15言語版(SwiftUI)|59_curling::フィルトレーション・カーリング(石のまわりの円の穴の数で点が決まる。Nim + raylib)|60_hum_variants::1つの鼻歌から曲調とテンポを変えた4曲を作って選ぶ(day55 の続き。Python)|61_game_center::ゲーセン経営シミュレーション(斜め見下ろしのドット絵。Go + Ebitengine)|62_daily_coin::今日のコイン(1日1回のガチャと全員のランキング。Elixir + Phoenix LiveView)|63_csound_zukan::Csound 楽器図鑑(MIDI を3パートに分けて鳴らし、楽器の音色を聞き比べる。Csound + WASM)|64::五度圏で作曲(調で使えるコードと次の候補を円の上で見て鳴らす。Flutter、Mac アプリ)|64_fifths_circle::五度圏で作曲(調で使えるコードと次の候補を円の上で見て鳴らす。Flutter、Mac アプリ)|65_tsp_town::巡回セールスマンの街(4つのアルゴリズムが巡回路を考える様子を眺める。D3.js + TypeScript)|66_guess_t::T を当てる(入力と出力の例から規則 T を推理する LTI システムの問題集。素の JS)|67_beat_ship::拍で働く船(Drunken Sailor の低い足踏みの拍に乗せて船の仕事をする帆船の箱庭。Lua + LÖVE 11.5)|68_otagei_mocap::オタ芸モーションキャプチャ(YouTube の動画から骨格を取り、光の棒の軌跡を眺める。Python + RTMPose + Rerun)|"'
+  title: if(formula.titles.contains("|" + formula.dir + "::"), formula.titles.split("|" + formula.dir + "::")[1].split("|")[0], "")
+properties:
+  formula.day:
+    displayName: Day
+  formula.note:
+    displayName: okimochi
+  formula.title:
+    displayName: 作ったもの
+  formula.written:
+    displayName: 書いた
+  file.mtime:
+    displayName: 更新
+views:
+  - type: table
+    name: すべて
+    order:
+      - formula.day
+      - formula.written
+      - formula.note
+      - formula.title
+      - file.mtime
+    sort:
+      - property: formula.day
+        direction: ASC
+  - type: table
+    name: 未記入
+    filters:
+      and:
+        - file.size <= 60
+    order:
+      - formula.day
+      - formula.note
+      - formula.title
+    sort:
+      - property: formula.day
+        direction: ASC

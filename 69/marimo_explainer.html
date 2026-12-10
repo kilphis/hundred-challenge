@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>marimo と「セルも状態遷移図」</title>
+<style>
+  :root {
+    --bg: #fafaf7; --fg: #1d2126; --mute: #5d6670; --card: #ffffff; --line: #d9dbd4;
+    --a: #c2410c; --a-bg: #fff1e8;   /* 書き換えたセル */
+    --b: #0f766e; --b-bg: #e6f6f3;   /* 走り直すセル */
+    --code: #eef0ea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171a; --fg: #e8eaec; --mute: #9aa3ab; --card: #1c2024; --line: #343a40;
+      --a: #fb923c; --a-bg: #2b1d14;
+      --b: #2dd4bf; --b-bg: #12282a;
+      --code: #23282d;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 16px/1.8 "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 16px 80px; }
+  h1 { font-size: 1.7rem; line-height: 1.4; margin: 0 0 4px; }
+  h2 { font-size: 1.25rem; margin: 56px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1rem; margin: 24px 0 4px; }
+  .lead { color: var(--mute); margin: 0 0 8px; }
+  code { background: var(--code); padding: 1px 6px; border-radius: 4px; font: 0.9em ui-monospace, Menlo, monospace; }
+  pre { background: var(--code); padding: 12px 16px; border-radius: 8px; overflow-x: auto; font: 0.88em/1.6 ui-monospace, Menlo, monospace; }
+  pre code { background: none; padding: 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 16px; margin: 16px 0; }
+  .fig { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 16px 0; }
+  .fig svg { width: 100%; height: auto; display: block; }
+  .fig figcaption { color: var(--mute); font-size: 0.88rem; margin-top: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+  th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { color: var(--mute); font-weight: 600; }
+  .hot { color: var(--a); font-weight: 700; } .run { color: var(--b); font-weight: 700; }
+
+  svg text { fill: var(--fg); font: 13px "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; }
+  svg .mute { fill: var(--mute); font-size: 11.5px; }
+  svg .bold { font-weight: 700; }
+  .cell rect { fill: var(--card); stroke: var(--line); stroke-width: 1.5; transition: fill .2s, stroke .2s; }
+  .cell.src rect { fill: var(--a-bg); stroke: var(--a); stroke-width: 2.5; }
+  .cell.run rect { fill: var(--b-bg); stroke: var(--b); stroke-width: 2.5; }
+  .edge { stroke: var(--mute); fill: none; stroke-width: 1.4; }
+  .elab { fill: var(--mute); font: 11px ui-monospace, Menlo, monospace; }
+
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+  .btns button { font: inherit; font-size: 0.9rem; padding: 4px 12px; border-radius: 999px;
+                 border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; }
+  .btns button.on { border-color: var(--a); color: var(--a); font-weight: 700; }
+  #say { min-height: 3.6em; margin: 4px 0 0; }
+  ol li, ul li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>marimo と「セルも状態遷移図」</h1>
+<p class="lead">day69 の <code>song.py</code> を例に。marimo は、セルどうしの依存を図(有向グラフ)として持ち、書き換えたセルから矢印をたどって、その先だけを走り直す。今日作った歌の状態機械と、同じ「矢印をたどる」仕組みでできている。</p>
+
+<h2>1. marimo とは</h2>
+<p>Python のノートブック。見た目は Jupyter と似ているが、決定的に違うのは<b>「どのセルをいつ走らせるか」を人ではなく marimo が決める</b>こと。</p>
+<div class="card">
+<ul>
+  <li><b>リアクティブ</b>: あるセルを直すと、そのセルが作った変数を読んでいるセルが自動で走り直す(表計算のセルと同じ)。</li>
+  <li><b>ファイルはただの <code>.py</code></b>: <code>song.py</code> をエディタで開けば、セル1つが <code>@app.cell</code> の付いた関数1つ。git の差分も読める。<code>python song.py</code> でスクリプトとしても動く。</li>
+  <li><b>アプリにもなる</b>: <code>marimo run</code> でコードを隠し、スライダーや図だけの画面として配れる。</li>
+</ul>
+</div>
+<table>
+  <tr><th></th><th>Jupyter</th><th>marimo</th></tr>
+  <tr><td>走らせる順番</td><td>人が押した順(上から順とは限らない)</td><td>依存の順(画面の並びとは関係ない)</td></tr>
+  <tr><td>セルを消したら</td><td>変数はメモリに残る(見えない状態)</td><td>その変数も消え、読んでいたセルはエラーになる</td></tr>
+  <tr><td>保存形式</td><td><code>.ipynb</code>(JSON。出力も入る)</td><td><code>.py</code>(コードだけ)</td></tr>
+  <tr><td>スライダー等</td><td>ipywidgets を別に入れて、コールバックを書く</td><td><code>mo.ui.slider</code> を変数に入れるだけ。値が変わると読んでいるセルが走る</td></tr>
+</table>
+
+<h2>2. セルはどう依存を書くか</h2>
+<p>marimo はセルの中身を読んで「どの変数を作るか(定義)」「どの変数を読むか(参照)」を調べる。ファイルにはそれが関数の形で書き出される。</p>
+<pre><code>@app.cell(hide_code=True)
+def _(mo, total):          # ← 引数 = このセルが読む変数
+    at = mo.ui.slider(0, total, value=0, step=1, label="歩数")
+    at
+    return (at,)           # ← 戻り値 = このセルが作る変数</code></pre>
+<p>引数と <code>return</code> は marimo が自動で書くので、自分で書く必要はない(エディタで直すと marimo が書き直す)。最後の行の式(ここでは <code>at</code>)がセルの出力として画面に出る。</p>
+
+<h2>3. song.py のセルの依存図</h2>
+<p>song.py の7つのセルを、「作った変数 → 読むセル」の矢印でつなぐとこうなる。ボタンを押すと、そのセルを書き換えたときに<span class="run">走り直すセル</span>が光る(<span class="hot">書き換えたセル</span>はオレンジ)。</p>
+<div class="btns" id="btns">
+  <button data-src="C" data-run="D">スライダーを動かす</button>
+  <button data-src="E" data-run="F G C D">クラス(Node/Hub/Machine)を直す</button>
+  <button data-src="F" data-run="G C D">曲(make_song)を直す</button>
+  <button data-src="G" data-run="C D">走らせるセルを直す</button>
+  <button data-src="B" data-run="">説明の文を直す</button>
+</div>
+<p id="say" class="lead">ボタンを押すと、ここに何が起きるかが出る。</p>
+<figure class="fig">
+<svg viewBox="0 0 980 345" role="img" aria-label="song.py のセル依存図">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color: var(--mute)"/>
+    </marker>
+  </defs>
+
+  <!-- 矢印 -->
+  <path class="edge" d="M170,248 L228,268" marker-end="url(#ah)"/>
+  <text class="elab" x="150" y="296">Node, Hub</text>
+  <path class="edge" d="M170,240 C290,200 360,210 428,224" marker-end="url(#ah)"/>
+  <text class="elab" x="250" y="196">Hub, Machine</text>
+  <path class="edge" d="M380,262 C405,250 410,240 428,236" marker-end="url(#ah)"/>
+  <text class="elab" x="384" y="278">make_song</text>
+  <path class="edge" d="M580,220 C600,200 600,150 618,142" marker-end="url(#ah)"/>
+  <text class="elab" x="596" y="196">total</text>
+  <path class="edge" d="M580,232 L808,232" marker-end="url(#ah)"/>
+  <text class="elab" x="620" y="226">full_log, nodes_from</text>
+  <path class="edge" d="M770,146 C800,150 790,205 808,218" marker-end="url(#ah)"/>
+  <text class="elab" x="796" y="172">at</text>
+  <path class="edge" d="M95,276 V318 H885 V262" marker-end="url(#ah)"/>
+  <text class="elab" x="420" y="336">Hub(図で Hub かどうかを見る)</text>
+  <path class="edge" d="M305,296 V306 H870 V262" marker-end="url(#ah)" style="stroke-dasharray:4 3"/>
+  <text class="elab" x="600" y="300">make_song</text>
+
+  <!-- セル -->
+  <g class="cell" id="A"><rect x="20" y="30" width="150" height="56" rx="10"/>
+    <text x="34" y="54" class="bold">import marimo</text><text x="34" y="74" class="mute">作る: mo</text></g>
+  <g class="cell" id="B"><rect x="230" y="30" width="150" height="56" rx="10"/>
+    <text x="244" y="54" class="bold">説明(md)</text><text x="244" y="74" class="mute">読む: mo</text></g>
+  <g class="cell" id="E"><rect x="20" y="220" width="150" height="56" rx="10"/>
+    <text x="34" y="244" class="bold">クラス</text><text x="34" y="264" class="mute">作る: Node Hub Machine</text></g>
+  <g class="cell" id="F"><rect x="230" y="240" width="150" height="56" rx="10"/>
+    <text x="244" y="264" class="bold">曲</text><text x="244" y="284" class="mute">作る: make_song</text></g>
+  <g class="cell" id="G"><rect x="430" y="200" width="150" height="56" rx="10"/>
+    <text x="444" y="224" class="bold">走らせる</text><text x="444" y="244" class="mute">作る: full_log total…</text></g>
+  <g class="cell" id="C"><rect x="620" y="110" width="150" height="56" rx="10"/>
+    <text x="634" y="134" class="bold">スライダー</text><text x="634" y="154" class="mute">作る: at</text></g>
+  <g class="cell" id="D"><rect x="810" y="200" width="150" height="62" rx="10"/>
+    <text x="824" y="224" class="bold">図と歌詞</text><text x="824" y="244" class="mute">mo.mermaid で描く</text></g>
+</svg>
+<figcaption><code>mo</code> は説明・スライダー・図の3つが読むが、矢印は省いた。画面での並び(説明→スライダー→図→クラス…)と、この図の向きは関係ない。</figcaption>
+</figure>
+
+<h3>歌の状態機械との対応</h3>
+<table>
+  <tr><th></th><th>今日の Machine</th><th>marimo</th></tr>
+  <tr><td>点</td><td>歌の1行(Node)</td><td>セル</td></tr>
+  <tr><td>矢印</td><td><code>go()</code> の行き先</td><td>「作った変数を読んでいる」</td></tr>
+  <tr><td>たどり方</td><td>1本だけ選んで進む(hub は switch で分かれ道を選ぶ)</td><td>書き換えたセルから、届く先を<b>全部</b>走らせる</td></tr>
+  <tr><td>ループ</td><td>ある(自分に戻る・hub に戻る)</td><td><b>許されない</b>。輪になるとエラー</td></tr>
+</table>
+
+<h2>4. 守る決まり(はまりどころ)</h2>
+<div class="card">
+<ol>
+  <li><b>同じ名前の変数を2つのセルで作れない。</b>どちらが正しいか決まらないから。song.py の図のセルで <code>_now</code> のように <code>_</code> を頭に付けているのはこのため: <code>_</code> で始まる名前はそのセルの中だけのもので、他と被ってもよい。</li>
+  <li><b>中身の書き換え(mutation)は追わない。</b>別のセルで <code>verses.append(n7)</code> としても、<code>verses</code> を読むセルは走り直さない。marimo が見ているのは「変数を作った・読んだ」だけ。足すなら、そのリストを作っているセル(曲のセル)で足す。</li>
+  <li><b>スライダーは変数に入れる。</b><code>at = mo.ui.slider(...)</code> のように名前を付けて初めて、値が変わったときに <code>at</code> を読むセルが走る。</li>
+  <li><b>作ったセルの中では <code>.value</code> を読めない。</b>値を使うのは別のセル(song.py では図のセル)。</li>
+  <li><b>スライダーのセルが走り直すと、値は最初に戻る。</b>song.py でクラスや曲を直すと <code>total</code> が作り直され、スライダーのセルも走るので、歩数は 0 に戻る。</li>
+  <li><b>セルが作った状態は、走り直すたびに作り直される。</b>だから図のセルでは <code>make_song()</code> で機械を作り直している。Hub の <code>switch</code> のように歩くと変わる中身は、前の実行のものを使い回すと途中から始まってしまう。</li>
+</ol>
+</div>
+
+<h2>5. コマンド</h2>
+<table>
+  <tr><th>やりたいこと</th><th>コマンド(69 のフォルダで)</th></tr>
+  <tr><td>コードを書き換えながら見る</td><td><code>uv run marimo edit song.py</code>(ブラウザで開く)</td></tr>
+  <tr><td>図とスライダーだけの画面</td><td><code>uv run marimo run song.py</code></td></tr>
+  <tr><td>決まりに違反していないか調べる</td><td><code>uv run marimo check song.py</code></td></tr>
+  <tr><td>動かない1枚の HTML に書き出す</td><td><code>uv run marimo export html song.py -o song.html</code></td></tr>
+  <tr><td>スクリプトとして最後まで走らせる</td><td><code>uv run python song.py</code></td></tr>
+</table>
+<p>edit で開いた画面では、セルの右上の ▶ か <code>Ctrl+Enter</code>(Mac は <code>Cmd+Enter</code>)で走らせる。走らせると、依存の先は自動で走る。</p>
+
+<h2>6. 手で試す</h2>
+<div class="card">
+<ol>
+  <li><code>marimo edit</code> で開き、曲のセルの <code>verses=[n5, n6, n4]</code> を <code>[n6, n5, n4]</code> に変えて走らせる。図と歌詞の順が変わり、歩数が 0 に戻るのを見る(3 の図の「曲を直す」と同じ)。</li>
+  <li>曲のセルに <code>n7 = Node("Put him in the scuppers with a hosepipe on him", repeat=3, name="7")</code> を足し、<code>verses</code> と <code>for</code> の列にも入れる。図に 7 が増える。</li>
+  <li>新しいセルで <code>total = 3</code> と書いて走らせる。「同じ名前を2つのセルで作れない」エラーを見たら、そのセルを消す。</li>
+</ol>
+</div>
+</main>
+
+<script>
+  const say = {
+    C: "スライダーの値が変わると、at を読む「図と歌詞」だけが走る。スライダーのセル自体は走らないので、値はそのまま。",
+    E: "Node/Hub/Machine を作り直すと、それを読む曲・走らせる・図が走る。走らせるセルが total を作り直すので、スライダーも作り直され、歩数は 0 に戻る。",
+    F: "make_song が変わると、走らせる(16歩を数え直す)→ スライダー → 図 の順に走る。歩数は 0 に戻る。",
+    G: "full_log・total・nodes_from が作り直され、スライダーと図が走る。",
+    B: "説明のセルが作る変数は無い。矢印が出ていないので、走るのはそのセルだけ。"
+  };
+  const btns = document.querySelectorAll("#btns button");
+  btns.forEach(b => b.addEventListener("click", () => {
+    btns.forEach(x => x.classList.toggle("on", x === b));
+    document.querySelectorAll(".cell").forEach(g => g.classList.remove("src", "run"));
+    document.getElementById(b.dataset.src).classList.add("src");
+    b.dataset.run.split(" ").filter(Boolean).forEach(id => document.getElementById(id).classList.add("run"));
+    document.getElementById("say").textContent = say[b.dataset.src];
+  }));
+</script>
+</body>
+</html>
