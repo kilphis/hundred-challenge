@@ -200,11 +200,11 @@ def _(再生):
 def _(DiceHub, Hub, Node):
     def make_song(weights=None, rng=None):
         # weights が None なら紙どおり(交互)、あればサイコロの hub
-        n1 = Node("What will we do with a drunken sailor?", repeat=3, name="1")
+        n1 = Node("What will we do with a drunken sailor?", repeat=3, name="1", tune="sailor")  # 歌声
         n3 = Node("Way hay and up she rises", repeat=3, name="3", tune="chorus")
         n4 = Node("That's what we do with a drunken sailor", repeat=3, name="4")
         n5 = Node("Shave his belly with a rusty razor", repeat=3, name="5")
-        n6 = Node("Put him in a long boat till he's sober", repeat=3, name="6")
+        n6 = Node("Put him in a long boat till he's sober", repeat=3, name="6", tune="longboat")  # 歌声
         if weights is None:
             hub = Hub("Early in the morning", chorus=n3, verses=[n5, n6, n4], name="2")
         else:
@@ -268,7 +268,8 @@ def _(EVENTS, Hub, MAX_STEPS, Machine, RATE, WEIGHTS, events, make_song, mode, n
 def _():
     # 旋律の定義(調整はここだけ)。D ドリアン、1拍 = 4分音符。(音名, 拍)
     # 1行を3回歌うとき、1回目・2回目・3回目で節が変わる(A → G → A で上がって終わる)
-    TEMPO = 200  # 1分あたりの4分音符の数
+    TEMPO = 104  # 1分あたりの4分音符の数。day67 の歌声(踏み鳴らしの持ち場 bpm=104)に合わせる
+    KEY = -5  # 合成の音を何半音動かすか。day67 の歌声は D ドリアンを5半音下げた A ドリアン(transpose=-5)
     TUNES = {
         "verse": [  # What shall we do with the drun-ken sai-lor
             [("A4", .5), ("A4", .25), ("A4", .25), ("A4", .5), ("A4", .25), ("A4", .25), ("A4", .5), ("D4", .5), ("F4", .5), ("A4", .5)],
@@ -286,18 +287,30 @@ def _():
     }
     # 伴奏の根音(行ごと)。1回目 D、2回目 C、3回目 D、hub は C → D
     BASS = {"verse": ["D3", "C3", "D3"], "chorus": ["D3", "C3", "D3"], "hub": ["D3"]}
-    return BASS, TEMPO, TUNES
+    BASS["sailor"] = BASS["longboat"] = BASS["verse"]
+
+    # 歌声(day67 の VOICEVOX の録音)。この tune の状態は、合成の代わりに wav から行を切り出して鳴らす
+    # wav の中身: 32拍のループ。前半16拍 = 音頭取り(1行4拍 ×3 + Early in the morning)、後半16拍 = 大勢が同じ節で応える
+    SINGER = "青山龍星"  # 音頭取りの声。ほか 玄野武宏 / 麒ヶ島宗麟 / 剣崎雌雄、"crowd" で大勢(後半を使う)
+    VOCALS = {
+        "sailor": "from67/vocal/en/{who}_stomp.wav",  # 状態1
+        "longboat": "from67/vocal/en/verses/longboat_{who}.wav",  # 状態6
+    }
+    VOCAL_GAIN = 4.0  # 合成の音量に揃える倍率(歌は息継ぎで隙間があるので、RMS を揃えると大きめになる)
+    return BASS, KEY, SINGER, TEMPO, TUNES, VOCALS, VOCAL_GAIN
 
 
 @app.cell
-def _(BASS, TEMPO, TUNES):
+def _(BASS, KEY, SINGER, TEMPO, TUNES, VOCALS, VOCAL_GAIN, mo):
+    import wave
+
     import numpy as np
 
     RATE = 22050
     _semi = {"C": -9, "D": -7, "E": -5, "F": -4, "G": -2, "A": 0, "B": 2}
 
     def hz(name):
-        return 440.0 * 2 ** ((_semi[name[0]] + 12 * (int(name[1]) - 4)) / 12)
+        return 440.0 * 2 ** ((_semi[name[0]] + 12 * (int(name[1]) - 4) + KEY) / 12)
 
     def tone(f, sec, amps):
         # 倍音を足した音(手回しオルガン風)。頭は速く立ち上がり、尻は少し減衰
@@ -306,17 +319,37 @@ def _(BASS, TEMPO, TUNES):
         env = np.minimum(1, t / 0.01) * np.exp(-1.5 * t) * np.minimum(1, (sec - t) / 0.03)
         return w * env
 
+    def bass_audio(kind, k, n):
+        b = tone(hz(BASS[kind][k % len(BASS[kind])]), n / RATE, [1, .3])[:n]
+        return 0.6 * np.pad(b, (0, n - len(b)))
+
     def line_audio(kind, k):
         notes = TUNES[kind][k % len(TUNES[kind])]
         beat = 60 / TEMPO
         mel = np.concatenate([tone(hz(n), d * beat, [1, .5, .3, .15]) for n, d in notes])
-        bass = tone(hz(BASS[kind][k % len(BASS[kind])]), len(mel) / RATE, [1, .3])[: len(mel)]
-        return mel + 0.6 * np.pad(bass, (0, len(mel) - len(bass)))
+        return mel + bass_audio(kind, k, len(mel))
+
+    def load_wav(path):
+        # 44.1kHz の16bitモノラルを読み、隣り合う2つを平均して RATE(22.05kHz)に落とす
+        with wave.open(str(path)) as w:
+            x = np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(np.float64) / 32768
+        return (x[0::2] + x[1::2])[: len(x) // 2] / 2
+
+    _PRE = 0.04  # 行の頭の子音が拍より少し前に出ているので、その分だけ手前から切る(秒)
+
+    def vocal_audio(kind, k):
+        # wav の k 行目(0〜2)を4拍ぶん切り出す。大勢なら後半16拍から
+        x = load_wav(mo.notebook_dir() / VOCALS[kind].format(who=SINGER))
+        beat = 60 / TEMPO
+        n = round(4 * beat * RATE)
+        start = round(((16 if SINGER == "crowd" else 0) + 4 * (k % 3)) * beat * RATE - _PRE * RATE)
+        voice = np.take(x, np.arange(start, start + n), mode="wrap")  # 1行目の手前はループの末尾に回り込んでいる
+        return VOCAL_GAIN * voice + bass_audio(kind, k, n)
 
     テープ = []  # 再生 した音をここに貯める(ノートブックは音をサーバで鳴らせないので、録って最後にまとめて渡す)
 
     def 再生(tune, k):
-        テープ.append(line_audio(tune, k))
+        テープ.append(vocal_audio(tune, k) if tune in VOCALS else line_audio(tune, k))
     return RATE, np, テープ, 再生
 
 

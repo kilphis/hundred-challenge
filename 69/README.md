@@ -7,7 +7,12 @@
 - 見るだけ: `uv run marimo run song.py`(図と歩数のスライダーだけ出る)
 - 書き換えながら: `uv run marimo edit song.py`(コードを直すと図と歌詞の列が描き直る)
 
-音: 紙の `sing` の `print(self.line)` を `再生(self.tune, k)` に置き換えた。機械を最後まで回すと各状態がテープに自分の行を録り、上の再生ボタン1つで全曲(16歩・約38秒)が鳴る。節は状態ごとの `tune`(verse / chorus / hub)、旋律と速さは `TUNES` / `TEMPO` のセル。合成は numpy(手回しオルガン風、伴奏は根音だけ)。
+音: 紙の `sing` の `print(self.line)` を `再生(self.tune, k)` に置き換えた。機械を最後まで回すと各状態がテープに自分の行を録り、上の再生ボタン1つで全曲(16歩・約74秒)が鳴る。節は状態ごとの `tune`(sailor / longboat / verse / chorus / hub)、旋律と速さは `TUNES` / `TEMPO` のセル。
+
+- 状態 1(`sailor`)と 6(`longboat`)は day67 の歌声の wav から行ごとに4拍ずつ切り出して鳴らす(`VOCALS`・`SINGER`。既定は音頭取り 青山龍星、`"crowd"` で大勢)。下に合成の根音を敷く
+- 残り(3・4・5・2)は numpy の合成(手回しオルガン風、伴奏は根音だけ)
+- テンポとキーは歌声に合わせた: `TEMPO = 104`(day67 の踏み鳴らしの bpm)、`KEY = -5`(D ドリアン → A ドリアン)。歌声は合成より1オクターブ低い
+- 歌声の音量は `VOCAL_GAIN`
 
 図はコードから作る(`nodes_from` が `go` の行き先をたどる)。状態や替え詞を足せば図にも出る。
 
@@ -20,7 +25,7 @@
 
 marimo の解説: `marimo_explainer.html`(セルの依存図・決まり・コマンド)
 
-day67 から写した素材: `from67/`(day67 と同じ並び。歌声は状態 1 = `vocal/en/*_stomp.wav`、状態 6 = `vocal/en/verses/longboat_*.wav`、各4人+大勢。`tools/gen_vocal.py` は `from67/defs.lua` を読んで `from67/vocal/` に書く)。song.py からはまだ使っていない。
+day67 から写した素材: `from67/`(day67 と同じ並び。歌声は状態 1 = `vocal/en/*_stomp.wav`、状態 6 = `vocal/en/verses/longboat_*.wav`、各4人+大勢。`tools/gen_vocal.py` は `from67/defs.lua` を読んで `from67/vocal/` に書く)。song.py の状態 1・6 で使っている。
 
  出来事ボタンで予約→実行
      song.py に「嵐・到着・乗客が増える」のボタンを足します。押すと遷移が予約され、図の矢印が点滅して、行の終わりで実行されます。命令した時刻と実行された時刻のずれも出します。CLAUDE.md の「見たい流れ」にいちばん近い案です
