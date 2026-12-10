@@ -19,45 +19,82 @@ def _(mo):
     歌の1行が1つの状態、**Early in the morning** が hub。
     hub は `switch` で「サビ(Way hay)」と「次の替え詞」を交互に選ぶ。
 
+    **サイコロ**にすると、hub からの分かれ道を矢印の重み(確率)で選ぶ。
+    出来事は行き先を命令せず、重みを掛け算で傾けるだけ。矢印の太さと数字が重み。
+    オレンジの矢印 = いまの点から次に行きうる矢印。
+
     下のコードを書き換えると、図と歌詞の列がその場で描き直る。
     """)
     return
 
 
-@app.cell(hide_code=True)
-def _(RATE, mo, song, total):
-    mo.vstack([mo.md(f"**全部を歌う**({total} 歩・{len(song) / RATE:.0f} 秒)"), mo.audio(song, rate=RATE)])
-    return
+@app.cell
+def _():
+    # hub からの矢印の重み(調整はここだけ)。キーは行き先の番号、"終" は歌を終える
+    WEIGHTS = {"3": 2.0, "5": 1.0, "6": 1.0, "4": 1.0, "終": 0.5}
+    # 出来事 → 重みに掛ける倍率。行き先は命令しない、傾けるだけ
+    EVENTS = {
+        "嵐": {"3": 4.0},  # サビ(Way hay)へ寄る
+        "到着が近い": {"4": 3.0, "終": 4.0},  # 締めの行と終わりへ寄る
+    }
+    MAX_STEPS = 40  # サイコロで終わらないときの打ち切り
+    return EVENTS, MAX_STEPS, WEIGHTS
 
 
 @app.cell(hide_code=True)
-def _(mo, total):
-    at = mo.ui.slider(0, total, value=0, step=1, label="歩数", show_value=True, full_width=True)
-    at
-    return (at,)
+def _(EVENTS, mo):
+    mode = mo.ui.radio(["紙(交互)", "サイコロ"], value="サイコロ", label="hub の選び方", inline=True)
+    events = mo.ui.multiselect(list(EVENTS), label="出来事(重みを傾ける)")
+    seed = mo.ui.number(start=0, stop=9999, value=0, label="サイコロの種")
+    mo.hstack([mode, events, seed], justify="start", gap=2)
+    return events, mode, seed
 
 
 @app.cell(hide_code=True)
-def _(Hub, at, full_log, make_song, mo, nodes_from):
-    def label(n):
+def _(RATE, marks, mo, song, total):
+    from player import Player  # anywidget。鳴らしながら、いま何歩目の何回目かを返す
+
+    player = mo.ui.anywidget(Player(song, RATE, marks, total))
+    mo.vstack([mo.md(f"**全部を歌う**({total} 歩・{len(song) / RATE:.0f} 秒)。再生すると図の光が音について進む"), player])
+    return (player,)
+
+
+@app.cell(hide_code=True)
+def _(Hub, at, cut, full_log, make_song, mo, nodes_from, weights):
+    def label(n, k=None):
         rep = f" ×{n.repeat}" if n.repeat > 1 else ""
+        if k is not None and n.repeat > 1:
+            rep += f" ▶{k + 1}/{n.repeat}"  # いま何回目を歌っているか
         return f'{n.name}["{n.name}. {n.line}{rep}"]'
 
-    def diagram(start, now, done):
+    def diagram(start, now, done, step, k):
         nodes = nodes_from(start)
         out = ["flowchart LR"]
+        styles = []  # 矢印ごとの (出どころ, 太さ)。linkStyle は矢印を書いた順の番号で指す
+
+        def edge(src, text, width=2):
+            out.append(text)
+            styles.append((src, width))
+
         for n in nodes:
-            out.append(f"  s{label(n)}")
+            out.append(f"  s{label(n, k if n is now else None)}")
         for n in nodes:
             if n.repeat > 1:
-                out.append(f"  s{n.name} -- ×{n.repeat} --> s{n.name}")
-            if isinstance(n, Hub):
-                out.append(f"  s{n.name} -- switch=True --> s{n.chorus.name}")
+                edge(n, f"  s{n.name} -- ×{n.repeat} --> s{n.name}")
+            if hasattr(n, "odds"):  # サイコロの hub: 太さと数字が重み
+                for to, p in n.odds().items():
+                    dst = "END((終))" if to == "終" else f"s{to}"
+                    edge(n, f'  s{n.name} -->|"{n.weights[to]:g} · {p:.0%}"| {dst}', 1 + 10 * p)
+            elif isinstance(n, Hub):
+                edge(n, f"  s{n.name} -- switch=True --> s{n.chorus.name}")
                 for i, v in enumerate(n.verses, 1):
-                    out.append(f"  s{n.name} -. switch=False 替え詞{i} .-> s{v.name}")
-                out.append(f"  s{n.name} -. 替え詞が尽きた .-> END((終))")
+                    edge(n, f"  s{n.name} -. switch=False 替え詞{i} .-> s{v.name}")
+                edge(n, f"  s{n.name} -. 替え詞が尽きた .-> END((終))")
             elif n.hub is not None:
-                out.append(f"  s{n.name} --> s{n.hub.name}")
+                edge(n, f"  s{n.name} --> s{n.hub.name}")
+        for i, (src, w) in enumerate(styles):
+            color = "#e67e22" if src is now else "#999"
+            out.append(f"  linkStyle {i} stroke-width:{w:.1f}px,stroke:{color}")
         out.append("  classDef now fill:#f5b041,stroke:#b9770e,stroke-width:3px,color:#000")
         out.append("  classDef done fill:#d6eaf8,stroke:#5d8aa8")
         for n in nodes:
@@ -65,14 +102,15 @@ def _(Hub, at, full_log, make_song, mo, nodes_from):
                 out.append(f"  class s{n.name} now")
             elif n in done:
                 out.append(f"  class s{n.name} done")
-        if now is None and at.value > 0:
+        if now is None and at.value > 0 and not cut:
             out.append("  class END now")
         return "\n".join(out)
 
-    _shown = full_log[: at.value]
-    _now = full_log[at.value][0] if at.value < len(full_log) else None
+    _step, _k = player.value["pos"]  # 再生器が送ってくる [歩, 何回目]
+    _shown = full_log[:_step]
+    _now = full_log[_step][0] if _step < len(full_log) else None
     _done = [n for n, _ in _shown]
-    _start = make_song()  # 図は作り直した機械から描く(同じ形)
+    _start = make_song(weights)  # 図は作り直した機械から描く(同じ形・同じ重み)
     # full_log の状態と図の状態は別物なので、番号で照らし合わせる
     _by = {n.name: n for n in nodes_from(_start)}
     _now2 = _by[_now.name] if _now is not None else None
@@ -81,13 +119,15 @@ def _(Hub, at, full_log, make_song, mo, nodes_from):
     _lines = []
     for _i, (_n, _sung) in enumerate(_shown, 1):
         _lines.append(f"**{_i}.** `{_n.name}`  " + " / ".join(_sung))
-    _next = f"次に歌う: **{_now.name}. {_now.line}**" if _now else "**終わり**"
+    _next = f"次に歌う: **{_now.name}. {_now.line}**" if _now else ("**上限で打ち切り**" if cut else "**終わり**")
+    _path = "通った道: " + " → ".join(n.name for n, _ in full_log) + (" → …" if cut else " → 終")
 
     mo.vstack(
         [
-            mo.mermaid(diagram(_start, _now2, _done2)),
+            mo.mermaid(diagram(_start, _now2, _done2, _step, _k)),
             mo.md(_next),
-            mo.md("\n\n".join(_lines) if _lines else "_(まだ何も歌っていない。歩数を進める)_"),
+            mo.md(_path),
+            mo.md("\n\n".join(_lines) if _lines else "_(まだ何も歌っていない。再生するか「次の歩 ▶」を押す)_"),
         ]
     )
     return
@@ -126,6 +166,24 @@ def _(再生):
             self.switch = True
             return next(self._left, None)
 
+    class DiceHub(Hub):
+        # 紙の Hub の switch(交互)を、重みつきのサイコロに替えたもの。紙には無い
+        def __init__(self, line, chorus, verses, weights, rng=None, name=""):
+            super().__init__(line, chorus, verses, name=name)
+            self.weights = weights  # {行き先の番号: 重み}
+            self.rng = rng
+
+        def odds(self):
+            # 行き先の番号 → 確率。図の太さと数字にも使う
+            total = sum(self.weights.values())
+            return {k: w / total for k, w in self.weights.items() if w > 0}
+
+        def go(self):
+            odds = self.odds()
+            pick = self.rng.choices(list(odds), weights=list(odds.values()))[0]
+            by = {n.name: n for n in (self.chorus, *self.verses)}
+            return by.get(pick)  # "終" は None = 歌い終わり
+
     class Machine:
         def __init__(self, start):
             self.current = start
@@ -135,18 +193,22 @@ def _(再生):
             self.log.append((self.current, self.current.sing()))
             self.current = self.current.go()
             return self.current is not None
-    return Hub, Machine, Node
+    return DiceHub, Hub, Machine, Node
 
 
 @app.cell
-def _(Hub, Node):
-    def make_song():
+def _(DiceHub, Hub, Node):
+    def make_song(weights=None, rng=None):
+        # weights が None なら紙どおり(交互)、あればサイコロの hub
         n1 = Node("What will we do with a drunken sailor?", repeat=3, name="1")
         n3 = Node("Way hay and up she rises", repeat=3, name="3", tune="chorus")
         n4 = Node("That's what we do with a drunken sailor", repeat=3, name="4")
         n5 = Node("Shave his belly with a rusty razor", repeat=3, name="5")
         n6 = Node("Put him in a long boat till he's sober", repeat=3, name="6")
-        hub = Hub("Early in the morning", chorus=n3, verses=[n5, n6, n4], name="2")
+        if weights is None:
+            hub = Hub("Early in the morning", chorus=n3, verses=[n5, n6, n4], name="2")
+        else:
+            hub = DiceHub("Early in the morning", chorus=n3, verses=[n5, n6, n4], weights=weights, rng=rng, name="2")
         for n in (n1, n3, n4, n5, n6):
             n.hub = hub
         return n1
@@ -155,15 +217,35 @@ def _(Hub, Node):
 
 
 @app.cell
-def _(Hub, Machine, make_song, np, テープ):
+def _(EVENTS, Hub, MAX_STEPS, Machine, WEIGHTS, events, make_song, mode, np, seed, テープ):
+    import random
+
+    def tilted(names):
+        # 出来事ごとの倍率を重みに掛ける
+        w = dict(WEIGHTS)
+        for e in names:
+            for k, f in EVENTS[e].items():
+                w[k] *= f
+        return w
+
+    weights = tilted(events.value) if mode.value == "サイコロ" else None
     # 最後まで走らせる。各状態の sing が 再生 を呼ぶので、回し終えるとテープに全曲が入っている
     テープ.clear()
-    _m = Machine(make_song())
-    while _m.step():
+    _m = Machine(make_song(weights, random.Random(seed.value)))
+    while _m.step() and len(_m.log) < MAX_STEPS:
         pass
+    cut = _m.current is not None  # 上限で打ち切ったか
     full_log = _m.log
     total = len(full_log)
     song = np.concatenate(テープ)
+
+    # 各行の始まりの秒(再生器が再生位置 → 歩を引くための表)。sing は repeat 回 再生 を呼ぶので、テープと順に対応する
+    marks, _t, _i = [], 0.0, 0
+    for _step, (_n, _sung) in enumerate(full_log):
+        for _k in range(len(_sung)):
+            marks.append([_step, _k, round(_t, 4)])
+            _t += len(テープ[_i]) / RATE
+            _i += 1
 
 
     def nodes_from(start):
@@ -179,7 +261,7 @@ def _(Hub, Machine, make_song, np, テープ):
             else:
                 todo.append(n.hub)
         return seen
-    return full_log, nodes_from, song, total
+    return cut, full_log, nodes_from, song, total, weights
 
 
 @app.cell
