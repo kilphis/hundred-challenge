@@ -2,12 +2,12 @@
 
 目的: インタラクティブミュージックの**横の遷移**(どの行からどの行へ移るか)を状態遷移で表し、それを動かしながら見られる道具を作る。Drunken Sailor をゲームに組み込むとき、遷移を把握するための「道具を作るための道具」。
 
-いまの形: 紙に書いた Node / Hub / Machine(歌の1行=1状態、Early in the morning = hub)を marimo ノートブックに打ち、状態遷移図で確かめる。図は Mermaid をやめて自前の HTML/SVG(`図()`。カードの位置は 960×520 の座標で決め、CSS は `_css`。色相は `--h`(背景)と `_色相`(状態ごと))。
+いまの形: 紙に書いた Node / Hub / Machine(歌の1行=1状態、Early in the morning = hub)を marimo ノートブックに打ち、状態遷移図で確かめる。図は Mermaid をやめて自前の HTML/SVG(`board.py` の `図()`。カードの位置は 960×520 の座標で決め、CSS は `board.css`。色相は `--h`(背景)と `defs.py` の `色相`(状態ごと))。
 
 - 見るだけ: `uv run marimo run song.py`(再生器・出来事のボタン・帯・図だけ出る)
 - 書き換えながら: `uv run marimo edit song.py`(コードを直すと図と歌詞の列が描き直る)
 
-音: 紙の `sing` の `print(self.line)` を `再生(self.tune, k)` に置き換えた。機械を最後まで回すと各状態がテープに自分の行を録り、上の再生ボタン1つで全曲が鳴る(サイコロしだいで長さが変わる。例: 34歩・約157秒)。節は状態ごとの `tune`(sailor / hub / chorus / thats / shave / longboat)、旋律と速さは `TUNES` / `TEMPO` のセル。
+音: 紙の `sing` の `print(self.line)` を `再生(self.tune, k)` に置き換えた。機械を最後まで回すと各状態がテープに自分の行を録り、上の再生ボタン1つで全曲が鳴る(サイコロしだいで長さが変わる。例: 34歩・約157秒)。節は状態ごとの `tune`(sailor / hub / chorus / thats / shave / longboat)、旋律と速さは `defs.py` の `TUNES` / `TEMPO`。
 
 - **既定の音は楽団**(`band.py`、2026-12-10)。VOICEVOX の歌を繰り返し聞くのが辛いので、楽器が旋律を弾く。状態ごとに旋律の楽器が違い(1・2 手風琴 / 3 手風琴+弓 / 4 笛 / 5 弓 / 6 はじく弦)、乗客で 足踏み+手拍子 → 裏拍の和音 → 1オクターブ下 → 3度上 と加わる。同じ行も3通りの揺れで鳴らす。調整は `band.py` の上の `LEADS`・`LAYERS`・`GAIN`・`SWING`。聞く見本: `shots/band_全部の楽器.wav`・`shots/band_例の台本.wav`
 - 「音色」を「歌声」にすると、以下の歌声に戻る。全部の状態を歌声で鳴らす。wav から行ごとに4拍ずつ切り出す(`VOCALS`・`SINGER`。既定は音頭取り 青山龍星、`"crowd"` で大勢)。下に合成の根音を敷く
