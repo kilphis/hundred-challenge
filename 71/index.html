@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>かくす — 写真の個人情報を端末の中で隠す</title>
+<style>
+:root { --h: 205; --bg: hsl(var(--h) 25% 9%); --panel: hsl(var(--h) 22% 14%); --line: hsl(var(--h) 18% 24%);
+  --fg: hsl(var(--h) 20% 92%); --dim: hsl(var(--h) 12% 65%); --ac: hsl(var(--h) 85% 62%); --ac2: hsl(var(--h) 85% 45%); --warn: hsl(38 90% 62%); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 20px 16px 60px; }
+h1 { font-size: 26px; letter-spacing: .08em; margin: 8px 0 2px; }
+h1 small { font-size: 13px; letter-spacing: .02em; color: var(--dim); font-weight: 400; margin-left: 8px; }
+.badge { display: inline-flex; gap: 8px; align-items: center; padding: 6px 12px; border: 1px solid var(--line); border-radius: 99px;
+  background: var(--panel); font-size: 14px; margin: 8px 0 16px; }
+.badge i { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+#drop { border: 2px dashed var(--line); border-radius: 16px; padding: 40px 16px; text-align: center; background: var(--panel); transition: .15s; }
+body.over #drop { border-color: var(--ac); background: hsl(var(--h) 30% 18%); }
+#drop p { margin: 6px 0; color: var(--dim); }
+button, .btn { font: inherit; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  padding: 9px 16px; cursor: pointer; min-height: 44px; }
+button:hover { border-color: var(--ac); }
+button.main { background: var(--ac2); border-color: var(--ac); font-weight: 600; }
+button:disabled { opacity: .4; cursor: default; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin-top: 14px; }
+#editor { display: none; }
+body.loaded #editor { display: block; }
+body.loaded #drop { display: none; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; background: transparent; }
+.seg button.on { background: var(--ac2); }
+.sp { flex: 1; }
+#stage { background: #000 repeating-conic-gradient(#222 0 25%, #1a1a1a 0 50%) 0 0/20px 20px; border-radius: 12px; overflow: hidden; line-height: 0; }
+canvas { width: 100%; height: auto; display: block; touch-action: none; cursor: crosshair; }
+.hint { color: var(--dim); font-size: 14px; margin: 8px 0; }
+.warn { color: var(--warn); font-size: 14px; min-height: 1.6em; }
+section.info { margin-top: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 12px 16px; }
+section.info h2 { font-size: 15px; margin: 0 0 6px; letter-spacing: .04em; }
+section.info ul { margin: 4px 0; padding-left: 20px; font-size: 14px; }
+.gone { color: #4ade80; font-size: 14px; margin-top: 6px; }
+.loc { color: var(--warn); }
+footer { margin-top: 30px; color: var(--dim); font-size: 13px; }
+details { margin-top: 10px; font-size: 14px; color: var(--dim); }
+select { font: inherit; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; min-height: 44px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>かくす<small>写真の個人情報を、端末の中で隠す</small></h1>
+  <div class="badge"><i></i>この写真は送信されません。処理はこの端末の中だけで行います</div>
+
+  <div id="drop">
+    <p style="font-size:18px;color:var(--fg)">写真をここに置く(貼り付けも可)</p>
+    <p>顔・表札・書類の文字を四角で隠します。位置情報も消します</p>
+    <div class="row">
+      <button class="main" id="pick">写真を選ぶ</button>
+      <button id="sample">サンプルで試す</button>
+    </div>
+    <input type="file" id="file" accept="image/*" hidden>
+  </div>
+
+  <div id="editor">
+    <div class="bar">
+      <div class="seg" id="modes">
+        <button data-m="fill" class="on">塗りつぶし</button>
+        <button data-m="mosaic">モザイク</button>
+        <button data-m="blur">ぼかし</button>
+      </div>
+      <button id="undo" disabled>1つ戻す</button>
+      <button id="reset" disabled>全部戻す</button>
+      <span class="sp"></span>
+      <button id="other">別の写真</button>
+    </div>
+    <div class="hint">隠したいところを、指かマウスでなぞって四角にします</div>
+    <div class="warn" id="warn"></div>
+    <div id="stage"><canvas id="cv"></canvas></div>
+    <div class="bar" style="margin-top:12px">
+      <select id="fmt"><option value="image/jpeg">JPEG(軽い)</option><option value="image/png">PNG(劣化なし)</option></select>
+      <button class="main" id="save">保存する</button>
+      <button id="share" hidden>共有…</button>
+      <span class="hint" id="count"></span>
+    </div>
+    <section class="info" id="info"></section>
+  </div>
+
+  <details>
+    <summary>送信されていないことの確かめ方</summary>
+    <p>ブラウザの開発者ツールを開き、ネットワークの欄を見ながら使ってみてください。写真を選んでも、保存しても、通信は増えません。このページは静的なファイルだけで、受け取るサーバーがありません。</p>
+  </details>
+  <footer>隠した結果は新しく描き直して書き出すので、撮影日時・機種・位置情報などの付属情報(EXIF)は残りません。</footer>
+</main>
+<script src="exif.js"></script>
+<script src="fx.js"></script>
+<script src="sample.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
