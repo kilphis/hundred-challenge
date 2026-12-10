@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>声の比べ — 歌声の辛さを減らす5つの案</title>
+<style>
+  :root { --bg:#0e1622; --card:#162234; --ink:#dbe4ee; --dim:#8ea0b5; --acc:hsl(32 90% 62%); }
+  body { margin:0; background:radial-gradient(1200px 600px at 20% -10%, #1d2f48, var(--bg)); color:var(--ink);
+         font:15px/1.7 "Hiragino Sans", system-ui, sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:32px 20px 60px; }
+  h1 { font-size:22px; letter-spacing:.04em; margin:0 0 4px; }
+  .lead { color:var(--dim); margin:0 0 24px; }
+  .card { background:var(--card); border:1px solid #24364f; border-radius:12px; padding:14px 18px; margin:14px 0; }
+  .card h2 { font-size:16px; margin:0 0 2px; }
+  .card h2 b { color:var(--acc); margin-right:.4em; }
+  .card p { margin:4px 0 8px; color:var(--dim); font-size:14px; }
+  audio { width:100%; }
+  .ear { font-size:13px; color:var(--ink); }
+  table { border-collapse:collapse; font-size:13px; margin-top:8px; }
+  td, th { border-bottom:1px solid #24364f; padding:4px 10px 4px 0; text-align:left; }
+  code { background:#0b1320; padding:1px 5px; border-radius:4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>声の比べ</h1>
+  <p class="lead">同じ区間(綱を引く作業中・時化・声3つ・全部歌う)を5通りで。18秒。前半 0〜9秒 = 替え詞×3 + Early in the morning、後半 9〜18秒 = サビ×3 + Early in the morning。</p>
+
+  <div class="card">
+    <h2><b>A</b>いまのまま</h2>
+    <p>英語の詞をカタカナで VOICEVOX に歌わせたもの(基準)。</p>
+    <audio controls src="shots/声の比べ/A_いまのまま.wav"></audio>
+  </div>
+
+  <div class="card">
+    <h2><b>B</b>遠くの甲板</h2>
+    <p>A と同じ声を、ずらした写しで厚くし、高い方を丸め、残響を足して少し引っ込めた。声の癖(発音・機械っぽさ)が辛いのか、近くで鳴っていることが辛いのかを分ける。</p>
+    <audio controls src="shots/声の比べ/B_遠くの甲板.wav"></audio>
+  </div>
+
+  <div class="card">
+    <h2><b>C</b>日本語の替え歌</h2>
+    <p>VOICEVOX が得意な日本語で歌わせた。詞は仮(<code>tools/voice_compare.py</code> の <code>JA_LINES</code>)。英語の発音のぎこちなさが辛さの元なら、ここで楽になる。</p>
+    <table>
+      <tr><th>替え詞</th><td>のんだくれの すいふ どうする</td></tr>
+      <tr><th>サビ</th><td>よーそーれ ひけよ</td></tr>
+      <tr><th>Early in the morning</th><td>あさはやくに</td></tr>
+    </table>
+    <audio controls src="shots/声の比べ/C_日本語の替え歌.wav"></audio>
+  </div>
+
+  <div class="card">
+    <h2><b>D</b>掛け声だけ</h2>
+    <p>歌は楽団の旋律にまかせ、船員は引く拍で掛け声だけを出す(サビの頭で「ヨイサ」、Early in the morning の頭で「ヘイ」)。声に触れる時間がいちばん短い。</p>
+    <audio controls src="shots/声の比べ/D_掛け声だけ.wav"></audio>
+  </div>
+
+  <div class="card">
+    <h2><b>E</b>日本語を遠くの甲板で</h2>
+    <p>C に B の処理をかけたもの。</p>
+    <audio controls src="shots/声の比べ/E_日本語を遠くの甲板で.wav"></audio>
+  </div>
+
+  <div class="card">
+    <p class="ear">聞きどころ: どれがいちばん「辛くない」か、どれがいちばん「船で働いている感じ」がするか。辛さの元の切り分け — A より B が楽なら「近さ」、A より C が楽なら「英語の発音」、どれも辛くて D だけ平気なら「歌う声そのもの」。</p>
+  </div>
+</main>
+</body>
+</html>
