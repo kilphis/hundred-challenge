@@ -28,12 +28,14 @@ KIT = Path(__file__).resolve().parent
 
 class Handler(SimpleHTTPRequestHandler):
     develop = False
+    isolate = True  # False のときは COOP/COEP を付けない(YouTube などの外部 iframe を埋めるアプリ用)
     app = ""
     feedback: Path
 
     def end_headers(self):
-        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
-        self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
+        if self.isolate:
+            self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+            self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
 
@@ -89,9 +91,11 @@ def main():
     ap.add_argument("--develop", action="store_true")
     ap.add_argument("--app", default="")
     ap.add_argument("--open", action="store_true")
+    ap.add_argument("--no-isolation", action="store_true", help="COOP/COEP を付けない(外部 iframe を埋めるとき)")
     a = ap.parse_args()
     root = Path(a.root).resolve()
     Handler.develop = a.develop
+    Handler.isolate = not a.no_isolation
     Handler.app = a.app or root.name
     Handler.feedback = root / "feedback"
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), partial(Handler, directory=str(root)))
