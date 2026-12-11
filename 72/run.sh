@@ -5,4 +5,4 @@
 # 初回だけ ./setup.sh で ruby.wasm(31MB)を取ってくる。YouTube を埋め込むので --no-isolation
 cd "${0:A:h}" || exit 1
 [ -f vendor/ruby+stdlib.wasm ] || ./setup.sh
-exec uv run --no-project ../_devkit/serve.py . --port 8072 --app 72 --no-isolation --open "$@"
+exec uv run --no-project server.py . --port 8072 --app 72 --no-isolation --open "$@"
