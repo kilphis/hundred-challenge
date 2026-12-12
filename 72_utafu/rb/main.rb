@@ -16,10 +16,33 @@ module App
   def store = G[:localStorage]
 
   # ---- 保存 -------------------------------------------------------
+  # 曲の本体は songs/<動画ID>.json(server.py)。localStorage は読み込みを速くする写し
   def save
     s = S[:song] or return
-    store.setItem("utafu:#{s['vid']}", JSON.generate(s))
+    s["at"] = G[:Date].call(:now).to_f.to_i
+    json = JSON.generate(s)
+    store.setItem("utafu:#{s['vid']}", json)
     store.setItem("utafu:last", s["vid"])
+    G[:lyr].call(:put, s["vid"], json)
+  end
+
+  # 起動時: サーバーの曲を写しに入れ、写しにしかない曲(これまで付けた分)はサーバーに送る。新しい方が勝つ
+  def sync_songs(&done)
+    G[:lyr].call(:songs, proc { |j| guard { merge_songs(JSON.parse(j.to_s)); done.call } })
+  end
+
+  def merge_songs(remote)
+    saved_vids.each do |vid|
+      mine = load_saved(vid) or next
+      theirs = remote[vid]
+      next unless theirs.nil? || mine["at"].to_i > theirs["at"].to_i
+
+      G[:lyr].call(:put, vid, JSON.generate(mine))
+    end
+    remote.each do |vid, theirs|
+      mine = load_saved(vid)
+      store.setItem("utafu:#{vid}", JSON.generate(theirs)) if mine.nil? || theirs["at"].to_i >= mine["at"].to_i
+    end
   end
 
   def load_saved(vid)
@@ -34,14 +57,40 @@ module App
 
   def render_saved
     box = by_id("saved")
+    pick = by_id("song-pick")
     box[:innerHTML] = ""
+    pick[:innerHTML] = ""
+    pick.appendChild(View.make("option", nil, "＋ 新しい曲")).setAttribute("value", "")
+    cur = S[:song] && S[:song]["vid"]
     saved_vids.each do |vid|
       s = load_saved(vid) or next
-      b = View.make("button", "chip", "#{s['title'].to_s.empty? ? vid : s['title']}(#{s['lines'].size}行)")
+      name = s["title"].to_s.empty? ? vid : s["title"]
+      b = View.make("button", "chip", "#{name}(#{s['lines'].size}行)")
       View.attr(b, "data-act", "open")
       View.attr(b, "data-vid", vid)
       box.appendChild(b)
+      o = View.make("option", nil, name)
+      o.setAttribute("value", vid)
+      pick.appendChild(o)
     end
+    pick[:value] = cur.to_s
+  end
+
+  # 曲を切り替える(ヘッダーの選択欄)。空は「新しい曲」= 入力欄を空にして ① へ
+  def pick_song(vid)
+    return new_song if vid.empty?
+
+    s = load_saved(vid) or return
+    show_song(s)
+    store.setItem("utafu:last", vid)
+    set_mode(s["lines"].any? { |l| l["start"] } ? "mark" : "time")
+  end
+
+  def new_song
+    %w[in-title in-url in-lyrics].each { |id| by_id(id)[:value] = "" }
+    by_id("cands")[:innerHTML] = ""
+    S[:cands] = nil
+    set_mode("setup")
   end
 
   # ---- 画面の切り替え ----------------------------------------------
@@ -81,6 +130,22 @@ module App
     by_id("in-lyrics")[:value] = song["lines"].map { |l| l["text"] }.join("\n")
     View.build(song)
     yt.call(:load, song["vid"])
+    render_saved
+    show_timing_note
+  end
+
+  # YouTube の窓の下に、歌い出しをどの版で取ったかと、その版の特徴を出す
+  def show_timing_note
+    note = Model.timing_note(S[:song])
+    box = by_id("timing-note")
+    box[:innerHTML] = ""
+    return box[:classList].remove("on") unless note
+
+    name = doc.createElement("b")
+    name[:textContent] = note[0]
+    box.appendChild(name)
+    box.appendChild(doc.createTextNode(" " + note[1]))
+    box[:classList].add("on")
   end
 
   # ---- 歌詞入力 → 反映 ---------------------------------------------
@@ -91,7 +156,7 @@ module App
     return flash("歌詞を入れてください") if lyrics.strip.empty?
 
     old = S[:song] && S[:song]["vid"] == vid ? S[:song] : (load_saved(vid) || {})
-    song = { "vid" => vid, "title" => by_id("in-title")[:value].to_s, "lines" => Model.build_lines(lyrics, old["lines"] || []) }
+    song = { "vid" => vid, "title" => by_id("in-title")[:value].to_s, "lines" => Model.build_lines(lyrics, old["lines"] || []), "timing" => old["timing"] }
     show_song(song)
     save
     render_saved
@@ -127,7 +192,10 @@ module App
     S[:cand_vid] = vid
     force = forced_timing
     synced = !S[:cands].empty? && !S[:cands].first["syncedLyrics"].to_s.empty?
-    return find_captions(vid) if force == "v2" || (force.nil? && !synced)
+    server = G[:lyr][:server].to_s == "true"
+    # 字幕(v2)は手元の server.py の yt-dlp が要る。公開版(server なし)では試さない
+    return find_captions(vid) if server && (force == "v2" || (force.nil? && !synced))
+    return flash("同期歌詞が見つかりませんでした。歌詞を貼って ② で手打ちしてください") if !server && !synced && S[:cands].empty?
     return flash("見つかりませんでした。題名を「曲名 アーティスト」に直してもう一度、または ② で手で打ってください") if S[:cands].empty?
 
     use_candidate(0)
@@ -145,7 +213,7 @@ module App
       return use_candidate(0) unless S[:cands].empty? # 時刻は取れないが、LRCLIB の歌詞だけでも入れる
       return flash("字幕がありませんでした。歌詞を貼るか、② で手で打ってください")
     end
-    apply_synced(vid, synced, "", "v2 YouTube の#{r['kind'] == 'auto' ? '自動' : ''}字幕")
+    apply_synced(vid, synced, "", "v2 YouTube の#{r['kind'] == 'auto' ? '自動' : ''}字幕", "v2")
   end
 
   # 候補 k の歌詞・時刻を反映する(v1)
@@ -153,12 +221,12 @@ module App
     c = S[:cands][k] or return
     d = yt.call(:duration).to_f
     gap = d > 0 && (c["duration"].to_f - d).abs > 5 ? "。動画と長さが違うので別の候補も試してください" : ""
-    apply_synced(S[:cand_vid], Model.parse_lrc(c["syncedLyrics"]), c["plainLyrics"].to_s, "v1 LRCLIB: #{c['artistName']} - #{c['trackName']}#{gap}")
+    apply_synced(S[:cand_vid], Model.parse_lrc(c["syncedLyrics"]), c["plainLyrics"].to_s, "v1 LRCLIB: #{c['artistName']} - #{c['trackName']}#{gap}", "v1")
     render_cands(k)
   end
 
   # 時刻つきの行 synced([[秒, 文], ...])を反映する。歌詞の欄が空なら歌詞ごと、貼ってあればその行に時刻だけ合わせる
-  def apply_synced(vid, synced, plain, label)
+  def apply_synced(vid, synced, plain, label, ver)
     typed = by_id("in-lyrics")[:value].to_s
     old = S[:song] && S[:song]["vid"] == vid ? S[:song] : (load_saved(vid) || {})
     text = typed.strip.empty? ? (synced.empty? ? plain : synced.map { |_, l| l }.join("\n")) : typed
@@ -169,7 +237,7 @@ module App
     else
       n = Model.align(lines, synced)
     end
-    show_song({ "vid" => vid, "title" => by_id("in-title")[:value].to_s, "lines" => lines })
+    show_song({ "vid" => vid, "title" => by_id("in-title")[:value].to_s, "lines" => lines, "timing" => n.positive? ? ver : old["timing"] })
     save
     render_saved
     flash(n.zero? ? "同期歌詞がなかったので、時刻は ② で打ってください" : "#{n}/#{lines.size}行に時刻を入れました(#{label})")
@@ -194,6 +262,7 @@ module App
 
     Model.shift(S[:song]["lines"], d)
     S[:song]["lines"].each_with_index { |l, i| View.set_time_label(i, l["start"]) }
+    View.refresh_hints(S[:song]["lines"])
     save
   end
 
@@ -204,7 +273,12 @@ module App
     return flash("最後の行まで打ちました。「記号」へ進めます") if i >= lines.size
 
     lines[i]["start"] = yt.call(:time).to_f.round(2)
+    unless S[:song]["timing"]
+      S[:song]["timing"] = "v4"
+      show_timing_note
+    end
     View.set_time_label(i, lines[i]["start"])
+    View.refresh_hints(lines)
     S[:armed] = i + 1
     View.set_armed(S[:armed])
     save
@@ -217,6 +291,7 @@ module App
     line = S[:song]["lines"][S[:armed]]
     line["start"] = nil
     View.set_time_label(S[:armed], nil)
+    View.refresh_hints(S[:song]["lines"])
     View.set_armed(S[:armed])
     save
   end
@@ -240,6 +315,9 @@ module App
     if (b = up(t, "#marktools [data-tool]"))
       return set_tool(b.getAttribute("data-tool").to_s)
     end
+    if e[:metaKey].to_s == "true" && S[:song] && (row = up(t, ".line"))
+      return seek_line(num(row, "data-i")) # cmd+クリック: どのモードでも、その行の歌い始めへ飛ぶ
+    end
     mark_click(t) if S[:mode] == "mark" && S[:song]
     seek_click(t) if S[:mode] == "time" && S[:song]
   end
@@ -247,7 +325,7 @@ module App
   def act(name, btn)
     case name
     when "apply" then apply_setup
-    when "open" then (s = load_saved(btn.getAttribute("data-vid").to_s)) && (show_song(s); set_mode("mark"))
+    when "open" then pick_song(btn.getAttribute("data-vid").to_s)
     when "play" then yt.call(:toggle)
     when "back" then yt.call(:seek, [yt.call(:time).to_f - 3, 0].max)
     when "stamp" then stamp
@@ -327,11 +405,22 @@ module App
     end
     G.addEventListener("resize") { |_| guard { redraw if S[:song] && S[:mode] != "setup" } }
     G.call(:setInterval, proc { guard { tick } }, 120)
+    by_id("song-pick").addEventListener("change") { |e| guard { pick_song(e[:target][:value].to_s) } }
     set_tool("link")
+    set_mode("setup")
+    sync_songs { open_last }
+  end
+
+  # 最後に開いていた曲(なければいちばん新しく保存した曲)を開く
+  def open_last
     render_saved
     last = store.getItem("utafu:last").to_s
     s = last.empty? || last == "null" ? nil : load_saved(last)
-    s ? (show_song(s); set_mode(s["lines"].any? { |l| l["start"] } ? "mark" : "time")) : set_mode("setup")
+    s ||= saved_vids.filter_map { |v| load_saved(v) }.max_by { |x| x["at"].to_i }
+    return unless s
+
+    show_song(s)
+    set_mode(s["lines"].any? { |l| l["start"] } ? "mark" : "time")
   end
 
   def guard

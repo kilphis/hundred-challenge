@@ -75,6 +75,7 @@
 | 69 | 酔いどれ水夫の状態機械(歌の1行=1状態の遷移図を動かして確かめる。Python + marimo)| `cd 69_sailor_machine && uv run marimo run song.py` |
 | 70 | Sinsy で歌わせる(英語の男声低音を、つまみを動かしながら聴き比べる。Python)| `cd 70_sinsy && uv run serve.py` |
 | 71 | かくす(写真の個人情報を端末の中で隠す静的ページ。素の JS)| `open 71_kakusu/index.html` |
+| 72 | うたふ(英語の歌の「つなぐ・伸ばす・落とす」記号を歌詞に付ける。ruby.wasm)| `cd 72_utafu && ./run.sh` |
 
 ブラウザで動く日は表のリンクから遊べる(GitHub Pages)。
 

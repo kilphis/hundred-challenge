@@ -80,4 +80,4 @@ tags: [100日チャレンジ]
 > - [x] Day 69 [[70_hundred_challenge/69_sailor_machine/okimochi|69_sailor_machine]] — 酔いどれ水夫の状態機械(歌の1行=1状態の遷移図を動かして確かめる。Python + marimo)
 > - [x] Day 70 [[70_hundred_challenge/70_sinsy/okimochi|70_sinsy]] — Sinsy で歌わせる(英語の男声低音を、つまみを動かしながら聴き比べる。Python)
 > - [x] Day 71 [[70_hundred_challenge/71_kakusu/okimochi|71_kakusu]] — かくす(写真の個人情報を端末の中で隠す静的ページ。素の JS)
-> - [ ] Day 72 [[70_hundred_challenge/72/okimochi|72]] — 72
+> - [x] Day 72 [[70_hundred_challenge/72_utafu/okimochi|72_utafu]] — うたふ(英語の歌の「つなぐ・伸ばす・落とす」記号を歌詞に付ける。ruby.wasm)

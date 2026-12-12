@@ -28,10 +28,12 @@ module View
   def build(song)
     box = doc.getElementById("lyrics")
     box[:innerHTML] = ""
-    song["lines"].each_with_index { |line, i| box.appendChild(build_line(i, line)) }
+    lines = song["lines"]
+    lines.each_with_index { |line, i| box.appendChild(build_line(i, line, lines[i + 1])) }
+    refresh_hints(lines)
   end
 
-  def build_line(i, line)
+  def build_line(i, line, nxt = nil)
     row = make("div", "line")
     attr(row, "data-i", i)
     time = make("button", "time", Model.fmt_time(line["start"]))
@@ -56,7 +58,20 @@ module View
     end
     words.appendChild(svg("svg", class: "ov"))
     row.appendChild(words)
+    # 次の行の歌い出しの語を、右に点線でうっすら出す(間が短いので、先に見えるように)
+    nw = nxt && Model.split_words(nxt["text"]).first
+    row.appendChild(make("span", "next", nw)) if nw
     row
+  end
+
+  # 次の歌い出しまでが短い行だけ、右の点線のヒントを出す
+  def refresh_hints(lines)
+    lines.each_with_index do |line, i|
+      hint = row(i).querySelector(".next")
+      next if hint == JS::Null
+
+      hint[:classList].call(:toggle, "show", Model.short_gap?(line, lines[i + 1]))
+    end
   end
 
   def row(i) = doc.querySelector(".line[data-i=\"#{i}\"]")

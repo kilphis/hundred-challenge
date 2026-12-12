@@ -11,6 +11,21 @@ require "json"
 module Model
   module_function
 
+  # 歌い出しの取り方(版)ごとの説明。song["timing"] に版の名前が入る。YouTube の窓の下に出す
+  TIMING_INFO = {
+    "v1" => ["v1 LRCLIB", "公開の同期歌詞DBから、歌詞と行ごとの歌い出しを取った。公式の歌詞に近く、時刻は細かい。DBに無い曲や、動画と長さが違う版では外れる。"],
+    "v2" => ["v2 YouTube字幕", "動画の英語字幕から行の時刻を借りた。字幕のある動画なら取れる。字幕は聞こえた通りの文なので歌詞と少し違い、行の区切りも字幕の都合。自動字幕だと時刻が遅れがち。"],
+    "v3" => ["v3 強制アラインメント", "歌詞を音声に合わせて、単語ごとの時刻を出した。いちばん正確で、語の長さも分かる。"],
+    "v4" => ["v4 手打ち", "自分で聞いて、歌い出しで Space を押した時刻。いちばん確かだが、手間がかかる。"],
+  }.freeze
+
+  # 窓の下に出す1行。時刻がまだ1つも無ければ nil
+  def timing_note(song)
+    return TIMING_INFO[song["timing"]] if song["timing"]
+
+    song["lines"].any? { |l| l["start"] } ? ["取り方の記録なし", "この表示を付ける前に保存した曲。時刻をどの版で取ったかは分からない。「① 歌詞」から自動で探し直すと、版が記録される。"] : nil
+  end
+
   # 母音で終わる音になる語(つづりは子音+e に見えるもの)
   VOWEL_ENDING = %w[the he she me we be].freeze
 
@@ -138,6 +153,15 @@ module Model
     return s if s.match?(/\A[\w-]{11}\z/)
 
     s[%r{(?:v=|youtu\.be/|embed/|shorts/)([\w-]{11})}, 1]
+  end
+
+  # 歌い出しから次の歌い出しまでがこの秒数より短い行だけ、次の語のヒントを出す
+  SHORT_GAP = 3.0
+
+  def short_gap?(line, nxt)
+    a = line["start"]
+    b = nxt && nxt["start"]
+    !a.nil? && !b.nil? && b - a < SHORT_GAP
   end
 
   def fmt_time(sec)

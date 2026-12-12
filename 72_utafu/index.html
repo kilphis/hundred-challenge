@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>うたふ — 英語の歌を読む記号</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#e8621a">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="うたふ">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 :root {
   --paper: #fbf7ef; --ink: #1f1c18; --mute: #8a8274; --line: #e7dfd0; --card: #fffdf8;
@@ -21,6 +29,7 @@ header {
 }
 header b { font-size: 20px; letter-spacing: .08em; }
 header b i { color: var(--acc); font-style: normal; }
+#song-pick { max-width: 220px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 13px; }
 #tabs { display: flex; gap: 4px; }
 #tabs button {
   border: 0; background: none; padding: 6px 16px; border-radius: 999px; color: var(--mute);
@@ -34,6 +43,9 @@ main { display: grid; grid-template-columns: minmax(360px, 460px) 1fr; gap: 26px
   display: grid; place-items: center; color: #7d7466; font-size: 13px;
 }
 #player-wrap iframe { width: 100%; height: 100%; display: block; }
+#timing-note { display: none; margin: 8px 2px 0; font-size: 13px; line-height: 1.6; color: var(--mute); }
+#timing-note.on { display: block; }
+#timing-note b { color: var(--acc); }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
 .bar { display: none; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
 .bar .hint { color: var(--mute); font-size: 13px; }
@@ -45,6 +57,7 @@ main { display: grid; grid-template-columns: minmax(360px, 460px) 1fr; gap: 26px
 .btn.big { background: var(--ink); color: var(--paper); border-color: var(--ink); padding: 8px 22px; }
 kbd { font: 12px ui-monospace, monospace; background: #efe7d6; border-radius: 4px; padding: 1px 6px; }
 [data-mode=time] #timebar, [data-mode=mark] #marktools { display: flex; }
+#timebar { position: sticky; top: 70px; z-index: 4; box-shadow: 0 6px 10px -6px rgba(0,0,0,.18); }
 #controls { margin-top: 12px; display: none; gap: 8px; }
 [data-mode=time] #controls, [data-mode=mark] #controls { display: flex; }
 
@@ -78,6 +91,13 @@ kbd { font: 12px ui-monospace, monospace; background: #efe7d6; border-radius: 4p
   position: relative; flex: 1; min-width: 0; display: flex; align-items: baseline;
   padding: 30px 6px 26px; font-size: 28px; letter-spacing: .035em; white-space: nowrap; overflow-x: auto;
 }
+.next { display: none; }
+.next.show {
+  display: block; flex: none; max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 20px; letter-spacing: .03em; color: var(--mute); opacity: .55;
+  border: 2px dotted currentColor; border-radius: 999px; padding: 2px 14px;
+}
+.line.now .next { opacity: .9; color: var(--acc); }
 .w { display: inline-block; }
 .gap { display: inline-block; width: .72em; align-self: stretch; }
 .ov { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
@@ -96,12 +116,15 @@ kbd { font: 12px ui-monospace, monospace; background: #efe7d6; border-radius: 4p
 }
 #flash.show { opacity: 1; transform: translate(-50%, 0); }
 #boot { color: var(--mute); padding: 30px; }
+[hidden] { display: none !important; }
+@media (display-mode: standalone) { #install-box { display: none !important; } }
 </style>
 </head>
 <body>
 <div id="app" data-mode="setup" data-tool="link">
   <header>
     <b>うた<i>ふ</i></b>
+    <select id="song-pick" title="曲を切り替える"></select>
     <nav id="tabs">
       <button data-mode="setup">① 歌詞</button>
       <button data-mode="time">② 時刻</button>
@@ -111,6 +134,7 @@ kbd { font: 12px ui-monospace, monospace; background: #efe7d6; border-radius: 4p
   <main>
     <section id="left">
       <div id="player-wrap"><div id="player">動画はまだありません</div></div>
+      <p id="timing-note"></p>
       <div id="controls">
         <button class="btn" data-act="play">▶ / ⏸ <kbd>k</kbd></button>
         <button class="btn" data-act="back">3秒戻る</button>
@@ -128,13 +152,20 @@ kbd { font: 12px ui-monospace, monospace; background: #efe7d6; border-radius: 4p
         <label for="in-lyrics">歌詞(1行ずつ)</label>
         <textarea id="in-lyrics" placeholder="There once was a ship that put to sea&#10;The name of the ship was the Billy O' Tea"></textarea>
         <p><button class="btn big" data-act="apply">読み込む</button></p>
-        <label>保存してある曲(この端末のブラウザの中)</label>
+        <label>保存してある曲</label>
         <div id="saved"></div>
+        <p class="hint" id="save-note">このブラウザにだけ保存されます(履歴を消すと曲も消えます)</p>
+        <p id="install-box" hidden>
+          <button class="btn" id="install-btn">📲 ホーム画面にアプリとして入れる</button>
+          <span class="hint" id="install-ios" hidden>iPhone / iPad は、Safari の共有ボタン → 「ホーム画面に追加」</span>
+        </p>
       </div>
       <div id="timebar" class="bar card">
         <button class="btn big" data-act="stamp">この行の歌い出し <kbd>Space</kbd></button>
         <button class="btn" data-act="unstamp">1つ戻す <kbd>⌫</kbd></button>
         <button class="btn" data-act="shift" data-d="-0.5">全体 −0.5秒</button>
+        <button class="btn" data-act="shift" data-d="-0.1">−0.1</button>
+        <button class="btn" data-act="shift" data-d="0.1">+0.1</button>
         <button class="btn" data-act="shift" data-d="0.5">全体 +0.5秒</button>
         <span class="hint">動画を流して、歌い出した瞬間に Space。行の時刻をクリックするとそこから聞き直して、打ち直せます</span>
       </div>
@@ -152,7 +183,6 @@ kbd { font: 12px ui-monospace, monospace; background: #efe7d6; border-radius: 4p
 </div>
 <div id="boot">Ruby を起動中…</div>
 
-<script src="vendor/browser.umd.js"></script>
 <script>
 // YouTube の埋め込み(JS 側に残した唯一の部分)。Ruby からは window.yt.* で呼ぶ
 window.yt = (() => {
@@ -189,19 +219,75 @@ window.lyr = {
     try { cb(JSON.stringify(await (await fetch("https://lrclib.net/api/search?q=" + encodeURIComponent(q))).json())); }
     catch (e) { cb("[]"); }
   },
+  // 手元の ./run.sh(server.py)があるか。相対パスで1回だけ探す(静的ホストは 404 か HTML を返すので false)。
+  // あるときだけ保存(put)と字幕(captions)を呼ぶ。ないときは見本曲(samples/index.json)だけを返し、保存は localStorage だけ
+  server: false,
+  _probe: null,
+  probe() {
+    return this._probe ||= (async () => {
+      try { const r = await fetch("api/songs"); JSON.parse(await r.text()); this.server = r.ok; if (r.ok) document.getElementById("save-note").textContent = "手元のサーバーで、songs/ フォルダにも保存されます"; }
+      catch (e) { this.server = false; }
+      return this.server;
+    })();
+  },
+  async songs(cb) {
+    try {
+      const t = await (await fetch((await this.probe()) ? "api/songs" : "samples/index.json")).text();
+      JSON.parse(t); cb(t);
+    } catch (e) { cb("{}"); }
+  },
+  async put(vid, json) {
+    if (!(await this.probe())) return;
+    try { await fetch("api/songs/" + vid, { method: "PUT", body: json }); }
+    catch (e) { console.warn("[utafu] 保存に失敗(ブラウザの写しには残っています)", e); }
+  },
   // v2: YouTube の字幕。ブラウザからは取れないので、配信側(server.py)の yt-dlp に頼む。{"kind","lang","vtt"} か {}
   async captions(vid, cb) {
-    try { const r = await fetch("/api/captions/" + vid); cb(r.ok ? await r.text() : "{}"); }
+    if (!(await this.probe())) return cb("{}");
+    try { const r = await fetch("api/captions/" + vid); const t = await r.text(); JSON.parse(t); cb(r.ok ? t : "{}"); }
     catch (e) { cb("{}"); }
   },
 };
+
+// ホーム画面に入れる(PWA)。Service Worker は https(または ?sw=1 を付けた localhost)のときだけ。
+// 手元の ./run.sh(--develop や rb の書き換え)では登録しない
+(() => {
+  const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  if ("serviceWorker" in navigator && (!LOCAL || /[?&]sw=1/.test(location.search)))
+    addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(e => console.warn("[utafu] sw", e)));
+  const box = document.getElementById("install-box"), btn = document.getElementById("install-btn");
+  let ev = null;
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); ev = e; box.hidden = false; });
+  addEventListener("appinstalled", () => { box.hidden = true; ev = null; });
+  btn.onclick = async () => { if (!ev) return; ev.prompt(); await ev.userChoice; ev = null; box.hidden = true; };
+  // iOS の Safari には beforeinstallprompt がないので、手順を出す
+  if (!standalone && /iphone|ipad|ipod/i.test(navigator.userAgent)) {
+    box.hidden = false; btn.hidden = true; document.getElementById("install-ios").hidden = false;
+  }
+})();
 
 (async () => {
   const log = (...a) => console.log("[utafu]", ...a);
   try {
     const t0 = performance.now();
+    // ruby.wasm: 手元(localhost)は vendor/、公開先は jsDelivr(バージョン固定+SRI)
+    const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
+    const CDN = "https://cdn.jsdelivr.net/npm/@ruby/4.0-wasm-wasi@2.10.1/dist/";
+    const SRI = {
+      "browser.umd.js": "sha384-2/iHQPiDxGYKTayx3oDXJUnMi/wfCBmJXcVSiElVmrePWnfLG6MSGEdAG73cjy8J",
+      "ruby+stdlib.wasm": "sha384-+GNFboULRhrMwEsi+V6EVVOSbS24MQBVey2CwHWeXLO7CX/KXMxQFCWNhCRU5q9P",
+    };
+    const src = f => LOCAL ? "vendor/" + f : CDN + f;
+    await new Promise((ok, ng) => {
+      const sc = document.createElement("script");
+      sc.src = src("browser.umd.js");
+      if (!LOCAL) { sc.integrity = SRI["browser.umd.js"]; sc.crossOrigin = "anonymous"; }
+      sc.onload = ok; sc.onerror = () => ng(new Error("ruby.wasm の読み込みに失敗: " + sc.src));
+      document.head.appendChild(sc);
+    });
     const { DefaultRubyVM } = window["ruby-wasm-wasi"];
-    const mod = await WebAssembly.compileStreaming(fetch("vendor/ruby+stdlib.wasm"));
+    const mod = await WebAssembly.compileStreaming(fetch(src("ruby+stdlib.wasm"), LOCAL ? {} : { integrity: SRI["ruby+stdlib.wasm"] }));
     const { vm } = await DefaultRubyVM(mod);
     log("ruby up", Math.round(performance.now() - t0), "ms");
     for (const f of ["model", "timing_captions", "view", "main"]) {

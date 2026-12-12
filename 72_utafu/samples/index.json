@@ -1,0 +1,132 @@
+{
+ "EcMR19qSuho": {
+  "vid": "EcMR19qSuho",
+  "title": "Amazing Grace(見本曲)",
+  "at": 0,
+  "lines": [
+   {
+    "text": "Amazing grace, how sweet the sound",
+    "start": null,
+    "marks": [
+     {
+      "t": "stretch",
+      "w": 1,
+      "c": 2
+     },
+     {
+      "t": "stretch",
+      "w": 5,
+      "c": 4
+     }
+    ]
+   },
+   {
+    "text": "That saved a wretch like me",
+    "start": null,
+    "marks": [
+     {
+      "t": "link",
+      "w": 1,
+      "c": null
+     },
+     {
+      "t": "stretch",
+      "w": 5,
+      "c": 1
+     }
+    ]
+   },
+   {
+    "text": "I once was lost, but now am found",
+    "start": null,
+    "marks": [
+     {
+      "t": "drop",
+      "w": 3,
+      "c": 3
+     },
+     {
+      "t": "link",
+      "w": 5,
+      "c": null
+     }
+    ]
+   },
+   {
+    "text": "Was blind, but now I see",
+    "start": null,
+    "marks": [
+     {
+      "t": "stretch",
+      "w": 5,
+      "c": 1
+     }
+    ]
+   },
+   {
+    "text": "'Twas grace that taught my heart to fear",
+    "start": null,
+    "marks": [
+     {
+      "t": "stretch",
+      "w": 1,
+      "c": 2
+     }
+    ]
+   },
+   {
+    "text": "And grace my fears relieved",
+    "start": null,
+    "marks": []
+   },
+   {
+    "text": "How precious did that grace appear",
+    "start": null,
+    "marks": [
+     {
+      "t": "link",
+      "w": 3,
+      "c": null
+     }
+    ]
+   },
+   {
+    "text": "The hour I first believed",
+    "start": null,
+    "marks": [
+     {
+      "t": "link",
+      "w": 3,
+      "c": null
+     }
+    ]
+   },
+   {
+    "text": "Through many dangers, toils and snares",
+    "start": null,
+    "marks": []
+   },
+   {
+    "text": "I have already come",
+    "start": null,
+    "marks": []
+   },
+   {
+    "text": "'Tis grace hath brought me safe thus far",
+    "start": null,
+    "marks": [
+     {
+      "t": "stretch",
+      "w": 1,
+      "c": 2
+     }
+    ]
+   },
+   {
+    "text": "And grace will lead me home",
+    "start": null,
+    "marks": []
+   }
+  ]
+ }
+}
