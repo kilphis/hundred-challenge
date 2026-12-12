@@ -1,1 +1,386 @@
-../../60_courses/stats/1203/quiz.html
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ロジスティック回帰クイズ</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=Shippori+Mincho:wght@700&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<!--
+  第9回 ロジスティック回帰の段階クイズ(day54「バランスシート探偵」の形)。
+  - 左にいつも同じ図(10人のデータと S 字)を出し、設問ごとに図の状態と光らせる部品を変える
+  - 段階ごとに短い説明 → 3〜4問(選択肢は毎回混ぜる、答えるとすぐ解説)
+  - 最後に「AI が書いた分析レポート」から間違った文をクリックで見抜く
+  中身(文言・数値・図の指定)は下の DEFS だけ直せばよい。数値の検算は 1203/check_numbers.py と同じ式(numpy)で行った。
+-->
+<style>
+  :root {
+    --bg: #f3efe6; --paper: #fffdf8; --ink: #1f2430; --muted: #7a7466; --rule: #e2dccd;
+    --serif: 'Shippori Mincho', serif;
+    --curve: #3e6da8; --ols: #b8693a; --pt: #1f2430;
+    --good: #3f8a5c; --good-bg: #e1f1e6; --bad: #c4373b; --bad-bg: #fbe7e5;
+    --accent: #e3a400; --accent-glow: rgba(227, 164, 0, 0.35);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17191f; --paper: #20232b; --ink: #ece7dc; --muted: #9a9384; --rule: #353945;
+      --curve: #6f9bd6; --ols: #d08a5a; --pt: #ece7dc;
+      --good: #5fb07d; --good-bg: #1f3829; --bad: #ef6a6a; --bad-bg: #3e2224;
+      --accent: #f2bf2f; --accent-glow: rgba(242, 191, 47, 0.3);
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 60px; }
+  .title { min-height: 80vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .kicker { letter-spacing: 0.3em; font-size: 0.8rem; color: var(--muted); margin: 0; }
+  h1 { font-family: var(--serif); font-size: clamp(2rem, 6vw, 3.6rem); margin: 10px 0 18px; letter-spacing: 0.06em; }
+  .lead { line-height: 2; max-width: 36em; }
+  .note { font-size: 0.8rem; color: var(--muted); }
+  .go { font: inherit; font-weight: 900; font-size: 1.05rem; padding: 12px 34px; margin-top: 18px; border: none; border-radius: 999px; background: var(--ink); color: var(--paper); cursor: pointer; transition: transform .15s; }
+  .go:hover:not(:disabled) { transform: translateY(-2px); }
+  .go:disabled { opacity: .35; cursor: default; }
+  .bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: .85rem; padding: 8px 2px 14px; color: var(--muted); }
+  .bar.final { color: var(--bad); font-weight: 700; }
+  .dots { display: flex; gap: 6px; }
+  .dots i { width: 22px; height: 6px; border-radius: 3px; background: var(--rule); }
+  .dots i.done { background: var(--good); } .dots i.now { background: var(--ink); }
+  .layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+  .figwrap { position: sticky; top: 12px; background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 12px; }
+  .figcap { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); margin-bottom: 4px; gap: 8px; flex-wrap: wrap; }
+  .figcap b { color: var(--ink); font-family: var(--serif); font-size: 1rem; }
+  svg { width: 100%; height: auto; display: block; }
+  .panel h2 { font-family: var(--serif); margin: 0 0 8px; font-size: 1.4rem; }
+  .lesson { background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 4px 14px; font-size: .9rem; line-height: 1.85; }
+  .qno { font-size: .8rem; color: var(--muted); margin: 16px 0 4px; }
+  .q { font-weight: 700; font-size: 1.02rem; line-height: 1.75; margin: 0 0 12px; }
+  .choices { display: flex; flex-direction: column; gap: 8px; }
+  .choice { font: inherit; text-align: left; padding: 10px 14px; border-radius: 8px; line-height: 1.5; border: 1.5px solid var(--rule); background: var(--paper); color: var(--ink); cursor: pointer; transition: border-color .15s, transform .15s; }
+  .choice:hover:not(:disabled) { border-color: var(--ink); transform: translateX(3px); }
+  .choice:disabled { cursor: default; }
+  .choice.ok { border-color: var(--good); background: var(--good-bg); font-weight: 700; }
+  .choice.ng { border-color: var(--bad); background: var(--bad-bg); }
+  .explain { margin-top: 14px; padding: 12px 14px; border-left: 4px solid var(--bad); background: var(--bad-bg); border-radius: 0 8px 8px 0; animation: in .25s ease-out; }
+  .explain.good { border-color: var(--good); background: var(--good-bg); }
+  .explain p { margin: 6px 0 10px; line-height: 1.8; }
+  .next { font: inherit; font-weight: 700; padding: 8px 18px; border: none; border-radius: 6px; background: var(--ink); color: var(--paper); cursor: pointer; }
+  @keyframes in { from { opacity: 0; transform: translateY(6px); } }
+  /* 最終問題のレポート */
+  .report { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  .stmt { font: inherit; text-align: left; padding: 9px 12px; border-radius: 8px; border: 1.5px solid var(--rule); background: var(--paper); color: var(--ink); cursor: pointer; line-height: 1.65; font-size: .92rem; }
+  .stmt:hover { border-color: var(--ink); }
+  .stmt.sel { border-color: var(--bad); box-shadow: inset 0 0 0 1.5px var(--bad); }
+  .stmt.sel::before { content: '?! '; color: var(--bad); font-weight: 900; }
+  .stmt.hit { border-color: var(--bad); background: var(--bad-bg); cursor: default; }
+  .stmt.missed { border: 2px dashed var(--bad); cursor: default; }
+  .stmt.wrong { opacity: .75; border-color: var(--muted); cursor: default; }
+  .stmt.fine { cursor: default; opacity: .8; }
+  .stmt small { display: block; margin-top: 6px; font-size: .84rem; color: var(--ink); border-top: 1px dashed var(--rule); padding-top: 6px; }
+  .tagv { font-weight: 900; font-size: .78rem; margin-right: 6px; }
+  .score { font-size: 1.3rem; font-weight: 900; }
+  .score span { font-size: .9rem; font-weight: 400; color: var(--muted); }
+  table { border-collapse: collapse; margin-top: 10px; text-align: left; }
+  td { padding: 6px 14px; border-bottom: 1px solid var(--rule); }
+  .sum td { font-weight: 900; }
+  /* 図の部品 */
+  .ax { stroke: var(--rule); stroke-width: 1; } .axl { fill: var(--muted); font-size: 11px; }
+  .band { stroke: var(--muted); stroke-dasharray: 4 4; } .bandfill { fill: var(--bad); opacity: .07; }
+  .curve { fill: none; stroke: var(--curve); stroke-width: 2.5; }
+  .ols { stroke: var(--ols); stroke-width: 2.5; }
+  .pt { fill: var(--pt); }
+  .step { fill: none; stroke: var(--curve); stroke-width: 1.5; stroke-dasharray: 5 4; opacity: .5; }
+  .resid { stroke-width: 3; } .resid.pos { stroke: var(--good); } .resid.neg { stroke: var(--bad); }
+  .mk { stroke: var(--ink); stroke-dasharray: 3 3; } .mkdot { fill: var(--accent); stroke: var(--ink); }
+  .lbl { fill: var(--ink); font-size: 12px; font-weight: 700; }
+  .hl { filter: drop-shadow(0 0 4px var(--accent)); }
+  .curve.hl, .ols.hl, .step.hl { stroke-width: 4; }
+  .pt.hl { fill: var(--accent); }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } .figwrap { position: static; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+
+<script>
+/* =====================  中身(ここだけ直せばよい)  =====================
+   fig: 図の状態。b=[β0,β1] で S 字、show=出す部品、hl=光らせる部品、x0=縦線を引く x
+   部品: points(データ) curve(S字) ols(最小二乗の直線) band(0と1の線と、その外側) center(対称の中心)
+         marker(x0 の縦線と値) resid(残差 y−p の棒) steps(ニュートン法の途中の曲線)
+   $...$ は KaTeX で数式にする(バックスラッシュは \\ と2つ書く)
+*/
+const DEFS = {
+  title: 'ロジスティック回帰を見抜く',
+  kicker: '統計学II 第9回(12/3)',
+  lead: '1日の勉強時間 $x$ と合格 $y$(1 = 合格、0 = 不合格)の10人のデータで、<br>ロジット → S字のモデル → 最尤法 → 数値解法を4段階で確かめ、<br>最後に<b>AI が書いた分析レポートの間違い</b>を見抜く。',
+  note: 'データは架空(解説ページ 9.3・9.4 の10点データと同じ)。',
+  data: { x: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], y: [0, 0, 0, 1, 0, 1, 0, 1, 1, 1] },
+  mle: [-3.7219, 0.6767],          // 最尤推定値(ニュートン法5回で収束、ℓ = −4.335)
+  ols: [-0.1333, 0.1152],          // y に直線を最小二乗で当てはめたときの切片・傾き
+  newton: [[0, 0], [-2.5333, 0.4606], [-3.4558, 0.6283], [-3.7061, 0.6738]], // β=0 からの点列
+  stages: [
+    {
+      title: '直線ではダメな理由',
+      lesson: [
+        '目的変数が確率 $p$(や 0/1 の結果)のとき、直線を当てはめると予測が 0 未満や 1 超えになりうる。',
+        'そこで $\\mathrm{logit}(p)=\\log\\dfrac{p}{1-p}$ に変換する。$(0,1)$ が $(-\\infty,\\infty)$ に広がるので、右辺を直線にしても困らない。',
+      ],
+      questions: [
+        {
+          q: '10人のデータに、$y$ をそのまま直線で最小二乗した(橙の線)。勉強時間 12 時間の人の予測値は？',
+          fig: { show: ['band', 'points', 'ols', 'marker'], hl: ['ols', 'marker'], x0: 12, on: 'ols' },
+          choices: ['約 1.25。確率なのに 1 を超える', '約 0.88', 'ちょうど 1', '約 0.5'],
+          answer: 0,
+          explain: '$-0.133+0.115\\times12\\approx1.25$。$x=0$ では $-0.13$ と負にもなる。図の赤い帯(0 未満・1 超え)に直線がはみ出すのが「直線ではダメ」の正体。',
+        },
+        {
+          q: '$\\mathrm{logit}(0.5)$ はいくつ？',
+          fig: { show: ['band', 'points'], hl: [] },
+          choices: ['0', '0.5', '1', '$-\\infty$'],
+          answer: 0,
+          explain: '$\\dfrac{0.5}{1-0.5}=1$、$\\log 1=0$。確率 1/2 がロジットの原点になる(9.3)。',
+        },
+        {
+          q: '$\\mathrm{logit}(0.8)=\\log 4\\approx1.39$。では $\\mathrm{logit}(0.2)$ は？',
+          fig: { show: ['band', 'points'], hl: [] },
+          choices: ['$-1.39$', '$0.25$', '$1.39$', '$-0.8$'],
+          answer: 0,
+          explain: '$\\mathrm{logit}(1-p)=-\\mathrm{logit}(p)$(9.3)。$\\dfrac{0.2}{0.8}=\\dfrac14$ なので $\\log\\dfrac14=-\\log4$。',
+        },
+      ],
+    },
+    {
+      title: 'S字のモデル',
+      lesson: [
+        '$\\mathrm{logit}(p)=\\beta_0+\\beta_1x$ とおくと、逆に解いて $p=\\dfrac{1}{1+e^{-(\\beta_0+\\beta_1x)}}$(expit、シグモイド)。',
+        '右辺 $\\beta_0+\\beta_1x$ がどんな値でも、$p$ は必ず $(0,1)$ に入る。',
+      ],
+      questions: [
+        {
+          q: '$\\beta_0=0,\\ \\beta_1=1$ のとき、$x=0$ での $p$ は？',
+          fig: { b: [0, 1], xr: [-6, 6], show: ['band', 'curve', 'marker'], hl: ['marker'], x0: 0 },
+          choices: ['0.5', '0', '1', '$e$'],
+          answer: 0,
+          explain: '$\\beta_0+\\beta_1x=0$ なので $p=\\dfrac{1}{1+e^0}=\\dfrac12$。ロジットが 0 ⇔ 確率が 1/2。',
+        },
+        {
+          q: '$\\beta_0=3,\\ \\beta_1=-1$ にした(図)。$\\beta_1<0$ のとき $p(x)$ は？',
+          fig: { b: [3, -1], xr: [-3, 9], show: ['band', 'curve'], hl: ['curve'] },
+          choices: ['単調に減る', '単調に増える', '途中で向きが変わる', '一定'],
+          answer: 0,
+          explain: '$p$ は $\\beta_0+\\beta_1x$ の増加関数。$\\beta_1<0$ なら $x$ が増えると中身が減るので $p$ も減る(演習9.3(1))。',
+        },
+        {
+          q: '10人のデータで求めた S 字(青)。グラフの対称の中心は？',
+          fig: { b: 'mle', show: ['band', 'points', 'curve', 'center'], hl: ['center'] },
+          choices: ['$\\left(-\\dfrac{\\beta_0}{\\beta_1},\\ \\dfrac12\\right)$', '$(\\beta_0,\\ \\beta_1)$', '$\\left(0,\\ \\dfrac12\\right)$', '$\\left(\\dfrac{\\beta_1}{\\beta_0},\\ 1\\right)$'],
+          answer: 0,
+          explain: '$p=\\dfrac12$ ⇔ $\\beta_0+\\beta_1x=0$ ⇔ $x=-\\beta_0/\\beta_1$。このデータでは $3.72/0.677=5.5$ 時間(演習9.3(2))。',
+        },
+      ],
+    },
+    {
+      title: '最尤法で β を選ぶ',
+      lesson: [
+        '観測される $y$ は 0 か 1。$P(Y=y)=p^{y}(1-p)^{1-y}$ で、$y=1$ なら $p$、$y=0$ なら $1-p$。',
+        '対数尤度 $\\ell=\\sum_{y_i=1}\\log p_i+\\sum_{y_i=0}\\log(1-p_i)$ を最大にする $\\beta$ が最尤推定量。',
+      ],
+      questions: [
+        {
+          q: '「$y$ をロジット変換してから最小二乗」ができないのはなぜ？',
+          fig: { show: ['band', 'points'], hl: ['points'] },
+          choices: ['$y$ は 0 か 1 で、$\\mathrm{logit}(0)$・$\\mathrm{logit}(1)$ が $\\mp\\infty$ になるから', 'データが10人と少ないから', '最小二乗法は直線にしか使えないから', '$y$ が負になるから'],
+          answer: 0,
+          explain: '観測値が確率 $p_i\\in(0,1)$ なら変換して重回帰できるが、実際の $y_i$ は 0/1。変換先が無限大になって使えない。だから最尤法。',
+        },
+        {
+          q: '$x=4$ の人は合格($y=1$)、モデルの $p=0.27$。この人が対数尤度 $\\ell$ に足す項は？',
+          fig: { b: 'mle', show: ['band', 'points', 'curve', 'marker'], hl: ['marker'], x0: 4 },
+          choices: ['$\\log 0.27$', '$\\log 0.73$', '$0.27$', '$0.73$'],
+          answer: 0,
+          explain: '$y=1$ の人は $\\log p_i$、$y=0$ の人は $\\log(1-p_i)$ を足す。$p$ を上げればこの人の項は増えるが、近くの不合格の人の $\\log(1-p)$ は減る。その綱引きの釣り合う所が最尤点。',
+        },
+        {
+          q: '$\\dfrac{\\partial\\ell}{\\partial\\beta_j}=\\sum_i (y_i-p_i)\\,x_{ij}$(9.13)。$j=0$($x_{i0}=1$)の式が 0 になる最尤点で、必ず成り立つことは？',
+          fig: { b: 'mle', show: ['band', 'points', 'curve', 'resid'], hl: ['resid'] },
+          choices: ['予測確率の合計 $\\sum p_i$ が、合格者数 $\\sum y_i$ に一致する', '全員の $p_i$ が 0.5 になる', '残差 $y_i-p_i$ がすべて 0 になる', '$\\beta_0=0$ になる'],
+          answer: 0,
+          explain: '$\\sum(y_i-p_i)=0$ ⇔ $\\sum p_i=\\sum y_i$。図の棒(緑=上向き、赤=下向き)の長さの合計がちょうど 0。このデータでは $\\sum p_i=5$ = 合格者 5 人。',
+        },
+      ],
+    },
+    {
+      title: '数値で解く',
+      lesson: [
+        '最尤推定量は式で書けないので、反復で近づける。勾配法 $\\boldsymbol\\beta_{m+1}=\\boldsymbol\\beta_m+\\varepsilon\\nabla\\ell$、ニュートン法 $\\boldsymbol\\beta_{m+1}=\\boldsymbol\\beta_m-\\varepsilon(\\nabla^2\\ell)^{-1}\\nabla\\ell$。',
+        '$\\nabla\\ell=X\'(Y-p)$、$\\nabla^2\\ell=-X\'WX$、$W=\\mathrm{diag}(p_i(1-p_i))$(9.15)。',
+      ],
+      questions: [
+        {
+          q: '初期値 $\\boldsymbol\\beta=\\mathbf 0$ から始める。このとき全員の $p_i$ は？',
+          fig: { b: [0, 0], show: ['band', 'points', 'curve'], hl: ['curve'] },
+          choices: ['全員 0.5', '全員 0', '$y_i$ と同じ', '$x_i$ に比例'],
+          answer: 0,
+          explain: '$\\beta_0+\\beta_1x_i=0$ なので $p_i=\\dfrac12$。平らな線から出発し、$\\nabla\\ell=X\'(Y-0.5)$ の向きへ曲線を傾けていく。',
+        },
+        {
+          q: 'ニュートン法($\\varepsilon=1$)の点列(点線)は 1歩目 $(-2.53,0.46)$、2歩目 $(-3.46,0.63)$、3歩目 $(-3.71,0.67)$…と進んだ。いつ計算を止める？',
+          fig: { b: 'mle', show: ['band', 'points', 'steps', 'curve'], hl: ['steps'] },
+          choices: ['点列の変化が十分小さくなったとき', '1歩目で止める(ニュートン法は1回で解ける)', 'ℓ が 0 になったとき', '$\\beta_1$ が 1 を超えたとき'],
+          answer: 0,
+          explain: '4歩目以降はほぼ動かず、5歩目で小数4桁まで一致。ℓ は 0 にはならず $-4.335$ で止まる(0/1 データの尤度は 1 未満)。',
+        },
+        {
+          q: '勾配法で $\\varepsilon=0.01$ だと200歩後も $(-1.72,0.36)$、$\\varepsilon=0.2$ だと $(-14.6,2.44)$ に飛んだ(最尤推定値は $(-3.72,0.68)$)。言えることは？',
+          fig: { b: [-1.7232, 0.3633], show: ['band', 'points', 'curve'], hl: ['curve'] },
+          choices: ['$\\varepsilon$ が小さいと遅く、大きいと行き過ぎて収束しない', '$\\varepsilon$ は大きいほど良い', '$\\varepsilon$ は小さいほど良い', '勾配法ではこのデータは解けない'],
+          answer: 0,
+          explain: '図は $\\varepsilon=0.01$ で200歩の曲線。まだ寝ている。資料の「大きくすると収束しなくなり、小さくすると時間がかかる」をそのまま数字で見た形。',
+        },
+        {
+          q: '$W$ の対角成分 $p_i(1-p_i)$($=dp_i/dq_i$、演習9.5)が最大になるのは？',
+          fig: { b: 'mle', show: ['band', 'points', 'curve', 'center'], hl: ['center'] },
+          choices: ['$p_i=0.5$ のとき(値は 0.25)', '$p_i=1$ のとき', '$p_i=0$ のとき', '$p_i$ によらず一定'],
+          answer: 0,
+          explain: '$p(1-p)$ は $p=\\tfrac12$ で最大 $\\tfrac14$。S 字の傾き $dp/dx=\\beta_1p(1-p)$ も対称の中心で一番急になる。',
+        },
+      ],
+    },
+  ],
+  final: {
+    intro: [
+      '同じ10人のデータを AI に分析させたら、次のレポートが返ってきた。',
+      '<b>間違っている文</b>を全部クリックしてから「判定」を押そう。正しい文を選ぶと減点。',
+    ],
+    fig: { b: 'mle', show: ['band', 'points', 'curve', 'center'], hl: [] },
+    statements: [
+      { wrong: true, text: '合格・不合格の $y$ をロジット変換し、重回帰と同じ最小二乗法で $\\beta$ を求めた。', why: '$y$ は 0/1 なので $\\mathrm{logit}(y)=\\mp\\infty$。ロジスティック回帰は最尤法で求める(§9.3)。' },
+      { wrong: false, text: '$\\hat\\beta$ は対数尤度 $\\ell$ を最大にする値として、ニュートン法で $\\boldsymbol\\beta=\\mathbf 0$ から求めた(5回でほぼ収束)。', why: '正しい。点列は 4〜5 歩でほぼ動かなくなる。' },
+      { wrong: false, text: '$\\hat\\beta_1=0.68>0$ なので、勉強時間が長いほど合格の確率は高い。', why: '正しい。$\\beta_1$ の符号が $p(x)$ の増減を決める(演習9.3(1))。' },
+      { wrong: true, text: '$\\hat\\beta_1=0.68$ なので、勉強時間が1時間増えるごとに合格確率は 0.68 ずつ上がる。', why: '0.68 ずつ増えるのは $\\mathrm{logit}(p)$(対数オッズ)。確率の増え方は場所で違い、3→4 時間では 0.16→0.27 と 0.11 しか増えない。' },
+      { wrong: false, text: '合格確率がちょうど 50% になる勉強時間は $-\\hat\\beta_0/\\hat\\beta_1=5.5$ 時間。', why: '正しい。S 字の対称の中心の $x$ 座標。' },
+      { wrong: true, text: '1日 20 時間勉強する人の合格確率は、モデルでは 1 を超える。', why: 'expit の値は必ず $(0,1)$ に入る。$x=20$ でも 0.99995。1 を超えるのは直線で当てはめたとき。' },
+      { wrong: false, text: '10人の予測確率 $\\hat p_i$ を足すと 5 になり、実際の合格者数と一致する。', why: '正しい。(9.13) の $j=0$ の式 $\\sum(y_i-\\hat p_i)=0$ がそのまま言っていること。' },
+      { wrong: true, text: '最大化した対数尤度は $\\ell(\\hat\\beta)=+4.34$ だった。', why: '各 $p_i^{y_i}(1-p_i)^{1-y_i}$ は 1 未満なので、その log の和は必ず負。正しくは $-4.34$。' },
+      { wrong: true, text: '$\\hat\\beta$ は正規方程式のような式で直接求まるので、反復計算は確認のためだけに行った。', why: '最尤推定量は明示的な式で書けない(§9.4 冒頭)。だから勾配法やニュートン法で解く。' },
+      { wrong: true, text: '勾配法の $\\varepsilon$ は大きいほど速く確実に収束するので、$\\varepsilon=0.2$ を使った。', why: '大きすぎると行き過ぎて収束しない。このデータで $\\varepsilon=0.2$ は200歩後に $(-14.6,2.44)$ まで飛ぶ。' },
+      { wrong: false, text: '$\\hat p_i(1-\\hat p_i)$ が最大になるのは $\\hat p_i=0.5$ 付近の人で、そこは S 字の傾きが最も急なところ。', why: '正しい。$dp/dx=\\beta_1p(1-p)$ なので、傾きは対称の中心で最大。' },
+    ],
+  },
+  ranks: [
+    { min: 0.9, name: 'レポートを直せる人', text: '式の意味と数値の両方で間違いを指摘できている。' },
+    { min: 0.7, name: 'もう一歩', text: '大筋はつかめている。見落とした文の解説を読み返そう。' },
+    { min: 0.4, name: 'AI の文を信じがち', text: '「確率」と「対数オッズ」、「最小二乗」と「最尤」の区別をもう一度。' },
+    { min: -99, name: 'はじめから', text: 'まずは logit と expit の行き来から。もう一度どうぞ。' },
+  ],
+};
+
+/* =====================  仕組み(ふつうは触らない)  ===================== */
+const $ = (s) => document.querySelector(s);
+const expit = (q) => 1 / (1 + Math.exp(-q));
+function tex(s) {
+  return String(s).replace(/\$([^$]+)\$/g, (_, m) => {
+    try { return katex.renderToString(m, { output: 'mathml', throwOnError: false }); } catch { return m; }
+  });
+}
+function shuffle(a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// ---- 図 ----
+function figure(spec) {
+  const W = 560, H = 360, L = 44, R = 16, T = 16, B = 34;
+  const b = spec.b === 'mle' ? DEFS.mle : spec.b || DEFS.mle;
+  const [x0r, x1r] = spec.xr || [0, 12];
+  const [y0r, y1r] = [-0.35, 1.35];
+  const sx = (x) => L + ((x - x0r) / (x1r - x0r)) * (W - L - R);
+  const sy = (y) => T + ((y1r - y) / (y1r - y0r)) * (H - T - B);
+  const show = new Set(spec.show || []), hl = new Set(spec.hl || []);
+  const c = (k) => (hl.has(k) ? ' hl' : '');
+  const curveD = (bb) => { let d = ''; for (let i = 0; i <= 200; i++) { const x = x0r + (i / 200) * (x1r - x0r); d += (i ? 'L' : 'M') + sx(x).toFixed(1) + ',' + sy(expit(bb[0] + bb[1] * x)).toFixed(1); } return d; };
+  let g = '';
+  // 軸
+  for (let x = Math.ceil(x0r); x <= x1r; x += (x1r - x0r > 8 ? 2 : 1)) g += `<line class="ax" x1="${sx(x)}" x2="${sx(x)}" y1="${sy(y0r)}" y2="${sy(y1r)}"/><text class="axl" x="${sx(x)}" y="${H - 14}" text-anchor="middle">${x}</text>`;
+  for (const y of [0, 0.5, 1]) g += `<text class="axl" x="${L - 8}" y="${sy(y) + 4}" text-anchor="end">${y}</text>`;
+  g += `<text class="axl" x="${W - R}" y="${H - 2}" text-anchor="end">${spec.xr ? 'x' : 'x(勉強時間)'}</text>`;
+  if (show.has('band')) {
+    g += `<rect class="bandfill" x="${L}" y="${sy(y1r)}" width="${W - L - R}" height="${sy(1) - sy(y1r)}"/><rect class="bandfill" x="${L}" y="${sy(0)}" width="${W - L - R}" height="${sy(y0r) - sy(0)}"/>`;
+    g += `<line class="band" x1="${L}" x2="${W - R}" y1="${sy(0)}" y2="${sy(0)}"/><line class="band" x1="${L}" x2="${W - R}" y1="${sy(1)}" y2="${sy(1)}"/>`;
+  }
+  if (show.has('ols')) { const [a, k] = DEFS.ols; g += `<line class="ols${c('ols')}" x1="${sx(x0r)}" y1="${sy(a + k * x0r)}" x2="${sx(x1r)}" y2="${sy(a + k * x1r)}"/>`; }
+  if (show.has('steps')) DEFS.newton.slice(1).forEach((bb, i) => { g += `<path class="step${c('steps')}" d="${curveD(bb)}"/><text class="axl" x="${sx(x1r) - 4}" y="${sy(expit(bb[0] + bb[1] * x1r)) + 14 + i * 12}" text-anchor="end">${i + 1}歩目</text>`; });
+  if (show.has('curve')) g += `<path class="curve${c('curve')}" d="${curveD(b)}"/>`;
+  const { x: dx, y: dy } = DEFS.data;
+  if (show.has('resid')) { let s = 0; dx.forEach((x, i) => { const p = expit(b[0] + b[1] * x); s += dy[i] - p; g += `<line class="resid ${dy[i] - p > 0 ? 'pos' : 'neg'}${c('resid')}" x1="${sx(x)}" x2="${sx(x)}" y1="${sy(p)}" y2="${sy(dy[i])}"/>`; }); g += `<text class="lbl" x="${L + 8}" y="${sy(0.5)}">Σ(yᵢ − pᵢ) = ${Math.abs(s) < 5e-4 ? '0.000' : s.toFixed(3)}</text>`; }
+  if (show.has('points')) dx.forEach((x, i) => (g += `<circle class="pt${c('points')}" cx="${sx(x)}" cy="${sy(dy[i])}" r="5"/>`));
+  if (show.has('center') && b[1]) { const cx = -b[0] / b[1]; g += `<line class="mk" x1="${sx(cx)}" x2="${sx(cx)}" y1="${sy(0)}" y2="${sy(1)}"/><circle class="mkdot${c('center')}" cx="${sx(cx)}" cy="${sy(0.5)}" r="7"/><text class="lbl" x="${sx(cx) + 10}" y="${sy(0.5) + 18}">(${cx.toFixed(2)}, 0.5)</text>`; }
+  if (show.has('marker')) {
+    const x = spec.x0, v = spec.on === 'ols' ? DEFS.ols[0] + DEFS.ols[1] * x : expit(b[0] + b[1] * x);
+    g += `<line class="mk" x1="${sx(x)}" x2="${sx(x)}" y1="${sy(y0r)}" y2="${sy(y1r)}"/><circle class="mkdot${c('marker')}" cx="${sx(x)}" cy="${sy(v)}" r="7"/><text class="lbl" x="${sx(x) + (x > (x0r + x1r) / 2 ? -10 : 10)}" y="${sy(v) - 10}" text-anchor="${x > (x0r + x1r) / 2 ? 'end' : 'start'}">${v.toFixed(2)}</text>`;
+  }
+  const info = show.has('curve') ? `β₀ = ${b[0].toFixed(2)}, β₁ = ${b[1].toFixed(2)}` : show.has('ols') ? `直線 y = ${DEFS.ols[0].toFixed(3)} + ${DEFS.ols[1].toFixed(3)}x` : '10人のデータ';
+  return `<div class="figwrap"><div class="figcap"><b>${spec.xr ? 'p(x) = expit(β₀ + β₁x)' : '勉強時間と合格'}</b><span>${info}</span></div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="ロジスティック回帰の図">${g}</svg></div>`;
+}
+
+// ---- 画面 ----
+const S = { screen: 'title', si: 0, qi: 0, right: 0, total: 0, picked: null, order: [], sel: [] };
+const finalWrong = () => DEFS.final.statements.map((s, i) => (s.wrong ? i : -1)).filter((i) => i >= 0);
+
+function render() {
+  const app = $('#app');
+  if (S.screen === 'title') {
+    app.innerHTML = `<section class="title"><p class="kicker">${DEFS.kicker}</p><h1>${DEFS.title}</h1><p class="lead">${tex(DEFS.lead)}</p><button class="go" id="start">はじめる</button><p class="note">${DEFS.note}</p></section>`;
+    $('#start').onclick = start;
+  } else if (S.screen === 'stage') {
+    const st = DEFS.stages[S.si], q = st.questions[S.qi];
+    const dots = DEFS.stages.map((_, i) => `<i class="${i < S.si ? 'done' : i === S.si ? 'now' : ''}"></i>`).join('');
+    const answered = S.picked !== null, ok = S.picked === q.answer;
+    const ch = S.order.map((i) => `<button class="choice ${answered && i === q.answer ? 'ok' : ''} ${S.picked === i && i !== q.answer ? 'ng' : ''}" data-i="${i}" ${answered ? 'disabled' : ''}>${tex(q.choices[i])}</button>`).join('');
+    app.innerHTML = `<header class="bar"><span>段階 ${S.si + 1} / ${DEFS.stages.length}</span><span class="dots">${dots}</span><span>正解 ${S.right} / ${S.total}</span></header>
+      <div class="layout">${figure(q.fig)}<div class="panel"><h2>${st.title}</h2><div class="lesson">${st.lesson.map((p) => `<p>${tex(p)}</p>`).join('')}</div>
+      <p class="qno">問 ${S.qi + 1} / ${st.questions.length}</p><p class="q">${tex(q.q)}</p><div class="choices">${ch}</div>
+      ${answered ? `<div class="explain ${ok ? 'good' : ''}"><b>${ok ? '正解' : 'ちがう'}</b><p>${tex(q.explain)}</p><button class="next" id="next">次へ →</button></div>` : ''}</div></div>`;
+    app.querySelectorAll('.choice').forEach((b) => (b.onclick = () => { S.picked = +b.dataset.i; S.total++; if (S.picked === q.answer) S.right++; render(); }));
+    if (answered) $('#next').onclick = next;
+  } else if (S.screen === 'pick' || S.screen === 'reveal') {
+    const rev = S.screen === 'reveal', F = DEFS.final;
+    const items = F.statements.map((s, i) => {
+      const on = S.sel.includes(i);
+      let cls = on ? 'sel' : '', tag = '';
+      if (rev) { cls = s.wrong ? (on ? 'hit' : 'missed') : on ? 'wrong' : 'fine'; tag = s.wrong ? (on ? '<span class="tagv" style="color:var(--bad)">◎ 見抜いた</span>' : '<span class="tagv" style="color:var(--bad)">見落とし</span>') : on ? '<span class="tagv">× 正しい文</span>' : '<span class="tagv" style="color:var(--good)">正しい文</span>'; }
+      return `<button class="stmt ${cls}" data-i="${i}" ${rev ? 'disabled' : ''}>${tag}${tex(s.text)}${rev ? `<small>${tex(s.why)}</small>` : ''}</button>`;
+    }).join('');
+    const hits = S.sel.filter((i) => F.statements[i].wrong).length, over = S.sel.length - hits;
+    app.innerHTML = `<header class="bar final"><span>最終問題</span><span>このレポート、どこが間違い？</span></header>
+      <div class="layout">${figure(F.fig)}<div class="panel">
+      ${rev ? `<h2>答え合わせ</h2><p class="score">見抜いた ${hits} / ${finalWrong().length}<span>・正しい文を選んだ ${over}</span></p>` : `<h2>間違っている文を全部クリック</h2><div class="lesson">${F.intro.map((p) => `<p>${tex(p)}</p>`).join('')}</div>`}
+      <div class="report">${items}</div>
+      ${rev ? '<button class="go" id="result">結果へ →</button>' : `<button class="go" id="judge" ${S.sel.length ? '' : 'disabled'}>判定</button>`}</div></div>`;
+    if (!rev) { app.querySelectorAll('.stmt').forEach((b) => (b.onclick = () => { const i = +b.dataset.i; S.sel = S.sel.includes(i) ? S.sel.filter((x) => x !== i) : [...S.sel, i]; render(); })); $('#judge').onclick = () => { S.screen = 'reveal'; render(); scrollTo({ top: 0 }); }; }
+    else $('#result').onclick = () => { S.screen = 'result'; render(); scrollTo({ top: 0 }); };
+  } else {
+    const F = DEFS.final, hits = S.sel.filter((i) => F.statements[i].wrong).length, over = S.sel.length - hits;
+    const max = DEFS.stages.reduce((a, s) => a + s.questions.length, 0) + finalWrong().length;
+    const score = S.right + Math.max(0, hits - over), rank = DEFS.ranks.find((r) => score / max >= r.min);
+    app.innerHTML = `<section class="title"><p class="kicker">結果</p><h1>${rank.name}</h1><p class="lead">${rank.text}</p>
+      <table><tbody><tr><td>段階クイズ</td><td>${S.right} / ${S.total}</td></tr><tr><td>間違いを見抜いた</td><td>${hits} / ${finalWrong().length}(正しい文を選んだ ${over})</td></tr><tr class="sum"><td>合計</td><td>${score} / ${max}</td></tr></tbody></table>
+      <button class="go" id="again">もう一度</button></section>`;
+    $('#again').onclick = start;
+  }
+}
+function setQ() { S.picked = null; S.order = shuffle(DEFS.stages[S.si].questions[S.qi].choices.map((_, i) => i)); }
+function start() { Object.assign(S, { screen: 'stage', si: 0, qi: 0, right: 0, total: 0, sel: [] }); setQ(); render(); }
+function next() {
+  const st = DEFS.stages[S.si];
+  if (S.qi + 1 < st.questions.length) S.qi++;
+  else if (S.si + 1 < DEFS.stages.length) { S.si++; S.qi = 0; }
+  else { S.screen = 'pick'; render(); scrollTo({ top: 0 }); return; }
+  setQ(); render(); scrollTo({ top: 0, behavior: 'smooth' });
+}
+// 撮影用: #stage3 (#stage3-2 で3段階目の2問目) / #pick / #reveal でその画面から
+(function () {
+  const h = location.hash.slice(1);
+  if (h.startsWith('stage')) { const [a, b2] = h.slice(5).split('-'); Object.assign(S, { screen: 'stage', si: +a - 1, qi: (+b2 || 1) - 1 }); setQ(); }
+  if (h === 'pick' || h === 'reveal') Object.assign(S, { screen: h, sel: [0, 3, 4, 7] });
+  render();
+})();
+</script>
+</body>
+</html>

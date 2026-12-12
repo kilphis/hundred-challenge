@@ -1,1 +1,647 @@
-../../60_courses/digital_signal/2026-12-08_Tを当てる.html
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T を当てる — 入力と出力から規則を推理する</title>
+<style>
+  :root{
+    --bg:#1f2a26; --panel:#26332e; --paper:#2b3a34; --grid:#3b4d45; --axis:#9fb1a8;
+    --chalk:#f1f0e8; --text:#e8e6dc; --mute:#8fa198; --yellow:#e9d78a; --ok:#9fd8b0; --ng:#f08a6c;
+    --pink:#f2b5c4; --frame:#8a6b4a;
+    --font:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+    --chalkf:"Chalkboard SE","Chalkboard",Chalkduster,"Hiragino Maru Gothic ProN",sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.7;
+    background-image:radial-gradient(ellipse at 30% 0%, #2a3a33 0%, transparent 60%),radial-gradient(ellipse at 90% 100%, #24302b 0%, transparent 55%);}
+  main{max-width:1020px;margin:0 auto;padding:22px 18px 60px}
+  header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+  h1{font-family:var(--chalkf);font-weight:normal;font-size:28px;margin:0;color:var(--chalk);letter-spacing:.02em}
+  .dots{display:flex;gap:7px;margin-left:auto}
+  .dot{width:30px;height:30px;border-radius:50%;border:2px solid var(--grid);background:transparent;color:var(--mute);
+    font:13px var(--chalkf);cursor:pointer;display:grid;place-items:center;padding:0}
+  .dot.cur{border-color:var(--chalk);color:var(--chalk)}
+  .dot.solved{background:var(--ok);border-color:var(--ok);color:#1f2a26}
+  .dot.revealed{background:var(--ng);border-color:var(--ng);color:#1f2a26}
+  .board{background:var(--paper);border:10px solid var(--frame);border-radius:6px;padding:18px 22px 22px;
+    box-shadow:inset 0 0 60px rgba(0,0,0,.35), 0 10px 30px rgba(0,0,0,.35)}
+  .stage{display:inline-block;font-size:13px;padding:2px 10px;border:1.5px solid var(--yellow);color:var(--yellow);border-radius:999px;margin-right:8px}
+  .qno{font-family:var(--chalkf);font-size:22px;color:var(--chalk)}
+  .premise{margin:8px 0 14px;font-size:16px}
+  .premise b{color:var(--yellow);font-weight:normal}
+  .sec{font-size:13px;color:var(--mute);margin:12px 0 2px;letter-spacing:.1em}
+  .pair{display:grid;grid-template-columns:1fr 54px 1fr;align-items:center;gap:4px}
+  .arrow{font-family:var(--chalkf);font-size:30px;color:var(--mute);text-align:center}
+  .cell{display:flex;flex-direction:column;align-items:center}
+  .cap{font-family:var(--chalkf);font-size:16px;color:var(--chalk);margin-top:-2px;text-align:center}
+  .cap.y{color:var(--pink)}
+  .cap .q{color:var(--yellow)}
+  svg.plot{width:100%;max-width:440px;height:auto;display:block;touch-action:none}
+  svg.edit{cursor:pointer;background:rgba(0,0,0,.12);border-radius:6px}
+  .ask{margin-top:8px;padding-top:6px;border-top:1px dashed var(--grid)}
+  .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+  button.b{font:15px var(--font);color:var(--chalk);background:transparent;border:1.5px solid var(--axis);border-radius:8px;padding:6px 16px;cursor:pointer}
+  button.b:hover{background:rgba(255,255,255,.06)}
+  button.b.main{border-color:var(--yellow);color:var(--yellow);font-size:16px;padding:7px 26px}
+  button.b[hidden]{display:none}
+  .fb{margin-top:10px;font-size:17px;min-height:1.7em}
+  .fb.ng{color:var(--ng)} .fb.ok{color:var(--ok)} .fb.mid{color:var(--yellow)}
+  .shake{animation:shake .4s}
+  @keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+  .hint{margin-top:10px;padding:8px 14px;border-left:3px solid var(--yellow);background:rgba(233,215,138,.07);font-size:15px}
+  .explain{margin-top:16px;padding:14px 18px;border:1.5px dashed var(--axis);border-radius:8px;background:rgba(0,0,0,.12)}
+  .formula{font-family:var(--chalkf);font-size:26px;color:var(--yellow);margin:2px 0 8px}
+  .explain p{margin:6px 0}
+  .explain .m{font-family:var(--chalkf);color:var(--chalk)}
+  .quiz{margin-top:12px;padding-top:10px;border-top:1px dashed var(--grid)}
+  .quiz .row{display:flex;align-items:center;gap:10px;margin:4px 0}
+  .quiz .lab{width:5.5em}
+  .quiz button{font:18px var(--chalkf);width:44px;height:36px;border-radius:8px;border:1.5px solid var(--axis);background:transparent;color:var(--chalk);cursor:pointer}
+  .quiz button.sel{background:var(--chalk);color:#1f2a26}
+  .quiz .res{margin-left:6px;font-size:15px}
+  .nav{display:flex;justify-content:space-between;margin-top:18px}
+  .stamp{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) rotate(-12deg) scale(.2);opacity:0;pointer-events:none;
+    font-family:var(--chalkf);font-size:110px;color:var(--ok);border:7px solid var(--ok);border-radius:18px;padding:0 34px;
+    text-shadow:0 0 18px rgba(159,216,176,.35)}
+  .stamp.go{animation:stamp 1.3s ease-out forwards}
+  @keyframes stamp{0%{opacity:0;transform:translate(-50%,-50%) rotate(-30deg) scale(2.2)}
+    25%{opacity:1;transform:translate(-50%,-50%) rotate(-12deg) scale(1)}
+    75%{opacity:1;transform:translate(-50%,-50%) rotate(-12deg) scale(1)}
+    100%{opacity:0;transform:translate(-50%,-50%) rotate(-12deg) scale(1.05)}}
+  .grow line.stem{animation:grow .5s ease-out both}
+  @keyframes grow{from{stroke-dasharray:0 400}to{stroke-dasharray:400 0}}
+  .howto{font-size:13px;color:var(--mute);margin-top:4px;text-align:center}
+  .howto kbd{font:12px var(--chalkf);color:var(--chalk);border:1px solid var(--axis);border-radius:4px;padding:0 5px;margin:0 1px}
+  /* 手ごたえ = メカニカルキー(2026-12-08_手ごたえ比較.html の D)
+     キーは 5px の深いストロークで沈む / グラフ全体が底打ちで 3px 沈む / 値を変えた点が白く光る。余韻は付けない */
+  .keys{display:flex;gap:8px;margin-top:10px}
+  .keys button{font:16px var(--chalkf);width:46px;height:38px;padding:0;color:#26322d;background:#e8e4d6;border:none;border-radius:6px;cursor:pointer;
+    box-shadow:0 5px 0 #8f8a78, inset 0 -2px 0 rgba(0,0,0,.12)}
+  .keys button:active,.keys button.press{transform:translateY(5px);box-shadow:0 0 0 #8f8a78, inset 0 -2px 0 rgba(0,0,0,.12)}
+  svg.bottom{animation:bottom .09s steps(2)}
+  @keyframes bottom{0%{transform:translateY(3px)}100%{transform:translateY(0)}}
+  svg .flash{animation:flash .08s steps(1)}
+  @keyframes flash{0%{fill:#fff}100%{}}
+  svg.wall{animation:wall .12s steps(3)}
+  @keyframes wall{0%{transform:translateX(-4px)}50%{transform:translateX(4px)}100%{transform:translateX(0)}}
+  .final{text-align:center;font-family:var(--chalkf);font-size:22px;color:var(--chalk);padding:30px 0}
+  /* ステージ選択 */
+  #toSelect{font-size:14px;padding:4px 12px}
+  .seltop{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+  .seltop .big{font-family:var(--chalkf);font-size:24px;color:var(--chalk)}
+  .seltop .big small{font-size:15px;color:var(--mute);margin-left:6px}
+  .seltop .sp{flex:1}
+  .bar{height:8px;border-radius:99px;background:rgba(0,0,0,.25);overflow:hidden;margin:4px 0 18px;display:flex}
+  .bar i{display:block;height:100%}
+  .act{display:flex;align-items:baseline;gap:12px;margin:18px 0 8px;border-bottom:1px dashed var(--grid);padding-bottom:4px}
+  .act h2{font-family:var(--chalkf);font-weight:normal;font-size:20px;color:var(--yellow);margin:0}
+  .act span{font-size:14px;color:var(--mute)}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:12px}
+  .card{position:relative;display:flex;flex-direction:column;justify-content:flex-start;text-align:left;background:rgba(0,0,0,.14);border:1.5px solid var(--grid);border-radius:10px;
+    padding:8px 10px 8px;cursor:pointer;color:var(--text);font:inherit;transition:transform .12s,border-color .12s}
+  .card:hover{transform:translateY(-2px);border-color:var(--chalk)}
+  .card .no{font-family:var(--chalkf);font-size:20px;color:var(--chalk)}
+  .card svg.plot{max-width:none;margin:2px 0}
+  .card .st{position:absolute;top:9px;right:10px;font-size:12px;padding:0 8px;border-radius:99px;border:1.3px solid var(--grid);color:var(--mute)}
+  .card.solved{border-color:rgba(159,216,176,.55)} .card.solved .st{background:var(--ok);border-color:var(--ok);color:#1f2a26}
+  .card.revealed{border-color:rgba(240,138,108,.5)} .card.revealed .st{background:var(--ng);border-color:var(--ng);color:#1f2a26}
+  .card.doing{border-color:rgba(233,215,138,.55)} .card.doing .st{border-color:var(--yellow);color:var(--yellow)}
+  .card .meta{font-size:12px;color:var(--mute);min-height:1.5em}
+  .card.next{box-shadow:0 0 0 2px var(--yellow), 0 0 18px rgba(233,215,138,.25)}
+  .saved{font-size:12px;color:var(--mute)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="chalk" filterUnits="userSpaceOnUse" x="-100" y="-100" width="2000" height="2000">
+    <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="4"/>
+    <feDisplacementMap in="SourceGraphic" scale="1.3"/>
+  </filter>
+</svg>
+<main>
+  <header>
+    <h1>T を当てる</h1>
+    <button class="b" id="toSelect">☰ ステージ選択</button>
+    <div class="dots" id="dots"></div>
+  </header>
+  <div class="board" id="board"></div>
+</main>
+<div class="stamp" id="stamp">正解</div>
+
+<script>
+// ===== 表示する範囲 =====
+const N0 = -4, N1 = 7;          // n の範囲
+const V0 = -4, V1 = 6;          // 答えを描く欄の値の範囲
+const NS = []; for (let n = N0; n <= N1; n++) NS.push(n);
+
+// ===== 信号の道具 =====
+// 信号は {n: 値} の辞書。T は「x(関数) → y(関数)」
+const fn = obj => n => obj[n] ?? 0;
+const conv = h => x => n => { let s = 0; for (const k in h) s += h[k] * x(n - (+k)); return s; };
+const accum = x => n => { let s = 0; for (let k = -40; k <= n; k++) s += x(k); return s; };
+const sub = s => String(s).replace(/\d/g, c => "₀₁₂₃₄₅₆₇₈₉"[c]);
+const minus = s => s.replace(/-/g, "−");
+
+// {n: a} を「2δ[n] − δ[n−1]」の形の文字列に
+function deltaStr(obj){
+  const ks = Object.keys(obj).map(Number).filter(k => obj[k] !== 0).sort((a,b)=>a-b);
+  if (!ks.length) return "0";
+  return ks.map((k, i) => {
+    const a = obj[k];
+    const sh = k === 0 ? "δ[n]" : k > 0 ? `δ[n−${k}]` : `δ[n+${-k}]`;
+    const mag = Math.abs(a) === 1 ? "" : String(Math.abs(a));
+    const sign = a < 0 ? (i ? " − " : "−") : (i ? " + " : "");
+    return sign + mag + sh;
+  }).join("");
+}
+// 関数で表した y を辞書に(表示範囲より外に値が漏れていないかも確かめる)
+function toObj(f, allowTail){
+  const o = {};
+  for (let n = -20; n <= 20; n++){
+    const v = f(n);
+    if (v === 0) continue;
+    if ((n < N0 || n > N1) && !(allowTail && n > N1)) console.warn("表示範囲の外に値", n, v);
+    if (n >= N0 && n <= N1) o[n] = v;
+  }
+  return o;
+}
+
+// ===== 問題 =====
+// stage: A = LTI と分かっている / B = 何も分からない / Z = 最終問
+const Q = [
+{
+  stage:"A", premise:"このシステム T は <b>LTI（線形・時不変）</b> である。インパルス δ[n] を入れたら、下の h[n] が出てきた（スライドの例と同じ）。<br><span style=\"font-size:14px;color:var(--mute)\">LTI = Linear Time-Invariant。線形＝入力を何倍かして足すと、出力も同じように何倍かして足したものになる。時不変＝入力を k ずらすと、出力も同じだけ k ずれる。</span>",
+  T: conv({0:1, 2:2}),
+  examples:[{x:{0:1}, xl:"x₁[n] = δ[n]", yl:"y₁[n] = h[n]"}],
+  x2:{0:2, 1:-1},
+  formula:"y[n] = x[n] + 2·x[n−2]",
+  hint:"x₂ を「δ をずらして定数倍したもの」の和に分ける。それぞれの出力（h をずらして定数倍）を描いて、同じ n どうし足す。",
+  explain:`<p>線形性で係数はそのまま、時不変性でずれもそのまま通るので</p>
+  <p class="m">y₂[n] = 2·h[n] − h[n−1]</p>
+  <p>n ごとに足す: n=0 → 2·1 = <b>2</b>、n=1 → 2·0 − 1 = <b>−1</b>、n=2 → 2·2 − 0 = <b>4</b>、n=3 → −2 = <b>−2</b>。</p>
+  <p>落とし穴は n=1, 2。ずらした h と元の h が<b>重なる場所</b>で足し算が起きる。これが畳み込みの「掛けて足す」の正体。</p>`
+},
+{
+  stage:"A", premise:"T は <b>LTI</b>。ただし今回はインパルスではない入力 x₁ しか試していない。x₂ は <b>x₁ を使って書ける</b>形をしている。",
+  T: conv({0:1, 1:2}),
+  examples:[{x:{0:1, 1:1}}],
+  x2:{0:1, 1:2, 2:1},
+  formula:"y[n] = x[n] + 2·x[n−1]　（h = 1, 2）",
+  hint:"x₁ を1つ右にずらした x₁[n−1] を、x₁[n] に重ねて足してみる。n=1 は 1 + 1 = 2 になる。",
+  explain:`<p>x₂[n] = x₁[n] + x₁[n−1]（n=1 で2本が重なって 2）。LTI なので出力も同じ組み立てになる:</p>
+  <p class="m">y₂[n] = y₁[n] + y₁[n−1] = (1, 3, 2, 0) + (0, 1, 3, 2) = (1, 4, 5, 2)</p>
+  <p>インパルス応答 h を知らなくても、<b>入力を「x₁ のずらしの和」に分解できれば</b>出力は y₁ のずらしの和で決まる。次の問題はこの引き算版。</p>`
+},
+{
+  stage:"A", premise:"前の問題と<b>同じシステム</b>（LTI）。今度の x₂ も x₁ を使って書ける。",
+  T: conv({0:1, 1:2}),
+  examples:[{x:{0:1, 1:1}}],
+  x2:{0:1, 2:-1},
+  formula:"y[n] = x[n] + 2·x[n−1]　（h = 1, 2）",
+  hint:"前の問題は x₁[n] + x₁[n−1] だった。足す代わりに引くと、真ん中の n=1 は 1 − 1 = 0 で打ち消し合う。",
+  explain:`<p>x₂[n] = x₁[n] − x₁[n−1]（n=1 で打ち消し合って 0、n=2 に −1 が残る）。だから</p>
+  <p class="m">y₂[n] = y₁[n] − y₁[n−1] = (1, 3, 2, 0) − (0, 1, 3, 2) = (1, 2, −1, −2)</p>
+  <p>入力では n=1 が打ち消されて消えているのに、出力では消えない。入力の見た目から「消えた点の出力も 0」と思うと外れる。</p>
+  <p><b>参考（まだ習っていない話）</b>: y₁[n] = h[n] + h[n−1] だから、前から順に引くと h が出る。h[0] = 1、h[1] = 3 − 1 = 2、h[2] = 2 − 2 = 0。→ h = (1, 2)。この操作を<b>逆畳み込み（デコンボリューション）</b>と呼ぶ。x₂ = δ[n] − δ[n−2] だから h[n] − h[n−2] でも同じ答え。</p>`
+},
+{
+  stage:"A", premise:"T は <b>LTI</b>。2種類の入力を試した。",
+  T: conv({0:2, 1:-1, 2:1}),
+  examples:[{x:{0:1, 1:1}}, {x:{0:1, 1:-1}}],
+  x2:{0:1, 1:2},
+  formula:"y[n] = 2·x[n] − x[n−1] + x[n−2]　（h = 2, −1, 1）",
+  hint:"x₂ = a·x<sub>a</sub> + b·x<sub>b</sub> となる a, b を探す（n=0 と n=1 の値で連立方程式）。係数は整数とは限らない。",
+  explain:`<p>x₂ = a·x<sub>a</sub> + b·x<sub>b</sub> とおくと、n=0: a + b = 1、n=1: a − b = 2 → <b>a = 3/2、b = −1/2</b>。</p>
+  <p class="m">y₂ = (3/2)·y<sub>a</sub> − (1/2)·y<sub>b</sub> = ((6, 3, 0, 3) − (2, −3, 2, −1)) / 2 = (2, 3, −1, 2)</p>
+  <p>線形性は分数の係数でもそのまま使える。別ルート: (y<sub>a</sub> + y<sub>b</sub>)/2 を計算すると h = (2, −1, 1) が出て、x₂ は δ[n] + 2δ[n−1] だから h[n] + 2h[n−1] でも同じ答え。</p>`
+},
+{
+  stage:"A", premise:"T は <b>LTI</b>。δ[n] を入れたら、出力が n = 0 から<b>ずっと 1</b> のまま続いた（右端より先も 1）。",
+  T: accum, tail:true,
+  examples:[{x:{0:1}, xl:"x₁[n] = δ[n]", yl:"y₁[n] = u[n]　（右へずっと 1）"}],
+  x2:{"-1":1, 2:-2, 4:1},
+  formula:"y[n] = Σ_{k ≤ n} x[k]　（累積和・h = u[n]）",
+  hint:"u[n+1]、−2·u[n−2]、u[n−4] の3本を重ねる。n=4 から先は 1 − 2 + 1 = ?",
+  explain:`<p>LTI なので y₂[n] = u[n+1] − 2·u[n−2] + u[n−4]。</p>
+  <p>n=−1 から 1 が立ち、n=2 で −2 が加わって <b>−1</b>、n=4 で +1 が加わって <b>0</b> に戻り、そこから先はずっと 0。</p>
+  <p>h が無限に続いても、入力の重みの合計（1 − 2 + 1 = 0）が 0 なら出力は有限の長さで止まる。この T は<b>累積和（アキュムレータ）</b>で、h が無限に続く IIR の一番簡単な例。逆に x[n] − x[n−1]（差分）を通すと元に戻る。</p>`
+},
+{
+  stage:"B", premise:"T については<b>何も知らされていない</b>。下の例から規則を推理して、x₂ の出力を描け。",
+  T: x => n => n * x(n),
+  examples:[{x:{1:1}}, {x:{0:1}}, {x:{3:2}}],
+  x2:{"-1":2, 2:1, 4:-1},
+  lin:true, ti:false,
+  formula:"y[n] = n · x[n]",
+  hint:"同じ δ なのに、置いた場所で出力の高さが変わる。高さと位置 n の関係は？　n が負なら？",
+  explain:`<p><b>値に掛ける数が、時刻 n によって変わる</b>システム。t（n）は置き換えていない（位置は動かない）。値域のスカラー倍が時刻ごとに違うだけ。</p>
+  <p>n=−1 では −1 倍なので <b>2 → −2</b>（向きが反転）、n=2 は 2 倍で 2、n=4 は 4 倍で −4。</p>
+  <p>δ[n] を入れると 0 が出るのもこのせい。<b>時不変なら</b> δ[n] → 0 から「δ[n−1] → 0」が言えるはずなのに、実際は δ[n−1] → δ[n−1]。だから時不変ではない。足し算・定数倍はそのまま通るので線形ではある。</p>`
+},
+{
+  stage:"B", premise:"T については<b>何も知らされていない</b>。1つ目の例だけで決めつけないこと。",
+  T: x => n => x(1 - n),
+  examples:[{x:{0:1}}, {x:{2:1}}, {x:{0:1, 1:2}}],
+  x2:{"-1":3, 2:-1, 3:1},
+  lin:true, ti:false,
+  formula:"y[n] = x[1 − n] = x[−(n − 1)]",
+  hint:"1つ目は「1遅らせる」に見える。でも2つ目は 2 遅らせたのに出力は左へ動いた。入力の位置 k → 出力の位置 の対応表を作る（0→1、2→−1、1→0）。",
+  explain:`<p>位置の対応は <b>k ↦ 1 − k</b>（0→1、2→−1、1→0）。つまり y[n] = x[1 − n]：<b>反転してから 1 遅らせる</b>。day52 の x(−t+1) と同じ形。</p>
+  <p>確かめ方: 出力の n について「1 − n = 入力の位置」を解く。x₂ の 3（位置 −1）は n = 2 へ、−1（位置 2）は n = −1 へ、1（位置 3）は n = −2 へ。</p>
+  <p>入力を右にずらすと出力は<b>左に</b>ずれるので時不変ではない（1つ目の例だけ見て「遅延器だ」と思うと罠にはまる）。線形ではある。</p>`
+},
+{
+  stage:"B", premise:"T については<b>何も知らされていない</b>。消えた値にも注目。",
+  T: x => n => x(2 * n),
+  examples:[{x:{0:1, 1:2, 2:3, 3:4}}, {x:{1:1}}, {x:{4:1}}],
+  x2:{"-2":2, "-1":1, 2:-1, 4:3, 5:1},
+  lin:true, ti:false,
+  formula:"y[n] = x[2n]　（間引き・ダウンサンプリング）",
+  hint:"1つ目で残ったのは 1 と 3（偶数の位置の値）。δ[n−4] が n=2 に来たのはなぜ？",
+  explain:`<p><b>偶数番目だけ拾って、間を詰める</b>（間引き）。n に 2 を掛ける＝時間軸のスカラー倍で、値は変えない。</p>
+  <p>x₂ で残るのは位置 −2, 2, 4 の値（2, −1, 3）で、それぞれ n = −1, 1, 2 へ。奇数の位置の 1, 1 は捨てられる。</p>
+  <p>δ[n] → δ[n] なのに、1 ずらした δ[n−1] は 0 に消える。ずらし方によって出力が「ずれる」どころか消えるので時不変ではない。線形ではある。</p>`
+},
+{
+  stage:"B", premise:"T については<b>何も知らされていない</b>。δ を1本入れても何も出てこない…。",
+  T: x => n => x(n) * x(n - 1),
+  examples:[{x:{0:1}}, {x:{0:1, 1:1}}, {x:{0:2, 1:3, 2:-1}}],
+  x2:{"-1":1, 0:-2, 1:-2, 2:1},
+  lin:false, ti:true,
+  formula:"y[n] = x[n] · x[n−1]",
+  hint:"2本並ぶと何かが出る。3つ目の 6 と −3 は、入力のどの2つの数から作れる？　出てくる位置は？",
+  explain:`<p><b>隣どうしの掛け算</b>。出力は「今」と「1つ前」が両方 0 でない場所にだけ出る。</p>
+  <p>x₂ では n=0: (−2)·1 = <b>−2</b>、n=1: (−2)·(−2) = <b>4</b>（符号に注意）、n=2: 1·(−2) = <b>−2</b>。</p>
+  <p><b>線形でない</b>: δ[n] → 0、δ[n−1] → 0 なのに、足した δ[n] + δ[n−1] → δ[n−1]。0 + 0 にならず重ね合わせが崩れる。規則の中に n が直接出てこないので時不変ではある。<br>→ だから LTI の道具（h を調べれば全部分かる）は使えない。δ を入れて 0 が返ってきても、何も分からない。</p>`
+},
+{
+  stage:"Z", premise:"最終問。T については<b>何も知らされていない</b>。出力の形に共通点がある。",
+  T: x => n => x(n) + x(-n),
+  examples:[{x:{0:1}}, {x:{1:1}}, {x:{3:2}}],
+  x2:{"-1":1, 1:2, 2:-1},
+  lin:true, ti:false,
+  formula:"y[n] = x[n] + x[−n]　（偶成分の 2 倍）",
+  hint:"出力はいつも左右対称。δ[n] だけ 2 倍になるのは、何と何が重なったから？",
+  explain:`<p><b>自分と、n=0 を中心にした鏡像を足す</b>。n=0 では自分と鏡像が同じ点に来るので 2 倍になる。出力は必ず偶関数。</p>
+  <p>x₂ では位置 −1 の 1 と位置 1 の 2 が鏡で重なって n = ±1 に <b>1 + 2 = 3</b>。位置 2 の −1 は n = ±2 に1本ずつ。n=0 は入力が 0 なので 0。</p>
+  <p>線形ではあるが、鏡の中心 n = 0 が特別な場所なので時不変ではない（δ[n] → 2δ[n] なのに δ[n−1] → 2δ[n−1] にはならない）。</p>`
+},
+];
+
+const STAGE = {A:"第1幕　LTI と分かっている", B:"第2幕　中身は分からない", Z:"最終問"};
+
+// 正解・例の出力を規則から計算しておく(手書きの答えと食い違わないように)
+for (const q of Q){
+  for (const e of q.examples){
+    e.y = toObj(q.T(fn(e.x)), q.tail);
+  }
+  q.ans = toObj(q.T(fn(q.x2)), q.tail);
+  q.user = Object.fromEntries(NS.map(n => [n, 0]));
+  q.cur = 0;                      // 選んでいる時刻 n
+  q.miss = 0; q.state = "open"; q.hintOn = false; q.quiz = {};
+  q.sig = q.formula + "|" + JSON.stringify(q.x2);   // 問題を並べ替えても記録が別の問題に付かないように
+}
+
+// ===== 記録（ブラウザの localStorage に保存。同じブラウザで開けば続きから） =====
+const SAVE_KEY = "dsp-t-ateru-v1";
+function save(){
+  const qs = {};
+  for (const q of Q){
+    const touched = q.state !== "open" || q.miss || q.hintOn || NS.some(n => q.user[n]);
+    if (touched) qs[q.sig] = {user:q.user, cur:q.cur, miss:q.miss, state:q.state, hintOn:q.hintOn, quiz:q.quiz};
+  }
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({qs, at: Date.now()})); } catch(e){}
+}
+function load(){
+  let d; try { d = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch(e){}
+  if (!d || !d.qs) return null;
+  for (const q of Q){
+    const s = d.qs[q.sig]; if (!s) continue;
+    Object.assign(q.user, s.user);
+    Object.assign(q, {cur:s.cur ?? 0, miss:s.miss ?? 0, state:s.state ?? "open", hintOn:!!s.hintOn, quiz:s.quiz ?? {}});
+  }
+  return d.at;
+}
+function resetQ(q){
+  NS.forEach(n => q.user[n] = 0);
+  q.cur = 0; q.miss = 0; q.state = "open"; q.hintOn = false; q.quiz = {};
+}
+let savedAt = load();
+
+// ===== 描画 =====
+const DX = 34, DY = 20, ML = 30, MR = 18, MT = 16, MB = 26;
+function plotSVG({vals, color, lo, hi, editable=false, wrong=null, ghost=null, tail=false, grow=false, cursor=null}){
+  const W = ML + (N1 - N0) * DX + MR, H = MT + (hi - lo) * DY + MB;
+  const px = n => ML + (n - N0) * DX, py = v => MT + (hi - v) * DY;
+  let s = `<svg class="plot${editable ? " edit" : ""}${grow ? " grow" : ""}" viewBox="0 0 ${W} ${H}" data-lo="${lo}" data-hi="${hi}">`;
+  // 選んでいる時刻の列(黄色の帯)
+  if (cursor !== null){
+    s += `<rect class="band" x="${px(cursor)-DX/2+2}" y="${MT-8}" width="${DX-4}" height="${H-MT+6}" rx="5" fill="rgba(233,215,138,.13)" stroke="var(--yellow)" stroke-width="1.2" stroke-dasharray="3 3"/>`;
+  }
+  if (editable){
+    for (let v = lo; v <= hi; v++){
+      s += `<line x1="${ML-6}" x2="${W-MR+6}" y1="${py(v)}" y2="${py(v)}" stroke="var(--grid)" stroke-width="${v%2 ? .5 : 1}"/>`;
+      if (v % 2 === 0 && v !== 0) s += `<text x="${ML-12}" y="${py(v)+4}" fill="var(--mute)" font-size="11" text-anchor="end" font-family="var(--chalkf)">${minus(String(v))}</text>`;
+    }
+  }
+  // 軸
+  s += `<line x1="${ML-10}" x2="${W-MR+8}" y1="${py(0)}" y2="${py(0)}" stroke="var(--axis)" stroke-width="1.6" filter="url(#chalk)"/>`;
+  s += `<path d="M${W-MR+8} ${py(0)-5} L${W-MR+15} ${py(0)} L${W-MR+8} ${py(0)+5}" fill="var(--axis)"/>`;
+  for (const n of NS){
+    const lc = n === cursor ? "var(--yellow)" : n === 0 ? "var(--chalk)" : "var(--mute)";
+    s += `<text x="${px(n)}" y="${H-6}" fill="${lc}" font-size="${n===cursor ? 14 : 12}" text-anchor="middle" font-family="var(--chalkf)">${minus(String(n))}</text>`;
+  }
+  // 選んでいる時刻の値が 0 のときも、どこにいるか見えるように白抜きの丸
+  if (cursor !== null && !(vals[cursor] ?? 0)){
+    s += `<circle data-n="${cursor}" cx="${px(cursor)}" cy="${py(0)}" r="5" fill="none" stroke="var(--yellow)" stroke-width="1.8"/>`;
+  }
+  // 答え(見せたとき)
+  if (ghost){
+    for (const n of NS){
+      const v = ghost[n] ?? 0; if (!v) continue;
+      s += `<line x1="${px(n)+6}" x2="${px(n)+6}" y1="${py(0)}" y2="${py(v)}" stroke="var(--yellow)" stroke-width="2.4" stroke-dasharray="4 3"/>`;
+      s += `<circle cx="${px(n)+6}" cy="${py(v)}" r="3.5" fill="none" stroke="var(--yellow)" stroke-width="1.6"/>`;
+    }
+  }
+  // 本体の棒
+  for (const n of NS){
+    const v = vals[n] ?? 0; if (!v) continue;
+    s += `<line class="stem" x1="${px(n)}" x2="${px(n)}" y1="${py(0)}" y2="${py(v)}" stroke="${color}" stroke-width="3.2" stroke-linecap="round" filter="url(#chalk)"/>`;
+    s += `<circle data-n="${n}" cx="${px(n)}" cy="${py(v)}" r="4.4" fill="${color}"/>`;
+    const ty = v > 0 ? py(v) - 8 : py(v) + 17;
+    s += `<text x="${px(n)+9}" y="${ty}" fill="${color}" font-size="13" font-family="var(--chalkf)">${minus(String(v))}</text>`;
+  }
+  if (tail) s += `<text x="${W-MR+4}" y="${py(1)-6}" fill="${color}" font-size="15" text-anchor="end" font-family="var(--chalkf)">…→</text>`;
+  if (wrong){
+    for (const n of wrong) s += `<text x="${px(n)}" y="${py(lo)+4}" fill="var(--ng)" font-size="16" text-anchor="middle" font-family="var(--chalkf)">×</text>`;
+  }
+  return s + `</svg>`;
+}
+
+function rangeOf(q){
+  let lo = 0, hi = 1;
+  const all = [...q.examples.flatMap(e => [e.x, e.y]), q.x2];
+  for (const o of all) for (const k in o){ lo = Math.min(lo, o[k]); hi = Math.max(hi, o[k]); }
+  return [lo - (lo < 0 ? 1 : 0), hi + 1];
+}
+
+let cur = null;                 // null = ステージ選択画面 / Q.length = 結果
+const $ = id => document.getElementById(id);
+$("toSelect").onclick = () => { cur = null; render(); };
+
+// ===== ステージ選択 =====
+function statusOf(q){
+  if (q.state === "solved")   return ["solved", "正解"];
+  if (q.state === "revealed") return ["revealed", "答えを見た"];
+  if (q.miss || q.hintOn || NS.some(n => q.user[n])) return ["doing", "途中"];
+  return ["", "未着手"];
+}
+let wipeArmed = false;
+function renderSelect(){
+  const st = Q.map(statusOf);
+  const cnt = k => st.filter(s => s[0] === k).length;
+  const nS = cnt("solved"), nR = cnt("revealed"), nD = cnt("doing");
+  const nextI = Q.findIndex(q => q.state === "open");
+  const pct = k => (100 * k / Q.length) + "%";
+  const when = savedAt && (nS + nR + nD) ? new Date(savedAt).toLocaleString("ja-JP", {month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit"}) : null;
+  let h = `<div class="seltop">
+    <div class="big">ステージ選択<small>解いた ${nS + nR} / ${Q.length}（自力で正解 ${nS}・答えを見た ${nR}・途中 ${nD}）</small></div>
+    <span class="sp"></span>
+    <button class="b main" id="resume">${nextI < 0 ? "結果を見る →" : (nS + nR + nD ? `続きから Q${nextI+1} →` : "Q1 からはじめる →")}</button>
+  </div>
+  <div class="bar"><i style="width:${pct(nS)};background:var(--ok)"></i><i style="width:${pct(nR)};background:var(--ng)"></i><i style="width:${pct(nD)};background:var(--yellow);opacity:.6"></i></div>`;
+  for (const sg of ["A", "B", "Z"]){
+    const idx = Q.map((q, i) => i).filter(i => Q[i].stage === sg);
+    const fin = idx.filter(i => Q[i].state !== "open").length;
+    h += `<div class="act"><h2>${STAGE[sg]}</h2><span>${fin} / ${idx.length}</span></div><div class="cards">`;
+    for (const i of idx){
+      const q = Q[i], [cls, lab] = st[i], [lo, hi] = rangeOf(q);
+      const meta = [q.miss ? `不正解 ${q.miss} 回` : "", q.hintOn ? "ヒントを見た" : ""].filter(Boolean).join("・");
+      h += `<button class="card ${cls} ${i === nextI ? "next" : ""}" data-i="${i}">
+        <span class="no">Q${i+1}</span><span class="st">${lab}</span>
+        ${plotSVG({vals:q.x2, color:"var(--chalk)", lo, hi})}
+        <div class="meta">${meta}</div></button>`;
+    }
+    h += `</div>`;
+  }
+  h += `<div class="btns" style="margin-top:22px"><span class="saved">${when ? `記録はこのブラウザに自動で保存（前回: ${when}）` : "記録はこのブラウザに自動で保存される"}</span>
+    <span class="sp" style="flex:1"></span><button class="b" id="wipe">記録を消す</button></div>`;
+  $("board").innerHTML = h;
+  $("resume").onclick = () => { cur = nextI < 0 ? Q.length : nextI; render(); };
+  $("board").querySelectorAll(".card").forEach(b => b.onclick = () => { cur = +b.dataset.i; render(); });
+  wipeArmed = false;
+  $("wipe").onclick = ev => {
+    if (!wipeArmed){ wipeArmed = true; ev.target.textContent = "本当に全部消す？（もう一度押す）"; ev.target.style.borderColor = "var(--ng)"; ev.target.style.color = "var(--ng)"; return; }
+    Q.forEach(resetQ); savedAt = null;
+    try { localStorage.removeItem(SAVE_KEY); } catch(e){}
+    render();
+  };
+}
+
+function renderDots(){
+  $("dots").innerHTML = Q.map((q, i) =>
+    `<button class="dot ${i===cur?"cur":""} ${q.state==="solved"?"solved":q.state==="revealed"?"revealed":""}" data-i="${i}">${i+1}</button>`).join("");
+  $("dots").querySelectorAll(".dot").forEach(b => b.onclick = () => { cur = +b.dataset.i; render(); });
+}
+
+function render(grow=false){
+  save();
+  renderDots();
+  if (cur === null) return renderSelect();
+  if (cur >= Q.length) return renderFinal();
+  const q = Q[cur], [lo, hi] = rangeOf(q);
+  const done = q.state !== "open";
+  const multi = q.examples.length > 1;
+  let h = `<div><span class="stage">${STAGE[q.stage]}</span><span class="qno">Q${cur+1} / ${Q.length}</span></div>`;
+  h += `<div class="premise">${q.premise}</div>`;
+  h += `<div class="sec">わかっている対応</div>`;
+  q.examples.forEach((e, i) => {
+    const tag = `<sub>${multi ? "abc"[i] : 1}</sub>`;
+    const xl = e.xl ?? `x${tag}[n] = ${deltaStr(e.x)}`;
+    const yl = e.yl ?? `y${tag}[n] = ${deltaStr(e.y)}`;
+    h += `<div class="pair">
+      <div class="cell">${plotSVG({vals:e.x, color:"var(--chalk)", lo, hi})}<div class="cap">${xl}</div></div>
+      <div class="arrow">⇒<div style="font-size:13px">T</div></div>
+      <div class="cell">${plotSVG({vals:e.y, color:"var(--pink)", lo, hi, tail:q.tail})}<div class="cap y">${yl}</div></div>
+    </div>`;
+  });
+  h += `<div class="ask"><div class="sec">問い　この入力のときの出力は？</div>`;
+  const wrong = (q.miss >= 2 && q.state === "open") ? NS.filter(n => (q.user[n]||0) !== (q.ans[n]||0)) : null;
+  h += `<div class="pair">
+      <div class="cell">${plotSVG({vals:q.x2, color:"var(--chalk)", lo, hi})}<div class="cap">x<sub>2</sub>[n] = ${deltaStr(q.x2)}</div></div>
+      <div class="arrow">⇒<div style="font-size:13px">T</div></div>
+      <div class="cell" id="editCell">${plotSVG({vals:q.user, color: q.state==="solved" ? "var(--ok)" : "var(--pink)", lo:V0, hi:V1, editable:!done, wrong, ghost: q.state==="revealed" ? q.ans : null, grow, cursor: done ? null : q.cur})}
+        <div class="cap y">y<sub>2</sub>[n] = <span class="q">?</span></div>
+        ${done ? "" : `<div class="howto"><kbd>←</kbd><kbd>→</kbd> で n を選ぶ　<kbd>↑</kbd><kbd>↓</kbd> で値を ±1　<kbd>0</kbd> で 0 に　<kbd>Enter</kbd> で判定</div>
+        <div class="keys"><button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowUp">▲</button><button data-key="ArrowRight">▶</button></div>`}</div>
+    </div></div>`;
+  h += `<div class="btns">
+      <button class="b main" id="judge" ${done?"hidden":""}>判定</button>
+      <button class="b" id="hintB" ${done||q.hintOn?"hidden":""}>ヒント</button>
+      <button class="b" id="reset" ${done?"hidden":""}>全部 0 に</button>
+      <button class="b" id="reveal" ${done||q.miss<2?"hidden":""}>答えを見る</button>
+      <button class="b" id="retry" ${done?"":"hidden"}>解き直す（この問題の記録を消す）</button>
+    </div>`;
+  h += `<div class="fb" id="fb"></div>`;
+  if (q.hintOn) h += `<div class="hint">ヒント：${q.hint}</div>`;
+  if (done){
+    h += `<div class="explain"><div class="sec" style="margin-top:0">T の正体</div><div class="formula">${q.formula}</div>${q.explain}`;
+    if (q.stage !== "A"){
+      h += `<div class="quiz"><div class="sec" style="margin-top:0">おまけ　この T は？</div>
+        ${["lin","ti"].map(k => `<div class="row"><span class="lab">${k==="lin"?"線形":"時不変"}</span>
+          <button data-k="${k}" data-v="1" class="${q.quiz[k]===true?"sel":""}">○</button>
+          <button data-k="${k}" data-v="0" class="${q.quiz[k]===false?"sel":""}">×</button>
+          <span class="res">${q.quiz[k]===undefined ? "" : q.quiz[k]===q[k] ? '<span style="color:var(--ok)">そのとおり</span>' : '<span style="color:var(--ng)">ちがう</span>'}</span></div>`).join("")}
+      </div>`;
+    }
+    h += `</div>`;
+  }
+  h += `<div class="nav"><button class="b" id="prev" ${cur===0?"hidden":""}>← 前の問題</button><button class="b" id="navSelect">☰ ステージ選択</button>
+        <button class="b ${done?"main":""}" id="next">${cur===Q.length-1 ? "結果を見る →" : "次の問題 →"}</button></div>`;
+  $("board").innerHTML = h;
+
+  if (q.state === "revealed") setFb("黄色の点線が正解。", "mid");
+  if (q.state === "solved") setFb("正解！", "ok");
+  bind(q);
+}
+
+function setFb(t, cls){ const f = $("fb"); f.textContent = t; f.className = "fb " + cls; }
+
+function bind(q){
+  $("next").onclick = () => { cur++; render(); };
+  if ($("prev")) $("prev").onclick = () => { cur--; render(); };
+  $("judge").onclick = () => judge(q);
+  $("hintB").onclick = () => { q.hintOn = true; render(); };
+  $("reset").onclick = () => { NS.forEach(n => q.user[n] = 0); render(); };
+  $("reveal").onclick = () => { q.state = "revealed"; render(); };
+  $("retry").onclick = () => { resetQ(q); render(); };
+  $("navSelect").onclick = () => { cur = null; render(); };
+  document.querySelectorAll(".quiz button").forEach(b => b.onclick = () => {
+    q.quiz[b.dataset.k] = b.dataset.v === "1"; render();
+  });
+  if (document.querySelector("svg.edit")) rebindEdit(q);
+}
+
+// 値は整数・n も整数なので、ドラッグではなく「時刻を選ぶ → 1 ずつ上げ下げ」で描く
+// ← → : 時刻 n を選ぶ ／ ↑ ↓ : 値を ±1 ／ 0・Backspace : その n を 0 に ／ Enter : 判定
+// クリックはその列を選ぶだけ(値は変えない)。画面の ◀▼▲▶ はキーボードが無いとき用
+function rebindEdit(q){
+  const svg = document.querySelector("svg.edit");
+  svg.onpointerdown = ev => {
+    ev.preventDefault();
+    const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY;
+    const c = p.matrixTransform(svg.getScreenCTM().inverse());
+    const n = Math.round((c.x - ML) / DX) + N0;
+    if (n >= N0 && n <= N1 && n !== q.cur){ q.cur = n; redrawEdit(q, "move"); tock("move"); }
+  };
+  document.querySelectorAll(".keys button").forEach(b => b.onclick = () => key(q, b.dataset.key));
+}
+function redrawEdit(q, fx){
+  const live = document.querySelector("svg.edit");
+  if (!live) return;
+  live.outerHTML = plotSVG({vals:q.user, color:"var(--pink)", lo:V0, hi:V1, editable:true, cursor:q.cur});
+  rebindEdit(q);
+  const svg = document.querySelector("svg.edit");
+  if (fx === "wall") return svg.classList.add("wall");
+  if (fx) svg.classList.add("bottom");                                    // 底打ち
+  if (fx === "val") svg.querySelector(`circle[data-n="${q.cur}"]`)?.classList.add("flash");
+}
+function key(q, k){
+  const before = [q.cur, q.user[q.cur] || 0];
+  let kind;
+  if (k === "ArrowLeft")  { q.cur = Math.max(N0, q.cur - 1); kind = "move"; }
+  else if (k === "ArrowRight") { q.cur = Math.min(N1, q.cur + 1); kind = "move"; }
+  else if (k === "ArrowUp")    { q.user[q.cur] = Math.min(V1, (q.user[q.cur]||0) + 1); kind = "up"; }
+  else if (k === "ArrowDown")  { q.user[q.cur] = Math.max(V0, (q.user[q.cur]||0) - 1); kind = "down"; }
+  else if (k === "0" || k === "Backspace" || k === "Delete") { q.user[q.cur] = 0; kind = "zero"; }
+  else return false;
+  // 端に当たって何も変わらなかったら、鈍い音で「壁」
+  if (before[0] === q.cur && before[1] === (q.user[q.cur] || 0)) kind = "wall";
+  redrawEdit(q, kind === "move" ? "move" : kind === "wall" ? "wall" : "val");
+  tock(kind);
+  pressBtn(k);
+  save();
+  return true;
+}
+// キーボードで押したときも画面のボタンを一瞬沈ませる
+function pressBtn(k){
+  const b = document.querySelector(`.keys button[data-key="${k}"]`);
+  if (!b) return;
+  b.classList.add("press"); setTimeout(() => b.classList.remove("press"), 90);
+}
+
+// ===== 手ごたえの音(メカニカルキー): 高い「カチッ」(スイッチ) → 11ms 後に底打ちの「トッ」 =====
+let AC = null;
+const ac = () => (AC ??= new (window.AudioContext || window.webkitAudioContext)());
+// 音程が落ちる短い音(胴鳴り)
+function body(t, f0, f1, vol, len){
+  const a = ac(), o = a.createOscillator(), g = a.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + Math.min(len, .03));
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .0008);
+  g.gain.exponentialRampToValueAtTime(.0006, t + len);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + len + .01);
+}
+// ノイズの当たり
+function hit(t, ms, vol, ftype, freq){
+  const a = ac(), nb = a.createBuffer(1, Math.max(8, Math.floor(a.sampleRate * ms / 1000)), a.sampleRate);
+  const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/d.length, 2);
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  s.buffer = nb; f.type = ftype; f.frequency.value = freq; g.gain.value = vol;
+  s.connect(f).connect(g).connect(a.destination); s.start(t);
+}
+function tock(kind){
+  try {
+    const t = ac().currentTime;
+    if (kind === "wall"){ hit(t, 2, .2, "highpass", 4000); body(t + .008, 110, 60, .55, .1); }
+    else {
+      const v = kind === "move" ? .6 : 1;
+      hit(t, 2, .32*v, "highpass", 4500);                                    // カチッ
+      const f = {move:170, up:160, down:140, zero:120}[kind];
+      body(t + .011, f*1.6, f, .5*v, .06); hit(t + .011, 6, .18*v, "lowpass", 1200);   // トッ
+    }
+  } catch(e){}
+  if (navigator.vibrate) navigator.vibrate(kind === "wall" ? 20 : 8);
+}
+window.addEventListener("keydown", ev => {
+  if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  const q = Q[cur];
+  if (!q || q.state !== "open" || !document.querySelector("svg.edit")) return;
+  if (ev.key === "Enter"){ ev.preventDefault(); judge(q); return; }
+  if (key(q, ev.key)) ev.preventDefault();   // ↑↓ でページがスクロールしないように
+});
+
+function judge(q){
+  const bad = NS.filter(n => (q.user[n]||0) !== (q.ans[n]||0));
+  if (!bad.length){
+    q.state = "solved";
+    const st = $("stamp"); st.classList.remove("go"); void st.offsetWidth; st.classList.add("go");
+    render(true);
+    return;
+  }
+  q.miss++;
+  const hit = NS.length - bad.length;
+  render();
+  const msg = `不正解（${NS.length} 点中 ${hit} 点一致・${q.miss} 回目）` +
+    (q.miss >= 2 ? "　ちがう n に × を付けた。" : "");
+  setFb(msg, bad.length <= 2 ? "mid" : "ng");
+  const b = $("board"); b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake");
+}
+
+function renderFinal(){
+  const s = Q.filter(q => q.state === "solved").length;
+  const quizOk = Q.filter(q => q.stage !== "A" && q.quiz.lin === q.lin && q.quiz.ti === q.ti).length;
+  const nB = Q.filter(q => q.stage !== "A").length;
+  $("board").innerHTML = `<div class="final">自力で正解 ${s} / ${Q.length}<br>
+    <span style="font-size:17px;color:var(--mute)">（おまけの 線形・時不変 を両方当てた: ${quizOk} / ${nB}）</span>
+    <p style="font-size:17px;font-family:var(--font);color:var(--text);max-width:640px;margin:22px auto 0;text-align:left">
+    LTI だと分かっていれば、<b>1組の入出力</b>（δ でなくてもよい）から全部の出力が決まる。分からないときは、
+    「位置が動くか（n の置き換え）」と「値が何倍されるか（値のスカラー倍）」を分けて見ると規則が見える。</p>
+    <button class="b" onclick="cur=null;render()">☰ ステージ選択へ</button></div>`;
+}
+
+render();
+</script>
+</body>
+</html>
