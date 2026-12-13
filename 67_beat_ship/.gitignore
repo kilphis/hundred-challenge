@@ -1,1 +1,4 @@
 vocal/
+# vocal/ は生成物で追跡しない。それを指す手元のリンクも追跡しない(リンク先が GitHub に無く、Pages のビルドが失敗する)
+/oblique/vocal
+/sound_work/vocal
