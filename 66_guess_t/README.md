@@ -9,8 +9,8 @@
 
 ## ファイルの置き場所
 
-本体は講義フォルダにあり、ここにはシンボリックリンクを置いている(講義の資料としても使うため。改名で壊れないよう、実体は動かさない)。
+講義の資料としても使うので、元の実体は講義フォルダに残してあり、ここにあるのは**コピー**(2026-12-13 に、シンボリックリンクから実ファイルに置き換えた。リンク先が repo の外にあると GitHub Pages のビルドが全体失敗するため)。講義側を直したら `cp` し直す。
 
-- `index.html` → [[60_courses/digital_signal/2026-12-08_Tを当てる.html|60_courses/digital_signal/2026-12-08_Tを当てる.html]]
-- `mockups.html` → [[60_courses/digital_signal/2026-12-08_手ごたえ比較.html|60_courses/digital_signal/2026-12-08_手ごたえ比較.html]]
+- `index.html` ← 元: [[60_courses/digital_signal/2026-12-08_Tを当てる.html|60_courses/digital_signal/2026-12-08_Tを当てる.html]]
+- `mockups.html` ← 元: [[60_courses/digital_signal/2026-12-08_手ごたえ比較.html|60_courses/digital_signal/2026-12-08_手ごたえ比較.html]]
 - 問題は本体の `const Q`、続きの案は `60_courses/digital_signal/proposals.md`(「T を当てる」の続き)

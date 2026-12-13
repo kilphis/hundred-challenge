@@ -30,7 +30,7 @@
 | 24 | (欠番) | — |
 | 25 | 多将戦(Rust + macroquad)| `25_tashousen/`(`cargo run --release`)|
 | 26 | Boids で並列処理を学ぶ(Rust + macroquad + rayon)| `26_boids/`(`cargo run --release`)|
-| 27 | VTuber アバター(PixiJS)| `27_vtuber/index.html` |
+| 27 | VTuber アバター(PixiJS)| [`27_vtuber/index.html`](https://kilphis.github.io/hundred-challenge/27_vtuber/index.html) |
 | 28 | 青い球 | [`28_blue_ball/index.html`](https://kilphis.github.io/hundred-challenge/28_blue_ball/index.html) |
 | 29 | 加工所と4マーケット(Rust + Bevy)| `29_markets/`(`cargo run`)|
 | 30 | 分岐予測器を外から測る(C + clang, Apple M4)| `30_branch_predictor/`(`./run.sh`)|
@@ -43,19 +43,19 @@
 | 37 | 砂のボス戦(Rust + Bevy)| `37_sand_boss/`(`cargo run --release`)|
 | 38 | 筏で川下り(Rust + Bevy、一人称)| `38_raft_river/`(`cargo run --release`)|
 | 39 | メイクテン 2人対戦(Swift)| `39_make_ten/`(`swift run`)|
-| 40 | 金のフレーズ単語帳(各単語のイメージ効果、HTML)| `40_image_cards/`(`open 40_image_cards/index.html`)|
+| 40 | 金のフレーズ単語帳(各単語のイメージ効果、HTML)| [`40_image_cards/index.html`](https://kilphis.github.io/hundred-challenge/40_image_cards/index.html) |
 | 41 | 歩く灯籠(多脚の彫刻を IK で歩かせ、脚の付け根の曲げを見る。Three.js)| [`41_walking_lantern/index.html`](https://kilphis.github.io/hundred-challenge/41_walking_lantern/index.html) |
 | 42 | 津波避難シミュレータ(Julia + Agents.jl + GLMakie)| `42_tsunami_evacuation/`(`julia --project=. run.jl`)|
 | 43 | Programmer Dvorak のチートシート(SwiftUI)| `43_dvorak_sheet/`(`cd 43_dvorak_sheet && swift run`)|
 | 44 | ドット絵のダンスと草原ラン(48x48、スカートの女性2キャラ。キャラ作成パネル、Zig → WASM のゲーム)| [`44_pixel_dance/index.html`](https://kilphis.github.io/hundred-challenge/44_pixel_dance/index.html), [`44_pixel_dance/game.html`](https://kilphis.github.io/hundred-challenge/44_pixel_dance/game.html) |
 | 45 | PPAP のネタ動画(ピコ太郎の動画に Apple を足す)| `45_ppap_apple/` |
-| 46 | 小悪魔シューティング(エフェクト重視の3D、Babylon.js)| `46_devil_shooter/index.html` |
+| 46 | 小悪魔シューティング(エフェクト重視の3D、Babylon.js)| [`46_devil_shooter/index.html`](https://kilphis.github.io/hundred-challenge/46_devil_shooter/index.html) |
 | 47 | ユニット召喚の陣取りバトル(Odin + raylib)| `47_unit_battle/`(`cd 47_unit_battle && odin run .`)|
 | 48 | 筆書きアプリ(保存と取り消しだけ、Lua + LÖVE)| `48_brush_love/`(`./run.sh`)|
 | 49 | アイスホッケー風の駒飛ばし対戦(iPad の Web、Go)| `49_ice_puck/`(`./build_web.sh`)|
 | 50 | ポートフォリオサイト(B 自己紹介 → C 年表 → A 一覧。Astro) | `cd 50_portfolio/site && npm run dev`(ビルドは `npm run build`、データは `src/data/days.ts`) |
 | 51 | 計算はどこでやる?(サーバ計算 vs 端末計算を通信量で比べる。Deno)| `51_where_compute/`(`deno run -A server.ts`)|
-| 52 | ディジタル信号処理の問題を手書きで答えるゲーム(Elm)| `52_dsp_draw/index.html` |
+| 52 | ディジタル信号処理の問題を手書きで答えるゲーム(Elm)| [`52_dsp_draw/index.html`](https://kilphis.github.io/hundred-challenge/52_dsp_draw/index.html) |
 | 53 | 端をつまんだ紙片が、幅方向に丸めると垂れなくなる現象のシミュレーション(Taichi)| `uv run 53_paper_curl/paper.py` |
 | 54 | バランスシート探偵(BSを5段階のクイズで読み、怪しい科目を見抜く。Svelte 5 + Vite)| `cd 54_balance_sheet && npm run dev` |
 | 55 | 鼻歌を曲にする(pYIN で音程 → コード・ベース・ドラムを付けて WAV/MIDI に。Python + librosa)| `cd 55_hum_to_song && uv run hum.py rec --play` |
@@ -69,12 +69,12 @@
 | 63 | Csound 楽器図鑑(MIDI を3パートに分けて鳴らし、楽器の音色を聞き比べる。Csound + WASM)| `cd 63_csound_zukan/gui && ./serve.sh` |
 | 64 | 五度圏で作曲(調で使えるコードと次の候補を円の上で見て鳴らす。Flutter、Mac アプリ)| `cd 64_fifths_circle && ./run.sh` |
 | 65 | 巡回セールスマンの街(4つのアルゴリズムが巡回路を考える様子を眺める。D3.js + TypeScript)| `cd 65_tsp_town && ./run.sh` |
-| 66 | T を当てる(入力と出力の例から規則 T を推理する LTI システムの問題集。素の JS)| `open 66_guess_t/index.html` |
+| 66 | T を当てる(入力と出力の例から規則 T を推理する LTI システムの問題集。素の JS)| [`66_guess_t/index.html`](https://kilphis.github.io/hundred-challenge/66_guess_t/index.html) |
 | 67 | 拍で働く船(Drunken Sailor の低い足踏みの拍に乗せて船の仕事をする帆船の箱庭。Lua + LÖVE 11.5)| `cd 67_beat_ship && ./run.sh` |
 | 68 | オタ芸モーションキャプチャ(YouTube の動画から骨格を取り、光の棒の軌跡を眺める。Python + RTMPose + Rerun)| `cd 68_otagei_mocap && ./run.sh` |
 | 69 | 酔いどれ水夫の状態機械(歌の1行=1状態の遷移図を動かして確かめる。Python + marimo)| `cd 69_sailor_machine && uv run marimo run song.py` |
 | 70 | Sinsy で歌わせる(英語の男声低音を、つまみを動かしながら聴き比べる。Python)| `cd 70_sinsy && uv run serve.py` |
-| 71 | かくす(写真の個人情報を端末の中で隠す静的ページ。素の JS)| `open 71_kakusu/index.html` |
+| 71 | かくす(写真の個人情報を端末の中で隠す静的ページ。素の JS)| [`71_kakusu/index.html`](https://kilphis.github.io/hundred-challenge/71_kakusu/index.html) |
 | 72 | うたふ(英語の歌の「つなぐ・伸ばす・落とす」記号を歌詞に付ける。ruby.wasm)| `cd 72_utafu && ./run.sh` |
 
 ブラウザで動く日は表のリンクから遊べる(GitHub Pages)。
