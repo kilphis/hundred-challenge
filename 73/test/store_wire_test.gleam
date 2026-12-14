@@ -3,6 +3,7 @@ import gate_core.{
 }
 import gleam/list
 import gleam/option.{None, Some}
+import lines
 import store.{Dev, Entry}
 import wire.{Enter, Entered, Failed, Get, Reflect, Refused, Saved, Status}
 
@@ -116,4 +117,15 @@ pub fn log_is_empty_when_missing_or_broken_test() {
   assert store.decode_log("[]") == []
   assert store.latest_entry("") == None
   assert store.latest_entry("[]") == None
+}
+
+pub fn lines_candidates_test() {
+  let ls =
+    lines.decode(
+      "{\"waiting\":[\"a\"],\"by_face\":{\"jito\":{\"waiting\":[\"b\"]}},\"night\":[\"n\"]}",
+    )
+  assert lines.candidates(ls, lines.Waiting, "jito", 12) == ["a", "b"]
+  assert lines.candidates(ls, lines.Waiting, "yawn", 12) == ["a"]
+  assert lines.candidates(ls, lines.Waiting, "yawn", 2) == ["a", "n"]
+  assert lines.candidates(ls, lines.Shut, "jito", 2) == []
 }

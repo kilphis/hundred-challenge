@@ -7,6 +7,9 @@ pub fn is_extension() -> Bool
 @external(javascript, "./ffi_chrome.mjs", "now")
 pub fn now() -> Int
 
+@external(javascript, "./ffi_chrome.mjs", "hour_of_day")
+pub fn hour_of_day() -> Int
+
 /// 仕事を1つずつ実行する。job は終わったら渡された done を呼ぶ
 @external(javascript, "./ffi_chrome.mjs", "serial")
 pub fn serial(job: fn(fn() -> Nil) -> Nil) -> Nil

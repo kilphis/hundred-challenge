@@ -9,6 +9,7 @@ const api = real ?? makeShim();
 
 export const is_extension = () => real !== null;
 export const now = () => Date.now();
+export const hour_of_day = () => new Date().getHours();
 
 // chrome.runtime.lastError を読んで「未確認エラー」の警告を出さない
 const settle = (next) => (...args) => {

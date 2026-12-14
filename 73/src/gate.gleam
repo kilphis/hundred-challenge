@@ -47,15 +47,15 @@ pub fn main() -> Nil {
     4,
   )
   use raw <- chrome.fetch_text("defs/lines.json")
-  poll(lines.decode(raw), target.extract(dom.search()), None)
+  poll(lines.decode(raw), face, target.extract(dom.search()), None)
 }
 
-fn poll(ls: Lines, to: String, shown: Option(Shown)) -> Nil {
+fn poll(ls: Lines, face: String, to: String, shown: Option(Shown)) -> Nil {
   use raw <- chrome.send_message(wire.encode_request(Get))
   let shown = case wire.decode_answer(raw) {
     Status(view:, choices:, domains:, review:) -> {
       dom.set_text("fatal", "")
-      Some(show(ls, to, view, choices, domains, review, shown))
+      Some(show(ls, face, to, view, choices, domains, review, shown))
     }
     _ -> {
       dom.set_text("fatal", "背景と話せません。拡張を再読み込みしてください。")
@@ -63,13 +63,14 @@ fn poll(ls: Lines, to: String, shown: Option(Shown)) -> Nil {
     }
   }
   use <- dom.after(poll_ms)
-  poll(ls, to, shown)
+  poll(ls, face, to, shown)
 }
 
 /// 様子が変わったときだけ描き直す。同じ段階(待機/許可/締め出し)の間はセリフを替えない。
 /// ふり返り欄は、対象の回が変わったときだけ作り直す(入力中の文字を守る)
 fn show(
   ls: Lines,
+  face: String,
   to: String,
   view: View,
   choices: List(Int),
@@ -86,9 +87,9 @@ fn show(
     Some(Shown(view: before, template:, ..)) ->
       case same_phase(before, view) {
         True -> template
-        False -> pick_line(ls, view, review)
+        False -> pick_line(ls, face, view, review)
       }
-    None -> pick_line(ls, view, review)
+    None -> pick_line(ls, face, view, review)
   }
   case prev {
     Some(Shown(view: before, ..)) if before == view -> Nil
@@ -120,17 +121,20 @@ fn visible_review(
   }
 }
 
-fn pick_line(ls: Lines, view: View, review: Option(Entry)) -> String {
-  lines.pick(
-    case view, review {
-      Waiting, _ -> ls.waiting
-      Open(..), _ -> ls.open
-      // 許可が切れた直後は「お疲れ様でした」。ふり返りの対象があるときだけ
-      Shut(..), Some(_) -> ls.done
-      Shut(..), None -> ls.shut
-    },
-    "",
-  )
+fn pick_line(
+  ls: Lines,
+  face: String,
+  view: View,
+  review: Option(Entry),
+) -> String {
+  let kind = case view, review {
+    Waiting, _ -> lines.Waiting
+    Open(..), _ -> lines.Open
+    // 許可が切れた直後は「お疲れ様でした」。ふり返りの対象があるときだけ
+    Shut(..), Some(_) -> lines.Done
+    Shut(..), None -> lines.Shut
+  }
+  lines.pick(lines.candidates(ls, kind, face, chrome.hour_of_day()), "")
 }
 
 fn render(
