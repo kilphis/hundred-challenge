@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>X ゲート</title>
+<link rel="stylesheet" href="gate.css">
+<!-- 娘の絵(ドット絵の部品)。classic script として読み、gate.gleam が canvas に描く -->
+<script src="dotp_engine.js"></script>
+<script src="dotp_defs.js"></script>
+<script src="dotp_char.js"></script>
+</head>
+<body>
+<main>
+  <section class="girl">
+    <canvas id="girl" aria-label="ゲートの娘"></canvas>
+  </section>
+  <section class="talk">
+    <p id="line" class="line"></p>
+
+    <!-- 待機: 目的と分数を答える -->
+    <form id="form" hidden autocomplete="off">
+      <label for="purpose">何しに行くんですか?</label>
+      <input id="purpose" maxlength="80" placeholder="例: ○○さんへの返信を1件だけ" autofocus>
+      <div class="ask">何分?</div>
+      <div id="choices" class="choices"></div>
+      <button id="enter" type="submit" disabled>入る</button>
+      <p id="error" class="error" role="alert"></p>
+    </form>
+
+    <!-- 許可中(ゲートを直接開いたとき) -->
+    <div id="open" hidden>
+      <p id="open-purpose" class="sub"></p>
+      <p id="open-left" class="big"></p>
+      <button id="back" type="button">戻る</button>
+    </div>
+
+    <!-- 締め出し中: 入力欄なし -->
+    <div id="shut" hidden>
+      <p id="shut-left" class="big"></p>
+      <p class="sub">それまで入れません。</p>
+    </div>
+
+    <p id="target" class="target"></p>
+    <p id="fatal" class="error"></p>
+  </section>
+</main>
+<!-- 拡張の外(開発モード)でだけ中身が入る -->
+<p id="dev-info" class="dev"></p>
+<p id="dev-nav" class="dev" hidden></p>
+<script type="module" src="gate.js"></script>
+</body>
+</html>
