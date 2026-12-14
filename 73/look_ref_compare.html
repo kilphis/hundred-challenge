@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ゲートの娘 — 参照画像のキャラをドット絵に(服4種)</title>
+<style>
+  :root { --bg:#14121c; --card:#1d1a29; --line:#33304a; --ink:#e8e4f0; --sub:#9a96b4; --acc:#7ef0e6; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.7 system-ui,-apple-system,"Hiragino Sans",sans-serif; }
+  main { max-width:1240px; margin:0 auto; padding:28px 20px 80px; }
+  h1 { font-size:22px; margin:0 0 6px; }
+  .lead { color:var(--sub); margin:0 0 20px; max-width:62em; }
+  .row { display:grid; grid-template-columns:230px 1fr; gap:20px; background:var(--card); border:2px solid var(--line); border-radius:14px; padding:18px; margin-bottom:18px; }
+  .row.picked { border-color:var(--acc); }
+  .meta h3 { font-size:17px; margin:0 0 4px; }
+  .meta p { color:var(--sub); font-size:13px; margin:0 0 10px; }
+  label.pick { display:inline-flex; gap:8px; align-items:center; cursor:pointer; font-weight:600; }
+  textarea.note { width:100%; height:84px; margin-top:10px; background:#12101a; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:8px; font:13px/1.5 system-ui; resize:vertical; }
+  .stills { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end; }
+  figure { margin:0; } canvas { display:block; image-rendering:pixelated; border-radius:6px; background:#000; }
+  figcaption { text-align:center; color:var(--sub); font-size:13px; margin-top:6px; }
+  .sum textarea { width:100%; height:130px; background:#12101a; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:10px; font:13px/1.6 ui-monospace,Menlo,monospace; }
+  .sum button { margin-top:8px; background:var(--acc); color:#06231f; border:0; border-radius:8px; padding:8px 18px; font-weight:700; cursor:pointer; }
+  @media (max-width:900px){ .row{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+<main>
+  <h1>ゲートの娘 — 参照画像のキャラをドット絵に(服4種)</h1>
+  <p class="lead">Gemini で作ったキャラ(黒髪ミディアムボブ・青いインナー・灰青の半目・ほんのり頬・首にかけた白いヘッドホン)をドット絵にしました。顔と髪とヘッドホンは共通で、参照画像にあった4着の服で比べます。表情は3つ(ぼー・眠い・ジト目)。1着選ぶか、気になる所をメモ欄へ。いちばん下の「まとめ」をコピーして返してください。</p>
+  <div id="rows"></div>
+  <section class="sum"><h2 style="font-size:16px">まとめ(ここをコピーして返す)</h2>
+    <textarea id="summary" readonly></textarea><br><button id="copy">コピー</button></section>
+</main>
+<script src="dot_engine.js"></script><script src="dot_ref.js"></script>
+<script>
+const { CHARS, make } = DotRef, FACES = Object.values(DotRef.FACES), rows = document.getElementById('rows');
+Object.entries(CHARS).forEach(([k, c]) => {
+  const el = document.createElement('div'); el.className = 'row'; el.dataset.key = k;
+  el.innerHTML = `<div class="meta"><h3>${c.name}</h3><p>${c.note}</p>
+    <label class="pick"><input type="radio" name="pick" value="${k}"> この子にする</label>
+    <textarea class="note" data-note="${k}" placeholder="気になる所・混ぜたい所"></textarea></div><div class="stills"></div>`;
+  FACES.forEach(f => {
+    const P = make(k, 3, true, f), fig = document.createElement('figure'), cv = document.createElement('canvas');
+    cv.width = P.W; cv.height = P.H; cv.style.width = P.W * 4 + 'px'; cv.style.height = P.H * 4 + 'px';
+    cv.getContext('2d').putImageData(new ImageData(P.rgba(), P.W, P.H), 0, 0);
+    fig.append(cv); fig.insertAdjacentHTML('beforeend', `<figcaption>${f.name}</figcaption>`); el.querySelector('.stills').append(fig);
+  });
+  rows.append(el);
+});
+const sum = document.getElementById('summary');
+function refresh() {
+  const p = document.querySelector('input[name=pick]:checked');
+  document.querySelectorAll('.row').forEach(r => r.classList.toggle('picked', p && r.dataset.key === p.value));
+  let s = `キャラクター: ${p ? CHARS[p.value].name : '(未選択)'}\n`;
+  Object.keys(CHARS).forEach(k => { const t = document.querySelector(`[data-note=${k}]`).value.trim(); if (t) s += `${CHARS[k].name}のメモ: ${t}\n`; });
+  sum.value = s;
+}
+document.addEventListener('input', refresh); document.addEventListener('change', refresh); refresh();
+document.getElementById('copy').onclick = () => { sum.select(); navigator.clipboard.writeText(sum.value); };
+</script>
+</body></html>
