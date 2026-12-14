@@ -7,17 +7,28 @@ import gate_core.{
 }
 import gleam/dynamic/decode
 import gleam/json
+import gleam/option.{type Option}
+import store.{type Entry}
 
 pub type Request {
   /// いまの様子を教えて
   Get
   /// 目的と分数を答えて入る
   Enter(purpose: String, minutes: Int)
+  /// ふり返りを保存する(at はログの1件を指す)
+  Reflect(at: Int, text: String)
 }
 
 pub type Answer {
-  Status(view: View, choices: List(Int), domains: List(String))
+  /// review = いちばん新しいログ(許可中は None)
+  Status(
+    view: View,
+    choices: List(Int),
+    domains: List(String),
+    review: Option(Entry),
+  )
   Entered
+  Saved
   Refused(Refusal)
   /// 何かが壊れた(読めないお願いなど)
   Failed
@@ -31,6 +42,12 @@ pub fn encode_request(request: Request) -> String {
         #("type", json.string("enter")),
         #("purpose", json.string(purpose)),
         #("minutes", json.int(minutes)),
+      ])
+    Reflect(at:, text:) ->
+      json.object([
+        #("type", json.string("reflect")),
+        #("at", json.int(at)),
+        #("text", json.string(text)),
       ])
   }
   |> json.to_string
@@ -52,13 +69,18 @@ fn request_decoder() -> decode.Decoder(Request) {
       use minutes <- decode.field("minutes", decode.int)
       decode.success(Enter(purpose:, minutes:))
     }
+    "reflect" -> {
+      use at <- decode.field("at", decode.int)
+      use text <- decode.field("text", decode.string)
+      decode.success(Reflect(at:, text:))
+    }
     _ -> decode.failure(Get, "Request")
   }
 }
 
 pub fn encode_answer(answer: Answer) -> String {
   case answer {
-    Status(view:, choices:, domains:) -> {
+    Status(view:, choices:, domains:, review:) -> {
       let #(phase, minutes_left, purpose) = case view {
         Waiting -> #("waiting", 0, "")
         Open(minutes_left:, purpose:) -> #("open", minutes_left, purpose)
@@ -71,9 +93,11 @@ pub fn encode_answer(answer: Answer) -> String {
         #("purpose", json.string(purpose)),
         #("choices", json.array(choices, json.int)),
         #("domains", json.array(domains, json.string)),
+        #("review", json.nullable(review, store.entry_json)),
       ])
     }
     Entered -> json.object([#("answer", json.string("entered"))])
+    Saved -> json.object([#("answer", json.string("saved"))])
     Refused(why) ->
       json.object([
         #("answer", json.string("refused")),
@@ -101,14 +125,20 @@ fn answer_decoder() -> decode.Decoder(Answer) {
       use purpose <- decode.field("purpose", decode.string)
       use choices <- decode.field("choices", decode.list(decode.int))
       use domains <- decode.field("domains", decode.list(decode.string))
+      use review <- decode.optional_field(
+        "review",
+        option.None,
+        decode.optional(store.entry_decoder()),
+      )
       let view = case phase {
         "open" -> Open(minutes_left:, purpose:)
         "shut" -> Shut(minutes_left:)
         _ -> Waiting
       }
-      decode.success(Status(view:, choices:, domains:))
+      decode.success(Status(view:, choices:, domains:, review:))
     }
     "entered" -> decode.success(Entered)
+    "saved" -> decode.success(Saved)
     "refused" -> {
       use reason <- decode.field("reason", decode.string)
       decode.success(Refused(reason_from_name(reason)))

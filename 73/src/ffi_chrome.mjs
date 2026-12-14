@@ -52,6 +52,17 @@ export function log_append(entry, limit, next) {
   }));
 }
 
+// ログのうち at が一致する1件に、振り返りを書く(なければ何もしない)
+export function log_reflect(at, text, next) {
+  api.storage.local.get(["log"], settle((r) => {
+    const log = Array.isArray(r?.log) ? r.log : [];
+    const entry = log.find((e) => e.at === at);
+    if (!entry) return next();
+    entry.reflection = text;
+    api.storage.local.set({ log }, settle(() => next()));
+  }));
+}
+
 export function on_storage_change(cb) {
   api.storage.onChanged.addListener(() => cb());
 }

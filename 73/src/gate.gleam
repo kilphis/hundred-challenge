@@ -1,6 +1,6 @@
 //// ゲートページ(gate.html)の配線。
 //// 娘(表情はアクセスごとにランダム)を描き、背景に様子を聞いて、待機なら目的欄、
-//// 締め出しなら残り時間を出す。背景とは wire の JSON でやりとりする。
+//// 締め出しなら残り時間と(あれば)ふり返り欄を出す。背景とは wire の JSON でやりとりする。
 
 import background
 import chrome
@@ -10,27 +10,26 @@ import gate_core.{
   type Refusal, type View, BadMinutes, EmptyPurpose, NotIdle, Open, Shut,
   Waiting,
 }
-import gleam/dynamic/decode
 import gleam/int
 import gleam/json
-import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/string
+import lines.{type Lines}
+import store.{type Entry}
 import target
-import wire.{Enter, Entered, Get, Refused, Status}
-
-/// セリフ(static/defs/lines.json。文面はユーザーが書く)。{n} は残り分数に置き換わる
-type Lines {
-  Lines(waiting: List(String), open: List(String), shut: List(String))
-}
+import wire.{Enter, Entered, Get, Reflect, Refused, Saved, Status}
 
 /// 画面に出している内容。変わらない間は描き直さない(入力中の文字やボタンの選択を消さない)
+/// review_at = いま見せているふり返りの対象(ログの at)
 type Shown {
-  Shown(view: View, template: String)
+  Shown(view: View, template: String, review_at: Option(Int))
 }
 
 /// 背景に様子を聞き直す間隔(ms)。残り分数の表示と、別タブでの変化に追いつくため
 const poll_ms = 1500
+
+/// 入力が止まってからふり返りを保存するまで(ms)
+const save_after_ms = 700
 
 pub fn main() -> Nil {
   // 拡張の外(開発モード)では、背景の中身もこのページの中で動かす
@@ -38,7 +37,7 @@ pub fn main() -> Nil {
     True -> Nil
     False -> background.main()
   }
-  let face = pick(defs.faces, "jito")
+  let face = lines.pick(defs.faces, "jito")
   dom.render_girl(
     "girl",
     defs.girl_hair,
@@ -48,15 +47,15 @@ pub fn main() -> Nil {
     4,
   )
   use raw <- chrome.fetch_text("defs/lines.json")
-  poll(decode_lines(raw), target.extract(dom.search()), None)
+  poll(lines.decode(raw), target.extract(dom.search()), None)
 }
 
-fn poll(lines: Lines, to: String, shown: Option(Shown)) -> Nil {
+fn poll(ls: Lines, to: String, shown: Option(Shown)) -> Nil {
   use raw <- chrome.send_message(wire.encode_request(Get))
   let shown = case wire.decode_answer(raw) {
-    Status(view:, choices:, domains:) -> {
+    Status(view:, choices:, domains:, review:) -> {
       dom.set_text("fatal", "")
-      Some(show(lines, to, view, choices, domains, shown))
+      Some(show(ls, to, view, choices, domains, review, shown))
     }
     _ -> {
       dom.set_text("fatal", "背景と話せません。拡張を再読み込みしてください。")
@@ -64,31 +63,74 @@ fn poll(lines: Lines, to: String, shown: Option(Shown)) -> Nil {
     }
   }
   use <- dom.after(poll_ms)
-  poll(lines, to, shown)
+  poll(ls, to, shown)
 }
 
-/// 様子が変わったときだけ描き直す。同じ段階(待機/許可/締め出し)の間はセリフを替えない
+/// 様子が変わったときだけ描き直す。同じ段階(待機/許可/締め出し)の間はセリフを替えない。
+/// ふり返り欄は、対象の回が変わったときだけ作り直す(入力中の文字を守る)
 fn show(
-  lines: Lines,
+  ls: Lines,
   to: String,
   view: View,
   choices: List(Int),
   domains: List(String),
+  review: Option(Entry),
   prev: Option(Shown),
 ) -> Shown {
+  let prev_at = case prev {
+    Some(Shown(review_at:, ..)) -> review_at
+    None -> None
+  }
+  let review = visible_review(view, review, prev_at)
   let template = case prev {
-    Some(Shown(view: before, template:)) ->
+    Some(Shown(view: before, template:, ..)) ->
       case same_phase(before, view) {
         True -> template
-        False -> pick(lines_for(lines, view), "")
+        False -> pick_line(ls, view, review)
       }
-    None -> pick(lines_for(lines, view), "")
+    None -> pick_line(ls, view, review)
   }
   case prev {
     Some(Shown(view: before, ..)) if before == view -> Nil
     _ -> render(view, template, to, choices, domains)
   }
-  Shown(view:, template:)
+  let review_at = option.map(review, fn(entry) { entry.at })
+  case review_at == prev_at {
+    True -> Nil
+    False -> render_review(ls, review)
+  }
+  Shown(view:, template:, review_at:)
+}
+
+/// ふり返り欄を出す場面: 締め出し中(許可が切れた直後から)と、
+/// 待機でまだ書いていないとき。書き始めたら、同じ回の間は出し続ける
+fn visible_review(
+  view: View,
+  review: Option(Entry),
+  prev_at: Option(Int),
+) -> Option(Entry) {
+  case view, review {
+    Shut(..), Some(entry) -> Some(entry)
+    Waiting, Some(entry) ->
+      case entry.reflection == "" || prev_at == Some(entry.at) {
+        True -> Some(entry)
+        False -> None
+      }
+    _, _ -> None
+  }
+}
+
+fn pick_line(ls: Lines, view: View, review: Option(Entry)) -> String {
+  lines.pick(
+    case view, review {
+      Waiting, _ -> ls.waiting
+      Open(..), _ -> ls.open
+      // 許可が切れた直後は「お疲れ様でした」。ふり返りの対象があるときだけ
+      Shut(..), Some(_) -> ls.done
+      Shut(..), None -> ls.shut
+    },
+    "",
+  )
 }
 
 fn render(
@@ -99,7 +141,7 @@ fn render(
   domains: List(String),
 ) -> Nil {
   let target = destination(to, domains)
-  dom.set_text("line", fill(template, minutes_left(view)))
+  dom.set_text("line", lines.fill(template, minutes_left(view)))
   dom.set_text("target", "行き先: " <> target)
   dom.set_hidden("form", view != Waiting)
   dom.set_hidden("open", !is_open(view))
@@ -123,6 +165,36 @@ fn render(
       dom.set_title("X ゲート — 締め出し中")
       dom.set_text("shut-left", "あと " <> int.to_string(minutes_left) <> " 分")
     }
+  }
+}
+
+fn render_review(ls: Lines, review: Option(Entry)) -> Nil {
+  case review {
+    None -> dom.set_hidden("review", True)
+    Some(entry) -> {
+      dom.set_hidden("review", False)
+      dom.set_text(
+        "review-title",
+        lines.fill_purpose(ls.review_prompt, entry.purpose),
+      )
+      dom.set_value("reflection", entry.reflection)
+      dom.set_text("review-status", "")
+      // 打つのが止まったら保存。欄を離れたときにもすぐ保存
+      dom.on_input("reflection", fn() {
+        dom.set_text("review-status", "…")
+        dom.debounce("reflection", save_after_ms, fn() { save(entry.at) })
+      })
+      dom.on_blur("reflection", fn() { save(entry.at) })
+    }
+  }
+}
+
+fn save(at: Int) -> Nil {
+  let text = dom.get_value("reflection")
+  use raw <- chrome.send_message(wire.encode_request(Reflect(at:, text:)))
+  case wire.decode_answer(raw) {
+    Saved -> dom.set_text("review-status", "保存しました " <> dom.clock())
+    _ -> dom.set_text("review-status", "保存できませんでした")
   }
 }
 
@@ -206,39 +278,6 @@ fn minutes_left(view: View) -> Int {
   }
 }
 
-fn lines_for(lines: Lines, view: View) -> List(String) {
-  case view {
-    Waiting -> lines.waiting
-    Open(..) -> lines.open
-    Shut(..) -> lines.shut
-  }
-}
-
-fn fill(template: String, minutes: Int) -> String {
-  string.replace(template, "{n}", int.to_string(minutes))
-}
-
-fn pick(items: List(String), fallback: String) -> String {
-  case list.drop(items, int.random(list.length(items))) {
-    [item, ..] -> item
-    [] -> fallback
-  }
-}
-
 fn choices_json(choices: List(Int)) -> String {
   json.array(choices, json.int) |> json.to_string
-}
-
-fn decode_lines(raw: String) -> Lines {
-  let strings = decode.list(decode.string)
-  let decoder = {
-    use waiting <- decode.optional_field("waiting", [], strings)
-    use open <- decode.optional_field("open", [], strings)
-    use shut <- decode.optional_field("shut", [], strings)
-    decode.success(Lines(waiting:, open:, shut:))
-  }
-  case json.parse(raw, decoder) {
-    Ok(lines) -> lines
-    Error(_) -> Lines([], [], [])
-  }
 }

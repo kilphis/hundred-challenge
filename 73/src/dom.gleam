@@ -12,6 +12,9 @@ pub fn set_hidden(id: String, hidden: Bool) -> Nil
 @external(javascript, "./ffi_dom.mjs", "set_disabled")
 pub fn set_disabled(id: String, disabled: Bool) -> Nil
 
+@external(javascript, "./ffi_dom.mjs", "set_value")
+pub fn set_value(id: String, value: String) -> Nil
+
 @external(javascript, "./ffi_dom.mjs", "get_value")
 pub fn get_value(id: String) -> String
 
@@ -56,3 +59,14 @@ pub fn render_girl(
 /// 元の行き先へ移動する(拡張の外では画面に出すだけ)
 @external(javascript, "./ffi_dom.mjs", "go")
 pub fn go(url: String) -> Nil
+
+@external(javascript, "./ffi_dom.mjs", "on_blur")
+pub fn on_blur(id: String, cb: fn() -> Nil) -> Nil
+
+/// 現在時刻 "10:32"
+@external(javascript, "./ffi_dom.mjs", "clock")
+pub fn clock() -> String
+
+/// key ごとに、最後の呼び出しから ms 経ったら cb を1回だけ呼ぶ
+@external(javascript, "./ffi_dom.mjs", "debounce")
+pub fn debounce(key: String, ms: Int, cb: fn() -> Nil) -> Nil

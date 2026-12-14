@@ -80,6 +80,14 @@ with sync_playwright() as p:
     rules = sw.evaluate("() => chrome.declarativeNetRequest.getDynamicRules()")
     ok(len(rules) == 1, "横取りルールが戻った")
 
+    # 5') お疲れ様でした → 振り返り(拡張の storage に保存される)
+    page2.wait_for_selector("#review:not([hidden])", timeout=5000)
+    ok("テスト" in page2.inner_text("#review-title"), "振り返り欄の見出しに目的: " + page2.inner_text("#review-title"))
+    page2.fill("#reflection", "拡張の中で書いた振り返り")
+    page2.wait_for_selector("#review-status:has-text('保存しました')", timeout=5000)
+    log = sw.evaluate("() => new Promise(r => chrome.storage.local.get(['log'], x => r(x.log)))")
+    ok(log[-1].get("reflection") == "拡張の中で書いた振り返り" and log[-1]["purpose"] == "テスト", "振り返りが storage.local の log に入った: " + str(log[-1]))
+
     # 5) 締め出し中に開いてもゲート(延長なし)
     page3 = ctx.new_page()
     page3.goto(FAKE)

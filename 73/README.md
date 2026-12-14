@@ -29,6 +29,7 @@ x.com を開く ─(DNR が main_frame を横取り)→ gate.html?to=<元のURL>
 - 状態は `storage.local`(待機 / 許可{until,目的} / 締め出し{until})。service worker は眠るので、**起きるたび・アラームのたび・メッセージのたびに reconcile** を通す。ブラウザを閉じている間に切れた分もこれで直る(締め出しは「切れた瞬間」から30分)。
 - 横取りは `declarativeNetRequest` の動的ルール1本(`requestDomains`、`main_frame` のみ、`regexSubstitution` で `gate.html?to=\1`)。許可中は外し、切れたら戻す。
 - 目的と分数は `storage.local` の `log` に最大500件たまる(Obsidian への書き出しは作っていない)。
+- **振り返り**: 許可が切れて締め出しになると、ゲートに「お疲れ様でした」のセリフ(`done`)と、「目的「…」は達成できましたか?」のテキスト欄が出る。打つと自動で保存され(打ち終わり0.7秒後・欄を離れたとき)、`log` の該当の回の `reflection` に入る。待機に戻っても未記入なら入口の上に出る(入るのは止めない)。書き終えた回は出ない。
 
 ## 作る・確かめる
 
@@ -36,7 +37,7 @@ x.com を開く ─(DNR が main_frame を横取り)→ gate.html?to=<元のURL>
 ./build.sh          # dist/chrome/ と dist/firefox/
 ./check.sh          # 一括確認(約1分半・画面なし): gleam test / ゲートページ / Chrome 拡張 / Firefox lint
 ./dev.sh            # 開発モード(下)
-gleam test          # 状態機械・JSON・to の検査(34件)
+gleam test          # 状態機械・JSON・to の検査(36件)
 ```
 
 `check.sh` の Chrome 拡張の確認は、headless Chromium に `dist/test/`(偽ドメイン `fake-x.test` の権限つき)を読み込み、`--host-resolver-rules` でローカルサーバーへ向ける。**本物の x.com には繋がない**。時間は storage の `dev`(`{"minute_ms":1000,"domains":["fake-x.test"]}`)で 1分=1秒。
@@ -45,7 +46,7 @@ gleam test          # 状態機械・JSON・to の検査(34件)
 
 `./dev.sh` → 拡張の外のふつうのタブでゲートページが開く(`_devkit/serve.py --develop`。操作の記録と右のメモ欄)。背景の中身も同じページの中で動くので、状態機械は本物がそのまま走る。URL のつまみ:
 
-- `?mock=idle|open|locked` 状態を作り直す / `?fast=1`(1分=1秒)・`?fast=0`
+- `?mock=idle|open|locked|review` 状態と記録を作り直す(`review`=待機+前回の振り返りが未記入) / `?fast=1`(1分=1秒)・`?fast=0`
 - `?to=<元のURL>` / 画面下の緑の行にバッジ・横取り・次の起床が出る
 - 「入る」で本当に移動はせず、行き先を画面に出す
 

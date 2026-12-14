@@ -4,7 +4,7 @@
 //   DNR・タブ・バッジ → 何もしない(画面下の #dev-info に出すだけ)
 //
 // URL のつまみ(拡張の中では効かない):
-//   ?mock=idle|open|locked  … 状態を作り直してから始める
+//   ?mock=idle|open|locked|review  … 状態(と記録)を作り直してから始める。review=待機+前回の振り返りが未記入
 //   ?fast=1 / ?fast=0       … 1分=1秒 にする / 戻す(storage の "dev" に書く)
 
 const PREFIX = "x_gate_dev:";
@@ -102,12 +102,19 @@ function applyMock(read, write) {
   switch (q.get("mock")) {
     case "idle":
       localStorage.removeItem(PREFIX + "state");
+      localStorage.removeItem(PREFIX + "log");
+      break;
+    case "review": // 待機だが、前回のふり返りが未記入
+      localStorage.removeItem(PREFIX + "state");
+      write("log", [{ at: now - 40 * minute, purpose: "調べもの", minutes: 5 }]);
       break;
     case "open":
       write("state", { kind: "allowed", until: now + 7 * minute, purpose: "調べもの" });
+      write("log", [{ at: now, purpose: "調べもの", minutes: 7 }]);
       break;
     case "locked":
       write("state", { kind: "locked", until: now + 20 * minute });
+      write("log", [{ at: now - 15 * minute, purpose: "調べもの", minutes: 5 }]);
       break;
   }
 }

@@ -4,6 +4,8 @@ import defs
 import gate_core.{type State, Allowed, Idle, Locked}
 import gleam/dynamic/decode
 import gleam/json
+import gleam/list
+import gleam/option.{type Option}
 
 pub fn encode_state(state: State) -> String {
   case state {
@@ -85,4 +87,39 @@ pub fn encode_log_entry(at: Int, purpose: String, minutes: Int) -> String {
     #("minutes", json.int(minutes)),
   ])
   |> json.to_string
+}
+
+/// ログの1件 = ゲートで答えた1回ぶん。reflection は「お疲れ様でした」のあとの振り返り(未記入は "")
+pub type Entry {
+  Entry(at: Int, purpose: String, minutes: Int, reflection: String)
+}
+
+pub fn entry_json(entry: Entry) -> json.Json {
+  json.object([
+    #("at", json.int(entry.at)),
+    #("purpose", json.string(entry.purpose)),
+    #("minutes", json.int(entry.minutes)),
+    #("reflection", json.string(entry.reflection)),
+  ])
+}
+
+pub fn entry_decoder() -> decode.Decoder(Entry) {
+  use at <- decode.field("at", decode.int)
+  use purpose <- decode.field("purpose", decode.string)
+  use minutes <- decode.field("minutes", decode.int)
+  use reflection <- decode.optional_field("reflection", "", decode.string)
+  decode.success(Entry(at:, purpose:, minutes:, reflection:))
+}
+
+/// storage の "log"(配列)。壊れていたら空
+pub fn decode_log(raw: String) -> List(Entry) {
+  case json.parse(raw, decode.list(entry_decoder())) {
+    Ok(entries) -> entries
+    Error(_) -> []
+  }
+}
+
+/// いちばん新しい1件(ふり返りの対象)
+pub fn latest_entry(raw: String) -> Option(Entry) {
+  decode_log(raw) |> list.last |> option.from_result
 }

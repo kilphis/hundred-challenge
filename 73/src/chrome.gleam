@@ -22,6 +22,9 @@ pub fn storage_set(key: String, value: String, next: fn() -> Nil) -> Nil
 @external(javascript, "./ffi_chrome.mjs", "log_append")
 pub fn log_append(entry: String, limit: Int, next: fn() -> Nil) -> Nil
 
+@external(javascript, "./ffi_chrome.mjs", "log_reflect")
+pub fn log_reflect(at: Int, text: String, next: fn() -> Nil) -> Nil
+
 @external(javascript, "./ffi_chrome.mjs", "on_storage_change")
 pub fn on_storage_change(cb: fn() -> Nil) -> Nil
 

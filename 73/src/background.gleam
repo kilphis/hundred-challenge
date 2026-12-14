@@ -8,11 +8,14 @@ import chrome
 import defs
 import gate_core.{
   type Config, type Effect, type State, Alert, Allow, Badge, Block, ClearAlarm,
-  Config, KickTabs, SetAlarm, SetRule,
+  Config, KickTabs, Open, SetAlarm, SetRule,
 }
+import gleam/option.{None}
 import gleam/string
 import store
-import wire.{type Answer, Enter, Entered, Failed, Get, Refused, Status}
+import wire.{
+  type Answer, Enter, Entered, Failed, Get, Reflect, Refused, Saved, Status,
+}
 
 /// 読み込んだ時点の様子。domains と cfg の一部は開発用に storage の "dev" で差し替わる
 type Env {
@@ -46,14 +49,21 @@ fn on_message(raw: String, reply: fn(String) -> Nil) -> Nil {
     Error(_) -> respond(Failed)
     Ok(Get) -> {
       use env <- load
+      use raw_log <- chrome.storage_get("log")
       let #(state, effects) = gate_core.reconcile(env.state, env.now, env.cfg)
-      let answer =
-        Status(
-          gate_core.view(state, env.now, env.cfg),
-          env.cfg.choices,
-          env.domains,
-        )
+      let view = gate_core.view(state, env.now, env.cfg)
+      // 許可中のいちばん新しいログは「いまの回」なので、ふり返りには出さない
+      let review = case view {
+        Open(..) -> None
+        _ -> store.latest_entry(raw_log)
+      }
+      let answer = Status(view, env.cfg.choices, env.domains, review)
       commit(env, state, effects, fn() { respond(answer) })
+    }
+    Ok(Reflect(at:, text:)) -> {
+      let text = string.slice(text, 0, defs.reflection_limit)
+      use <- chrome.log_reflect(at, text)
+      respond(Saved)
     }
     Ok(Enter(purpose:, minutes:)) -> {
       use env <- load

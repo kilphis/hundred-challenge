@@ -9,6 +9,7 @@ export const search = () => location.search;
 export const set_text = (id, text) => void ($(id) && ($(id).textContent = text));
 export const set_hidden = (id, hidden) => void ($(id) && ($(id).hidden = hidden));
 export const set_disabled = (id, disabled) => void ($(id) && ($(id).disabled = disabled));
+export const set_value = (id, v) => void ($(id) && ($(id).value = v));
 export const get_value = (id) => $(id)?.value ?? "";
 export const set_title = (text) => void (document.title = text);
 export const after = (ms, cb) => void setTimeout(() => cb(), ms);
@@ -16,6 +17,17 @@ export const after = (ms, cb) => void setTimeout(() => cb(), ms);
 // 同じ要素に何度つなぎ直しても重ならないよう、addEventListener ではなく代入で
 export const on_click = (id, cb) => void ($(id).onclick = () => cb());
 export const on_input = (id, cb) => void ($(id).oninput = () => cb());
+export const on_blur = (id, cb) => void ($(id).onblur = () => cb());
+export const clock = () =>
+  new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
+
+// key ごとに、最後の呼び出しから ms 経ったら1回だけ cb(打ち終わりの保存用)
+const timers = new Map();
+export function debounce(key, ms, cb) {
+  clearTimeout(timers.get(key));
+  timers.set(key, setTimeout(() => cb(), ms));
+}
+
 export const on_submit = (id, cb) =>
   void ($(id).onsubmit = (e) => {
     e.preventDefault();

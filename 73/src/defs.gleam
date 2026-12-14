@@ -29,5 +29,8 @@ pub const girl_pose = "stand"
 /// dotp_defs.js の FACES のキー(ジト目・あくび・にこ)
 pub const faces = ["jito", "yawn", "smile"]
 
+/// 振り返りの最大文字数
+pub const reflection_limit = 4000
+
 /// 目的と分数の記録を何件まで残すか
 pub const log_limit = 500
