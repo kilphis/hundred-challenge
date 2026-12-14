@@ -21,7 +21,7 @@ for t in "${targets[@]}"; do
     --exclude 'gleam@@*' --exclude 'fingerprint' build/dev/javascript/ "$out/js/"
   cp static/gate.html static/gate.css static/gate.js static/background.js "$out/"
   cp static/defs/lines.json "$out/defs/"
-  cp dotp_engine.js dotp_defs.js dotp_char.js "$out/"
+  cp art/dotp_engine.js art/dotp_defs.js art/dotp_char.js "$out/"
   node build_manifest.mjs "$t" > "$out/manifest.json"
   echo "built $out"
 done

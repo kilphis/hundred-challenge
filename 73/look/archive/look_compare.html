@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ゲートの娘 — 見た目の比較(静止画4案)</title>
+<style>
+  :root { --bg:#14121c; --card:#1d1a29; --line:#33304a; --ink:#e8e4f0; --sub:#9a96b4; --acc:#7ef0e6; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.7 system-ui,-apple-system,"Hiragino Sans",sans-serif; }
+  main { max-width:1240px; margin:0 auto; padding:28px 20px 80px; }
+  h1 { font-size:22px; margin:0 0 6px; }
+  .lead { color:var(--sub); margin:0 0 24px; max-width:60em; }
+  .row { display:grid; grid-template-columns:230px 1fr; gap:20px; background:var(--card); border:2px solid var(--line);
+         border-radius:14px; padding:18px; margin-bottom:18px; }
+  .row.picked { border-color:var(--acc); }
+  .meta h2 { font-size:17px; margin:0 0 4px; }
+  .meta p { color:var(--sub); font-size:13px; margin:0 0 10px; }
+  .meta label.pick { display:inline-flex; gap:8px; align-items:center; cursor:pointer; font-weight:600; }
+  .meta textarea { width:100%; height:84px; margin-top:10px; background:#12101a; color:var(--ink); border:1px solid var(--line);
+                   border-radius:8px; padding:8px; font:13px/1.5 inherit; resize:vertical; }
+  .stills { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  figure { margin:0; }
+  figure .art { aspect-ratio:1; border-radius:10px; overflow:hidden; background:#000; }
+  figure svg, figure canvas { display:block; width:100%; height:100%; }
+  figure canvas { image-rendering:pixelated; }
+  figcaption { text-align:center; color:var(--sub); font-size:13px; margin-top:6px; }
+  .sum { margin-top:26px; }
+  .sum textarea { width:100%; height:140px; background:#12101a; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:10px; font:13px/1.6 ui-monospace,Menlo,monospace; }
+  .sum button { margin-top:8px; background:var(--acc); color:#06231f; border:0; border-radius:8px; padding:8px 18px; font-weight:700; cursor:pointer; }
+  @media (max-width:900px){ .row{grid-template-columns:1fr;} .stills{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+<main>
+  <h1>ゲートの娘 — 見た目の比較(静止画4案)</h1>
+  <p class="lead">x.com に行くと飛ばされるゲートページにいる、ジト目の娘。表情はアクセスのたびにランダムで引くので、各案に3つの表情を並べました(じとー / 呆れ / 疑い)。
+    1つ選んで、気になる所は右のメモ欄へ。いちばん下の「まとめ」をコピーして返してください。形の細かい手直しは、決まったあとにマウスで動かせる編集パネルを作ります。</p>
+
+  <div id="rows"></div>
+
+  <section class="sum">
+    <h2 style="font-size:16px">まとめ(ここをコピーして返す)</h2>
+    <textarea id="summary" readonly></textarea><br>
+    <button id="copy">コピー</button>
+  </section>
+</main>
+
+<script>
+// ── 色 ──────────────────────────────────────────────
+const K = { line:'#3a2a35', skin:'#fde3d3', shade:'#f3c4b3', hair:'#2b2d4a', hairHi:'#4d5186',
+            iris:'#34a39c', irisDk:'#1e6e6a', white:'#fffdf8', blush:'#f6a5a5', uni:'#1d2540', collar:'#f4f1ea', ribbon:'#c0394f' };
+
+// ── 表情プリセット(数値だけで決まる) ─────────────────
+// lid: まぶたの下端の高さ(目の中心が0、上が負。大きい=閉じ気味) / tilt: 目尻を上げる(+)下げる(−)
+// gx,gy: 黒目の位置 / b.y: 眉の高さ(−で上) / b.a: 眉の内側の高さ(+で内側が上=困り眉、−で内側が下=怒り眉)
+const FACES = {
+  stare: { name:'じとー', L:{lid:-3,tilt:0,gx:0,gy:4},  R:{lid:-3,tilt:0,gx:0,gy:4},  bL:{y:0,a:-3},  bR:{y:0,a:-3},  mouth:'flat',  blush:0 },
+  sigh:  { name:'呆れ',   L:{lid:-1,tilt:-3,gx:-9,gy:3}, R:{lid:-1,tilt:-3,gx:-9,gy:3}, bL:{y:-2,a:6}, bR:{y:-2,a:6}, mouth:'frown', blush:.35 },
+  doubt: { name:'疑い',   L:{lid:-3,tilt:0,gx:0,gy:3},  R:{lid:-7,tilt:2,gx:0,gy:4},   bL:{y:-8,a:-1}, bR:{y:2,a:-6}, mouth:'side',  blush:0 },
+};
+
+let uid = 0;
+// 1つの目。side=-1 左目 / +1 右目(目尻が外側)。mode='void' は暗闇に浮かぶ目
+function eye(cx, cy, e, side, mode) {
+  const id = 'c' + (uid++);
+  const void_ = mode === 'void';
+  const lidFill = void_ ? '#0b0d16' : K.skin;
+  const white = void_ ? '#e8efff' : K.white;
+  const iris = void_ ? '#7ef0e6' : K.iris, irisDk = void_ ? '#2fb5aa' : K.irisDk;
+  const xo = side * 34, xi = -side * 34, yo = e.lid - e.tilt * 1.2, yi = e.lid + e.tilt * 1.2;
+  const lx = side * 28, lxi = -side * 28;
+  const ylo = e.lid - e.tilt * 1.0, yli = e.lid + e.tilt * 1.0;
+  return `<g transform="translate(${cx} ${cy})">
+    <clipPath id="${id}"><path d="M -26,2 C -16,-22 16,-22 26,2 C 16,16 -16,16 -26,2 Z"/></clipPath>
+    <g clip-path="url(#${id})">
+      <rect x="-30" y="-24" width="60" height="44" fill="${white}"/>
+      <ellipse cx="${e.gx}" cy="${e.gy}" rx="12.5" ry="13.5" fill="${iris}"/>
+      <ellipse cx="${e.gx}" cy="${e.gy - 7}" rx="12.5" ry="7" fill="${irisDk}" opacity=".55"/>
+      <circle cx="${e.gx}" cy="${e.gy + 1}" r="5.5" fill="#101018"/>
+      <circle cx="${e.gx - 4}" cy="${e.gy - 1}" r="2.6" fill="#fff"/>
+      <circle cx="${e.gx + 4}" cy="${e.gy + 5}" r="1.6" fill="#fff" opacity=".85"/>
+      <polygon points="${xi},-30 ${xo},-30 ${xo},${yo} ${xi},${yi}" fill="${lidFill}"/>
+      <polygon points="${xi},${yi} ${xo},${yo} ${xo},${yo + 7} ${xi},${yi + 7}" fill="#6b5a8a" opacity="${void_ ? 0 : .28}"/>
+    </g>
+    <path d="M -26,2 C -16,16 16,16 26,2" fill="none" stroke="${void_ ? '#7a82b8' : K.line}" stroke-width="1.6" opacity=".7"/>
+    <path d="M ${lxi},${yli} L ${lx},${ylo} l ${side * 8},-3.5" fill="none" stroke="${void_ ? '#c8d2ff' : K.line}" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>`;
+}
+function brow(cx, cy, b, side, mode) {
+  const xi = cx - side * 22, xo = cx + side * 24;
+  const yi = cy - 36 + b.y - b.a * 0.9, yo = cy - 36 + b.y + b.a * 0.3;
+  const ym = cy - 40 + b.y - b.a * 0.2;
+  const col = mode === 'void' ? '#7a82b8' : K.hair;
+  return `<path d="M ${xi},${yi} Q ${cx},${ym} ${xo},${yo}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round"/>`;
+}
+function mouth(kind) {
+  const d = kind === 'flat' ? 'M -9,0 L 9,0' : kind === 'frown' ? 'M -11,4 Q 0,-5 11,4' : 'M -9,2 Q 3,0 11,-4';
+  return `<path transform="translate(150 224)" d="${d}" fill="none" stroke="${K.line}" stroke-width="3.6" stroke-linecap="round"/>`;
+}
+// 顔まるごと(A 案と D 案の元)。座標は 300×300
+function head(f, body) {
+  const shoulders = body ? `
+    <path d="M 20,310 C 34,262 108,248 150,262 C 192,248 266,262 280,310 Z" fill="${K.uni}"/>
+    <path d="M 118,254 L 150,300 L 182,254 L 168,252 L 150,276 L 132,252 Z" fill="${K.collar}"/>
+    <path d="M 142,282 L 158,282 L 154,300 L 146,300 Z" fill="${K.ribbon}"/>
+    <rect x="130" y="228" width="40" height="40" fill="${K.shade}"/>` : '';
+  return `
+    <path d="M 150,18 C 60,18 40,100 46,190 C 48,240 44,262 38,282 L 262,282 C 256,262 252,240 254,190 C 260,100 240,18 150,18 Z" fill="${K.hair}"/>
+    ${shoulders}
+    <path d="M 72,150 C 72,95 108,72 150,72 C 192,72 228,95 228,150 C 228,205 192,248 150,248 C 108,248 72,205 72,150 Z" fill="${K.skin}"/>
+    <ellipse cx="100" cy="206" rx="15" ry="7.5" fill="${K.blush}" opacity="${f.blush}"/>
+    <ellipse cx="200" cy="206" rx="15" ry="7.5" fill="${K.blush}" opacity="${f.blush}"/>
+    ${eye(112, 165, f.L, -1)}${eye(188, 165, f.R, 1)}
+    ${brow(112, 165, f.bL, -1)}${brow(188, 165, f.bR, 1)}
+    <path d="M 150,196 l -2.5,6 l 5,0" fill="none" stroke="${K.shade}" stroke-width="2.4" stroke-linecap="round"/>
+    ${mouth(f.mouth)}
+    <path d="M 66,118 C 58,170 62,215 76,252 L 90,246 C 82,205 84,160 88,116 Z" fill="${K.hair}"/>
+    <path d="M 234,118 C 242,170 238,215 224,252 L 210,246 C 218,205 216,160 212,116 Z" fill="${K.hair}"/>
+    <path d="M 60,160 C 50,68 98,34 150,34 C 202,34 250,68 240,160 L 232,118 L 214,100 L 196,116 L 178,96 L 160,114 L 146,92 L 130,112 L 112,96 L 94,114 L 76,102 Z" fill="${K.hair}"/>
+    <path d="M 84,62 C 110,46 150,42 188,50" fill="none" stroke="${K.hairHi}" stroke-width="5" stroke-linecap="round" opacity=".7"/>`;
+}
+
+// ── 案A: 顔のアップ ──────────────────────────────────
+function artA(f) {
+  return `<svg viewBox="0 0 300 300"><defs><linearGradient id="ga${uid++}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ece8f8"/><stop offset="1" stop-color="#cdd8ef"/></linearGradient></defs>
+    <rect width="300" height="300" fill="#dfe3f4"/>${head(f, true)}</svg>`;
+}
+// ── 案C: 暗闇に目だけ ────────────────────────────────
+function artC(f) {
+  const t = `translate(150 165) scale(1.45) translate(-150 -165)`;
+  return `<svg viewBox="0 0 300 300"><defs><radialGradient id="gc${uid++}" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#1b2036"/><stop offset="1" stop-color="#05060b"/></radialGradient>
+    <filter id="glow${uid}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <rect width="300" height="300" fill="url(#gc${uid - 1})"/>
+    <g transform="${t}" filter="url(#glow${uid})">${eye(112, 165, f.L, -1, 'void')}${eye(188, 165, f.R, 1, 'void')}${brow(112, 165, f.bL, -1, 'void')}${brow(188, 165, f.bR, 1, 'void')}</g></svg>`;
+}
+// ── 案D: 壁の陰から覗く ──────────────────────────────
+function artD(f) {
+  const id = 'd' + (uid++);
+  return `<svg viewBox="0 0 300 300"><defs><linearGradient id="${id}bg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3b2f45"/><stop offset="1" stop-color="#241d2f"/></linearGradient>
+    <clipPath id="${id}"><rect x="0" y="0" width="198" height="300"/></clipPath></defs>
+    <rect width="300" height="300" fill="url(#${id}bg)"/>
+    <g clip-path="url(#${id})"><g transform="translate(52 24) scale(.9)">${head(f, true)}</g></g>
+    <rect x="198" y="0" width="102" height="300" fill="#e6dfd0"/>
+    <rect x="198" y="0" width="9" height="300" fill="#b9b0a0"/>
+    <rect x="190" y="0" width="8" height="300" fill="#000" opacity=".22"/>
+    <g fill="${K.skin}" stroke="${K.line}" stroke-width="2">
+      <rect x="176" y="236" width="30" height="14" rx="7"/><rect x="178" y="252" width="30" height="14" rx="7"/><rect x="180" y="268" width="28" height="14" rx="7"/>
+    </g></svg>`;
+}
+// ── 案B: 48×48 ドット絵 ──────────────────────────────
+function artB(f, canvas) {
+  const N = 48, g = Array.from({ length: N }, () => Array(N).fill(null));
+  const set = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && x < N && y >= 0 && y < N) g[y][x] = c; };
+  const rect = (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) set(x + i, y + j, c); };
+  const ell = (cx, cy, rx, ry, c) => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const dx = (x + .5 - cx) / rx, dy = (y + .5 - cy) / ry; if (dx * dx + dy * dy <= 1) set(x, y, c); } };
+  rect(0, 0, N, N, '#dfe3f4');
+  ell(24, 22, 17, 17, K.hair); rect(7, 22, 34, 16, K.hair);
+  ell(24, 52, 22, 13, K.uni); rect(22, 36, 4, 5, K.shade);
+  rect(21, 40, 6, 3, K.collar);
+  ell(24, 23, 12.5, 14.5, K.skin);
+  rect(10, 20, 3, 15, K.hair); rect(35, 20, 3, 15, K.hair);
+  rect(9, 8, 30, 6, K.hair); ell(24, 12, 15, 6, K.hair);
+  for (let x = 10; x <= 37; x++) { const h = [1, 2, 1, 0][x % 4]; for (let y = 14; y <= 14 + h; y++) set(x, y, K.hair); }
+  rect(14, 9, 10, 1, K.hairHi); rect(15, 10, 6, 1, K.hairHi);
+  const E = (x0, e, side, b) => {
+    const lid = Math.max(1, Math.min(3, Math.round(e.lid / 3 + 2)));   // 1〜2
+    const rows = [[1, 5], [0, 6], [0, 6], [0, 6], [1, 5]];
+    rows.forEach(([a, z], r) => { if (r > lid) for (let i = a; i <= z; i++) set(x0 + i, 20 + r, K.white); });
+    const gx = Math.max(-1, Math.min(1, Math.round(e.gx / 8)));
+    for (let r = lid + 1; r <= 4; r++) for (let i = 2; i <= 4; i++) set(x0 + i + gx, 20 + r, r === lid + 1 ? K.irisDk : K.iris);
+    if (lid + 2 <= 4) set(x0 + 2 + gx, 20 + lid + 2, '#fff');
+    for (let i = (side < 0 ? 0 : 0); i <= 6; i++) set(x0 + i, 20 + lid, K.line);
+    const flick = e.tilt < 0 ? 1 : 0;
+    set(side < 0 ? x0 - 1 : x0 + 7, 20 + lid + flick - (e.tilt > 0 ? 1 : 0), K.line);
+    for (let k = 0; k < 5; k++) {
+      const inner = side < 0 ? 4 - k : k;           // 内側ほど 4 に近い
+      const dy = Math.round(-(b.a / 6) * (inner >= 3 ? 1 : 0)) + (b.y < -5 ? -2 : b.y > 1 ? 1 : 0);
+      set(side < 0 ? x0 + 1 + k : x0 + 1 + k, 17 + dy, K.hair);
+    }
+  };
+  E(14, f.L, -1, f.bL); E(27, f.R, 1, f.bR);
+  set(24, 27, K.shade);
+  if (f.blush) { rect(13, 27, 3, 1, K.blush); rect(32, 27, 3, 1, K.blush); }
+  const m = { flat: [[22, 31], [23, 31], [24, 31], [25, 31]], frown: [[22, 32], [23, 31], [24, 31], [25, 32]], side: [[22, 32], [23, 32], [24, 31], [25, 30]] }[f.mouth];
+  m.forEach(([x, y]) => set(x, y, K.line));
+  canvas.width = canvas.height = N;
+  const ctx = canvas.getContext('2d');
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { ctx.fillStyle = g[y][x] || '#000'; ctx.fillRect(x, y, 1, 1); }
+}
+
+// ── ページを組む ─────────────────────────────────────
+const CASES = [
+  { key:'A', title:'案A  顔のアップ(SVG)', desc:'目が主役。半目のまぶたと影で「じとー」を作る。ゲートの画面いっぱいに大きく出す。', make:artA },
+  { key:'B', title:'案B  ドット絵(48×48)', desc:'day44 と同じ流儀。小さく出して、拡大してもにじまない。表情の差は数ドットで出す。', make:null },
+  { key:'C', title:'案C  暗闇に目だけ', desc:'顔は描かず、暗い画面に目と眉だけが浮かぶ。いちばん軽く、いちばん圧がある。', make:artC },
+  { key:'D', title:'案D  壁の陰から覗く', desc:'半分だけ顔を出して、指を壁にかけて睨む。「入っていいと言った覚えはない」感。', make:artD },
+];
+const rows = document.getElementById('rows');
+CASES.forEach(c => {
+  const el = document.createElement('div'); el.className = 'row'; el.dataset.key = c.key;
+  el.innerHTML = `<div class="meta"><h2>${c.title}</h2><p>${c.desc}</p>
+    <label class="pick"><input type="radio" name="pick" value="${c.key}"> この案にする</label>
+    <textarea placeholder="気になる所(例:目をもう少し大きく)" data-note="${c.key}"></textarea></div><div class="stills"></div>`;
+  const st = el.querySelector('.stills');
+  Object.values(FACES).forEach(f => {
+    const fig = document.createElement('figure');
+    if (c.key === 'B') { fig.innerHTML = `<div class="art"><canvas></canvas></div>`; artB(f, fig.querySelector('canvas')); }
+    else fig.innerHTML = `<div class="art">${c.make(f)}</div>`;
+    fig.insertAdjacentHTML('beforeend', `<figcaption>${f.name}</figcaption>`);
+    st.appendChild(fig);
+  });
+  rows.appendChild(el);
+});
+
+// ── まとめ ───────────────────────────────────────────
+const sum = document.getElementById('summary');
+function refresh() {
+  const p = document.querySelector('input[name=pick]:checked');
+  document.querySelectorAll('.row').forEach(r => r.classList.toggle('picked', p && r.dataset.key === p.value));
+  let s = `見た目の選択: ${p ? '案' + p.value : '(未選択)'}\n`;
+  CASES.forEach(c => { const t = document.querySelector(`[data-note=${c.key}]`).value.trim(); if (t) s += `案${c.key}のメモ: ${t}\n`; });
+  sum.value = s;
+}
+document.addEventListener('input', refresh); document.addEventListener('change', refresh); refresh();
+document.getElementById('copy').onclick = () => { sum.select(); navigator.clipboard.writeText(sum.value); };
+</script>
+</body>
+</html>

@@ -26,7 +26,7 @@ pub const girl_outfit = "cardigan"
 
 pub const girl_pose = "stand"
 
-/// dotp_defs.js の FACES のキー(ジト目・あくび・にこ)
+/// art/dotp_defs.js の FACES のキー(ジト目・あくび・にこ)
 pub const faces = ["jito", "yawn", "smile"]
 
 /// 振り返りの最大文字数

@@ -2,6 +2,42 @@
 
 x.com を開くと、ジト目の娘のいる**ゲートページ**に飛ばされる。そこで「目的」と「何分(5/10/15/30)」を答えると入れる。時間が切れたら開いているタブごとゲートへ戻され、**30分は入れない**(延長なし)。Chrome と Firefox の拡張。Gleam → JavaScript。
 
+## ファイル構成
+
+```
+73/
+├─ README.md  CLAUDE.md  proposals.md  okimochi.md  prompt.md  resume_*.md   文書(ルートに置く決まり)
+├─ build.sh  check.sh  dev.sh  build_manifest.mjs      入口のコマンド(下の「作る・確かめる」)
+├─ gleam.toml  manifest.toml  .gitignore               Gleam プロジェクトの設定
+│
+├─ src/            Gleam と JS の本体 ── 拡張の中身
+│   ├─ gate_core.gleam        純粋な状態機械(待機/許可/締め出し・reconcile・request)
+│   ├─ background.gleam       背景の配線(「やること」を chrome.* に流す)
+│   ├─ gate.gleam  lines.gleam   ゲートページの配線 / セリフの読み込みと抽選
+│   ├─ store.gleam  wire.gleam   保存する JSON(状態・ログ・振り返り)/ ゲート↔背景のメッセージ
+│   ├─ target.gleam           to= の検査(オープンリダイレクト防止)
+│   ├─ defs.gleam             数値・名前(30分・5/10/15/30・対象ドメイン・娘の髪服表情)
+│   ├─ chrome.gleam  dom.gleam   JS への宣言(@external)
+│   └─ ffi_chrome.mjs  ffi_dom.mjs  ffi_target.mjs  ffi_shim.mjs   JS 側(chrome.* を呼ぶのは ffi_chrome だけ / shim=拡張の外の仮の chrome)
+├─ test/           gleeunit(状態機械・JSON・to の検査。36件)
+├─ static/         拡張にそのまま入るもの: gate.html  gate.css  gate.js  background.js  defs/lines.json(セリフ)
+├─ check/          通しの確認(Python + Playwright): devpage_check.py(拡張の外)/ ext_check.py(本物の Chrome 拡張)
+│
+├─ art/            娘のドット絵(採用)── build.sh が dist に写す
+│   ├─ dotp_engine.js  dotp_defs.js  dotp_char.js   仕組み / 数値(髪・服・表情・ポーズ・形 GEO)/ 描く順(drawGirl)
+│   ├─ dotp.html          全組み合わせの一覧表示
+│   └─ dotp_edit.html  dotp_edit.js   形(GEO)をマウスで直す編集パネル
+├─ look/           見た目の比較ページ(ブラウザで開くだけ)
+│   ├─ look_gate_compare.html   ゲートページの見た目 4案(P7。選んだあと static/ に反映する)
+│   └─ archive/                不採用の比較ページ(P1〜P3)と、その旧エンジン dot_*.js
+├─ ref/            参照画像(Gemini の設定画・生活の絵。娘の絵を描くときの元)
+│
+└─ build/  dist/   生成物(git に入れない)。dist/chrome・dist/firefox を拡張として読み込む。dist/test は自動確認用
+```
+
+- **置き場の決まり**: ルートは文書と入口のコマンドだけ。娘の絵は `art/`、見た目の比較は `look/`、画像の元は `ref/`。新しい比較ページは `look/` に、選ばれなかったものは `look/archive/` へ。
+- `art/` の3つの `dotp_*.js` は classic script(`DP`・`drawGirl` が global)。`dotp.html`・`dotp_edit.html`・`look_gate_compare.html` と、拡張のゲートページがそのまま読む。
+
 ## 動き
 
 ```
@@ -24,7 +60,7 @@ x.com を開く ─(DNR が main_frame を横取り)→ gate.html?to=<元のURL>
 | `src/defs.gleam` | 数値・名前(締め出し30分、選べる分数、対象ドメイン、娘の髪・服・表情) |
 | `src/ffi_*.mjs` `chrome.gleam` `dom.gleam` | JS との橋渡し。**chrome.\* を呼ぶのは `ffi_chrome.mjs` だけ**。拡張の外では `ffi_shim.mjs` の仮の chrome に替わる |
 | `static/` | `gate.html` `gate.css` と入口 `gate.js` `background.js`、セリフ `defs/lines.json` |
-| `dotp_engine.js` `dotp_defs.js` `dotp_char.js` | 娘のドット絵(白髪 / カーディガン。表情はジト目・あくび・にこ)。ゲートは `drawGirl` を canvas に描くだけ |
+| `art/dotp_engine.js` `dotp_defs.js` `dotp_char.js` | 娘のドット絵(白髪 / カーディガン。表情はジト目・あくび・にこ)。ゲートは `drawGirl` を canvas に描くだけ |
 
 - 状態は `storage.local`(待機 / 許可{until,目的} / 締め出し{until})。service worker は眠るので、**起きるたび・アラームのたび・メッセージのたびに reconcile** を通す。ブラウザを閉じている間に切れた分もこれで直る(締め出しは「切れた瞬間」から30分)。
 - 横取りは `declarativeNetRequest` の動的ルール1本(`requestDomains`、`main_frame` のみ、`regexSubstitution` で `gate.html?to=\1`)。許可中は外し、切れたら戻す。

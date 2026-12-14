@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ゲートの娘 — ドット絵の全体像と影の比較</title>
+<style>
+  :root { --bg:#14121c; --card:#1d1a29; --line:#33304a; --ink:#e8e4f0; --sub:#9a96b4; --acc:#7ef0e6; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.7 system-ui,-apple-system,"Hiragino Sans",sans-serif; }
+  main { max-width:1240px; margin:0 auto; padding:28px 20px 80px; }
+  h1 { font-size:22px; margin:0 0 6px; }
+  h2.sec { font-size:18px; margin:34px 0 4px; border-left:4px solid var(--acc); padding-left:10px; }
+  .lead { color:var(--sub); margin:0 0 18px; max-width:62em; }
+  .row { display:grid; grid-template-columns:230px 1fr; gap:20px; background:var(--card); border:2px solid var(--line); border-radius:14px; padding:18px; margin-bottom:18px; }
+  .row.picked { border-color:var(--acc); }
+  .meta h3 { font-size:17px; margin:0 0 4px; }
+  .meta p { color:var(--sub); font-size:13px; margin:0 0 10px; }
+  label.pick { display:inline-flex; gap:8px; align-items:center; cursor:pointer; font-weight:600; }
+  textarea.note { width:100%; height:84px; margin-top:10px; background:#12101a; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:8px; font:13px/1.5 system-ui; resize:vertical; }
+  .stills { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end; }
+  figure { margin:0; }
+  canvas { display:block; image-rendering:pixelated; border-radius:6px; background:#000; }
+  figcaption { text-align:center; color:var(--sub); font-size:13px; margin-top:6px; }
+  .bar { display:flex; gap:22px; flex-wrap:wrap; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 16px; margin:10px 0 16px; }
+  .bar b { color:var(--sub); font-weight:600; }
+  .shadows { display:flex; gap:16px; flex-wrap:wrap; background:var(--card); border:2px solid var(--line); border-radius:14px; padding:18px; }
+  .shadows .opt { border:2px solid transparent; border-radius:10px; padding:8px; }
+  .shadows .opt.picked { border-color:var(--acc); }
+  .shadows .opt p { color:var(--sub); font-size:12.5px; margin:2px 0 0; max-width:200px; line-height:1.5; }
+  .sum { margin-top:26px; }
+  .sum textarea { width:100%; height:150px; background:#12101a; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:10px; font:13px/1.6 ui-monospace,Menlo,monospace; }
+  .sum button { margin-top:8px; background:var(--acc); color:#06231f; border:0; border-radius:8px; padding:8px 18px; font-weight:700; cursor:pointer; }
+  @media (max-width:900px){ .row{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+<main>
+  <h1>ゲートの娘 — ドット絵の全体像と影の比較</h1>
+  <p class="lead">ドット絵で決まりました。「何か足りない」を、<b>全身にする</b>・<b>影をつける</b>の2方向で試しています。
+    まず影の段階を1つ選び(選んだ段階が下の4案すべてに反映されます)、そのうえで全身の構図を1つ選んでください。
+    光は左上。影は色相を紫寄りにずらしてあります。気になる所は右のメモ欄へ。いちばん下の「まとめ」をコピーして返してください。</p>
+
+  <h2 class="sec">1. 影の付け方(同じ絵で4段階)</h2>
+  <p class="lead">どこまで影を入れるかの比較です。左から順に足してあるので、右へ行くほど「そこにいる」感じが出る代わりに、描く数は増えます。</p>
+  <div class="shadows" id="shadows"></div>
+  <div class="bar"><b>輪郭線</b>
+    <label class="pick"><input type="radio" name="ol" value="1" checked> あり(隣の色の暗い色で縁取る)</label>
+    <label class="pick"><input type="radio" name="ol" value="0"> なし</label>
+  </div>
+
+  <h2 class="sec">2. 全身の構図(4案 × 表情3つ)</h2>
+  <p class="lead">A は顔が大きく表情が読める、C は全身が見える代わりに顔が小さい。D は「全身は小さく、表情は顔アップの窓で見せる」折衷です。ゲートの画面でも、この絵と並べてセリフを出せます。</p>
+  <div id="rows"></div>
+
+  <section class="sum">
+    <h2 style="font-size:16px">まとめ(ここをコピーして返す)</h2>
+    <textarea id="summary" readonly></textarea><br>
+    <button id="copy">コピー</button>
+  </section>
+</main>
+
+<script src="dot_engine.js"></script>
+<script src="dot_girl.js"></script>
+<script>
+const { FACES, VARIANTS, make } = DotGirl;
+const SHADES = [
+  { v: 0, t: '影なし', d: 'ベタ塗り。いまの 48×48 と同じ見え方。' },
+  { v: 1, t: '面の影', d: '右下に影の面。前髪がおでこに、あごが首に影を落とす。' },
+  { v: 2, t: '+足元の影', d: '床に楕円の影(縁は市松でぼかす)。足が床に着いて見える。' },
+  { v: 3, t: '+壁の影', d: '壁にも人影が落ちる。奥行きが出るが、背景が要る。' },
+];
+const state = { shade: 3, ol: 1 };
+
+function paint(canvas, key, shade, face, scale) {
+  const P = make(key, shade, !!state.ol, face), { W, H } = P;
+  canvas.width = W; canvas.height = H; canvas.style.width = W * scale + 'px'; canvas.style.height = H * scale + 'px';
+  canvas.getContext('2d').putImageData(new ImageData(P.rgba(), W, H), 0, 0);
+}
+
+// 1. 影の比較(構図 B で固定)
+const shadowBox = document.getElementById('shadows');
+SHADES.forEach(s => {
+  const el = document.createElement('div'); el.className = 'opt'; el.dataset.v = s.v;
+  el.innerHTML = `<canvas></canvas><label class="pick"><input type="radio" name="shade" value="${s.v}" ${s.v === state.shade ? 'checked' : ''}> ${s.t}</label><p>${s.d}</p>`;
+  shadowBox.appendChild(el);
+});
+
+// 2. 構図の比較
+const CASES = [
+  { key: 'A', scale: 4, title: '案A  2頭身・ちび立ち', desc: '頭が大きく、目の表情がいちばん読める。かわいい寄り。体は小さくて、ゲートの絵としては主役が顔のまま。' },
+  { key: 'B', scale: 4, title: '案B  3頭身・腕組み', desc: '腕組みで「通さない」を体で言う。顔はまだ読める大きさ。' },
+  { key: 'C', scale: 3, title: '案C  5頭身・ゲート前', desc: '遮断棒の前に立つ。いちばん「ゲート」らしいが、顔が小さく表情の差は数ドットになる。' },
+  { key: 'D', scale: 3, title: '案D  ノベル風(全身+顔アップ窓+セリフ枠)', desc: '全身は小さく、表情は右上の窓で見せ、セリフは右下の枠に出す。表情は窓の中だけで変わる。' },
+];
+const rows = document.getElementById('rows');
+CASES.forEach(c => {
+  const el = document.createElement('div'); el.className = 'row'; el.dataset.key = c.key;
+  el.innerHTML = `<div class="meta"><h3>${c.title}</h3><p>${c.desc}</p>
+    <label class="pick"><input type="radio" name="pick" value="${c.key}"> この案にする</label>
+    <textarea class="note" placeholder="気になる所(例:もう少し小さく)" data-note="${c.key}"></textarea></div><div class="stills"></div>`;
+  const st = el.querySelector('.stills');
+  Object.values(FACES).forEach(f => { const fig = document.createElement('figure'); fig.innerHTML = `<canvas></canvas><figcaption>${f.name}</figcaption>`; st.appendChild(fig); });
+  rows.appendChild(el);
+});
+
+function render() {
+  shadowBox.querySelectorAll('.opt').forEach(el => { paint(el.querySelector('canvas'), 'B', +el.dataset.v, FACES.stare, 4); el.classList.toggle('picked', +el.dataset.v === state.shade); });
+  rows.querySelectorAll('.row').forEach(r => {
+    const c = CASES.find(x => x.key === r.dataset.key);
+    r.querySelectorAll('figure').forEach((fig, i) => paint(fig.querySelector('canvas'), c.key, state.shade, Object.values(FACES)[i], c.scale));
+  });
+}
+
+// まとめ
+const sum = document.getElementById('summary');
+function refresh() {
+  state.shade = +document.querySelector('input[name=shade]:checked').value;
+  state.ol = +document.querySelector('input[name=ol]:checked').value;
+  const p = document.querySelector('input[name=pick]:checked');
+  document.querySelectorAll('.row').forEach(r => r.classList.toggle('picked', p && r.dataset.key === p.value));
+  let s = `全身の構図: ${p ? '案' + p.value : '(未選択)'}\n影: ${SHADES[state.shade].t}\n輪郭線: ${state.ol ? 'あり' : 'なし'}\n`;
+  CASES.forEach(c => { const t = document.querySelector(`[data-note=${c.key}]`).value.trim(); if (t) s += `案${c.key}のメモ: ${t}\n`; });
+  sum.value = s;
+}
+document.addEventListener('change', () => { refresh(); render(); });
+document.addEventListener('input', refresh);
+refresh(); render();
+document.getElementById('copy').onclick = () => { sum.select(); navigator.clipboard.writeText(sum.value); };
+</script>
+</body>
+</html>

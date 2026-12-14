@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>day73 dotp 編集パネル(マウスで形を動かす)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  body{margin:0;background:#efe9dc;color:#3a3a4a;font:14px/1.5 -apple-system,"Hiragino Sans",sans-serif}
+  main{max-width:1240px;margin:0 auto;padding:16px 20px 40px;display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap}
+  h1{font-size:17px;margin:0 0 2px} p.n{margin:0 0 10px;color:#6a6a7a;font-size:12.5px}
+  button{border:1px solid #c9c2b0;background:#faf6ec;border-radius:6px;padding:3px 9px;font:inherit;cursor:pointer}
+  button.on{background:#5a7ec8;border-color:#5a7ec8;color:#fff}
+  .stage{position:relative;line-height:0;border-radius:8px;overflow:hidden;background:#f6f1e4;flex:none}
+  .stage canvas{image-rendering:pixelated;display:block}
+  .stage svg{position:absolute;left:0;top:0;touch-action:none}
+  .stage circle{fill:rgba(235,70,70,.88);stroke:#fff;stroke-width:.14;cursor:grab}
+  .stage circle:hover{fill:#ff9a2a}
+  .side{flex:1;min-width:330px;max-width:520px}
+  .bar{display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:8px} .grp{display:flex;gap:3px;align-items:center}
+  .grp b{font-size:12px;color:#7a7a8a;margin-right:3px}
+  .parts{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 10px}
+  .sl{display:grid;grid-template-columns:96px 1fr 44px;gap:6px;align-items:center;font-size:12.5px;margin:2px 0}
+  .sl input{width:100%} .sl span.v{text-align:right;font-variant-numeric:tabular-nums}
+  #status{font-size:12.5px;color:#7a5a2a;min-height:1.4em} #err{color:#c03030;font-size:12.5px}
+  textarea{width:100%;height:150px;box-sizing:border-box;font:12px/1.5 ui-monospace,Menlo,monospace;border:1px solid #c9c2b0;border-radius:6px;background:#faf6ec}
+</style></head><body><main>
+  <div>
+    <h1>dotp 編集パネル — 赤い点をマウスで動かす</h1>
+    <p class="n">左の部品を選ぶと、その形の点が絵の上に出ます。ドラッグで動かす(Shift で 0.5 刻み)。Cmd/Ctrl+Z で戻す。</p>
+    <div class="stage" id="stage"><canvas id="cv"></canvas>
+      <svg id="ov"><defs><pattern id="gp" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M1 0H0V1" fill="none" stroke="rgba(60,50,80,.16)" stroke-width=".04"/></pattern></defs>
+        <rect id="grid" width="64" height="114" fill="url(#gp)" pointer-events="none" visibility="hidden"/><g id="hs"></g></svg></div>
+  </div>
+  <div class="side">
+    <div class="bar" id="bar"></div>
+    <div id="err"></div>
+    <div class="parts" id="parts"></div>
+    <div id="status"></div>
+    <div id="sliders"></div>
+    <h2 style="font-size:14px;margin:14px 0 4px">変更した値(コピーして返す)</h2>
+    <textarea id="out" readonly></textarea>
+    <div style="margin-top:6px;display:flex;gap:6px"><button id="copy">コピー</button><button id="undo">1つ戻す</button><button id="reset">ぜんぶ最初に戻す</button></div>
+  </div>
+</main>
+<script src="dotp_engine.js"></script><script src="dotp_defs.js"></script><script src="dotp_char.js"></script>
+<script src="dotp_edit.js"></script>
+</body></html>

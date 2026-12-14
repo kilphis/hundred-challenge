@@ -1,5 +1,6 @@
 // ゲートページの DOM を触る橋渡し。id で要素を指す。
-// 絵は classic script の dotp_engine.js / dotp_defs.js / dotp_char.js(DP・drawGirl)を使う。
+// 絵は classic script の art/dotp_engine.js / dotp_defs.js / dotp_char.js(DP・drawGirl)を使う。
+// build.sh が dist/*/ の直下にコピーする。
 
 import { is_extension } from "./ffi_chrome.mjs";
 
