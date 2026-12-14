@@ -8,6 +8,7 @@ x.com を開くと、ジト目の娘のいる**ゲートページ**に飛ばさ�
 73/
 ├─ README.md  CLAUDE.md  proposals.md  okimochi.md  prompt.md  resume_*.md   文書(ルートに置く決まり)
 ├─ build.sh  check.sh  dev.sh  build_manifest.mjs      入口のコマンド(下の「作る・確かめる」)
+├─ dev/                  セリフ編集ページ(lines_edit.sh / .py / .html)
 ├─ gleam.toml  manifest.toml  .gitignore               Gleam プロジェクトの設定
 │
 ├─ src/            Gleam と JS の本体 ── 拡張の中身
@@ -76,6 +77,7 @@ x.com を開く ─(DNR が main_frame を横取り)→ gate.html?to=<元のURL>
 ./build.sh          # dist/chrome/ と dist/firefox/
 ./check.sh          # 一括確認(約1分半・画面なし): gleam test / ゲートページ / Chrome 拡張 / Firefox lint
 ./dev.sh            # 開発モード(下)
+dev/lines_edit.sh   # セリフの一覧・編集・保存(http://127.0.0.1:8074/。static/defs/lines.json を直接書く。反映は ./build.sh と拡張の再読み込み)
 gleam test          # 状態機械・JSON・to の検査(36件)
 ```
 
