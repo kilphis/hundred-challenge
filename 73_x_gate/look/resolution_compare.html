@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>しらゆきちゃんのドットの細かさ a〜d(壁に寄りかかる)</title>
+<style>
+  :root { --bg: #f2eee2; --ink: #2c3550; --sub: #6b7390; --card: #fbf8f0; --line: #d9d2bf; --h: 480px; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 28px 24px 60px; background: var(--bg); color: var(--ink); font: 14px/1.7 -apple-system, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  .lead { color: var(--sub); max-width: 78ch; margin: 0 0 22px; }
+  .lead b { color: var(--ink); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; align-items: start; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 16px 18px; }
+  .card h2 { font-size: 16px; margin: 0 0 2px; display: flex; gap: 8px; align-items: baseline; }
+  .card h2 i { font-style: normal; background: var(--ink); color: #fff; border-radius: 6px; padding: 0 8px; font-size: 14px; }
+  .card .sz { color: var(--sub); font-size: 12px; margin-bottom: 10px; }
+  .stage { height: var(--h); aspect-ratio: 64 / 114; margin: 0 auto 12px; background: var(--bg); border: 1px solid var(--line); position: relative; overflow: hidden; }
+  .stage > * { position: absolute; left: 0; top: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+  .pair { display: flex; gap: 10px; justify-content: center; align-items: flex-start; }
+  .pair figure { margin: 0; text-align: center; font-size: 11px; color: var(--sub); }
+  .pair .stage { height: 330px; margin-bottom: 4px; }
+  ul { margin: 6px 0 0; padding-left: 1.2em; font-size: 13px; }
+  li { margin: 2px 0; }
+  li.ok::marker { content: "○ "; color: #2f8f5b; }
+  li.ng::marker { content: "× "; color: #b4503c; }
+  li.nt::marker { content: "△ "; color: #a07a1c; }
+  .ctl { font-size: 12px; color: var(--sub); display: grid; grid-template-columns: 5em 1fr 3.5em; gap: 2px 8px; align-items: center; margin-top: 8px; }
+  .ctl output { text-align: right; font-variant-numeric: tabular-nums; }
+  .note { margin-top: 26px; color: var(--sub); font-size: 12.5px; max-width: 80ch; }
+</style>
+</head>
+<body>
+<h1>しらゆきちゃんのドットの細かさ — a〜d の見え方</h1>
+<p class="lead">参照 raf01 左(壁に寄りかかる)を基準にしています。参照のドットは <b>約 127×228</b> 個で、いまの絵 <b>64×114</b> のちょうど 2 倍です。4 枚とも、同じ高さに揃えて並べています。</p>
+
+<div class="grid">
+
+  <!-- a -->
+  <section class="card">
+    <h2><i>a</i>今のまま</h2>
+    <div class="sz">64×114 · 関数で描く(実物。いまのコードをそのまま実行)</div>
+    <div class="stage"><canvas id="cv-a"></canvas></div>
+    <ul>
+      <li class="ok">点を動かして直せる(編集パネルがそのまま使える)</li>
+      <li class="ok">軽い。表情・ポーズの組み合わせが全部出せる</li>
+      <li class="ng">ボタン・アヒルのバッジ・髪の房は描けない粗さ</li>
+      <li class="nt">下の「参照を同じ 64×114 に落とした絵」を見ると、格子そのものが粗い</li>
+    </ul>
+    <div class="pair" style="margin-top:10px">
+      <figure><div class="stage"><img src="res_compare/ref64.png" alt=""></div>参照を 64×114 に落とした絵</figure>
+    </div>
+  </section>
+
+  <!-- b -->
+  <section class="card">
+    <h2><i>b</i>解像度を上げる</h2>
+    <div class="sz">128×228 · 関数で描き直す(下は<b>目安</b>: 参照をこの格子に落とした絵)</div>
+    <div class="stage"><img src="res_compare/ref128.png" alt=""></div>
+    <ul>
+      <li class="ok">点を動かして直せる路線のまま、細部が描ける格子になる</li>
+      <li class="ok">表情・ポーズの組み合わせも、いまと同じように出せる</li>
+      <li class="nt">上の絵は<b>参照そのもの</b>。関数で描くと、ここまで細かくは出ない(描き込んだ分だけ近づく)</li>
+      <li class="ng">GEO・POSES・LEGS・SCENE の座標を全部 2 倍にして、編集パネルで詰め直す手間(最大)</li>
+    </ul>
+  </section>
+
+  <!-- c -->
+  <section class="card">
+    <h2><i>c</i>画像をそのまま使う</h2>
+    <div class="sz">約 127×228 · 参照のドットを読み取った PNG(JPEG のにじみは除いてある)</div>
+    <div class="stage"><img src="res_compare/refnative.png" alt=""></div>
+    <ul>
+      <li class="ok">見た目は参照そのまま(いちばんきれい)</li>
+      <li class="ng">形は直せない(点を動かす編集パネルは使えない)</li>
+      <li class="ng">表情 3 × ポーズ 5 は、1 枚ずつ別の絵が要る。参照が無い組み合わせは出せない</li>
+      <li class="nt">いま絵が 1 枚あるのは「壁」「段差」の 2 ポーズ(ジト目だけ)</li>
+    </ul>
+  </section>
+
+  <!-- d -->
+  <section class="card">
+    <h2><i>d</i>下敷きにする</h2>
+    <div class="sz">64×114 の絵を、参照に重ねて見せる(編集パネルに重ねるイメージ)</div>
+    <div class="stage" id="stage-d">
+      <img id="d-ref" src="res_compare/refnative.png" alt="">
+      <canvas id="cv-d"></canvas>
+    </div>
+    <div class="ctl">
+      <span>絵の濃さ</span><input type="range" id="d-op" min="0" max="100" value="55"><output id="o-op">55</output>
+      <span>横</span><input type="range" id="d-x" min="-80" max="80" value="-38"><output id="o-x">-38</output>
+      <span>縦</span><input type="range" id="d-y" min="-40" max="40" value="0"><output id="o-y">0</output>
+      <span>拡大</span><input type="range" id="d-s" min="60" max="160" value="100"><output id="o-s">100</output>
+    </div>
+    <ul>
+      <li class="ok">点を動かして直せる路線のまま、参照との差が見える</li>
+      <li class="ok">表情・ポーズが全部出せる(下敷きは壁・段差の 2 枚ぶん)</li>
+      <li class="nt">格子は 64×114 のまま。細部(ボタン・髪の房)は目で合わせるだけ</li>
+      <li class="nt">重ねの位置は目分量(スライダーで動かせる)</li>
+    </ul>
+  </section>
+
+</div>
+
+<p class="note">a・d の絵は、`art/dotp_char.js` の `drawGirl('white','cardigan','jito','lean')` をそのまま実行しています。b・c の画像は `ref/raf01.jpeg` の左半分を、`look/res_compare/` に PNG で書き出したものです(ドットの周期 6.82px を探して、各ドットの中央色を取った)。</p>
+
+<script src="../art/dotp_engine.js"></script><script src="../art/dotp_defs.js"></script><script src="../art/dotp_char.js"></script>
+<script>
+  // 絵(canvas)を描く。a と d で同じ絵を使う
+  const sp = DP.toCanvas(drawGirl('white', 'cardigan', 'jito', 'lean'));
+  for (const id of ['cv-a', 'cv-d']) {
+    const c = document.getElementById(id); c.width = sp.width; c.height = sp.height;
+    c.getContext('2d').drawImage(sp, 0, 0);
+  }
+  // d: 重ねの調整
+  const cvD = document.getElementById('cv-d');
+  const q = id => document.getElementById(id);
+  function applyD() {
+    const op = +q('d-op').value, x = +q('d-x').value, y = +q('d-y').value, s = +q('d-s').value / 100;
+    q('o-op').textContent = op; q('o-x').textContent = x; q('o-y').textContent = y; q('o-s').textContent = Math.round(s * 100);
+    cvD.style.opacity = op / 100;
+    cvD.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
+    cvD.style.transformOrigin = '50% 100%';
+  }
+  ['d-op', 'd-x', 'd-y', 'd-s'].forEach(id => q(id).addEventListener('input', applyD));
+  applyD();
+</script>
+</body>
+</html>

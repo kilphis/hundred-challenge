@@ -76,6 +76,7 @@
 | 70 | Sinsy で歌わせる(英語の男声低音を、つまみを動かしながら聴き比べる。Python)| `cd 70_sinsy && uv run serve.py` |
 | 71 | かくす(写真の個人情報を端末の中で隠す静的ページ。素の JS)| [`71_kakusu/index.html`](https://kilphis.github.io/hundred-challenge/71_kakusu/index.html) |
 | 72 | うたふ(英語の歌の「つなぐ・伸ばす・落とす」記号を歌詞に付ける。ruby.wasm)| `cd 72_utafu && ./run.sh` |
+| 73 | X ゲート(x.com の入口に、ジト目の娘のいるゲートページを挟む。目的と時間を答えると入れる。Chrome・Firefox の拡張。Gleam → JS)| `cd 73_x_gate && ./build.sh` → `dist/chrome` を拡張として読み込む |
 
 ブラウザで動く日は表のリンクから遊べる(GitHub Pages)。
 
