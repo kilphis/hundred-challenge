@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>day73 ドット絵の女の子(関数でパーツを作る)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  body{margin:0;background:#efe9dc;color:#3a3a4a;font:14px/1.5 -apple-system,"Hiragino Sans",sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:20px 24px 40px}
+  h1{font-size:18px;margin:0 0 4px} p.n{margin:0 0 14px;color:#6a6a7a;font-size:13px}
+  .bar{display:flex;flex-wrap:wrap;gap:6px 22px;margin-bottom:16px}
+  .grp{display:flex;gap:4px;align-items:center} .grp b{font-size:12px;color:#7a7a8a;margin-right:4px}
+  button{border:1px solid #c9c2b0;background:#faf6ec;border-radius:6px;padding:4px 10px;font:inherit;cursor:pointer}
+  button.on{background:#5a7ec8;border-color:#5a7ec8;color:#fff}
+  .row{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap}
+  canvas{image-rendering:pixelated;background:#f6f1e4;border-radius:8px;display:block}
+  .cap{font-size:12px;color:#7a7a8a;margin:4px 0 0;text-align:center}
+  .faces{display:flex;gap:14px} h2{font-size:14px;margin:22px 0 8px}
+  .lineup{display:flex;gap:10px;flex-wrap:wrap}
+</style></head><body><main>
+<h1>ドット絵の女の子 — 関数でパーツを作る方式(64×114)</h1>
+<p class="n">楕円・カプセル・多角形の関数で形を作り、明・影・線の色は基本色1つから自動。数値は <code>dotp_defs.js</code>。</p>
+<div class="bar" id="bar"></div>
+<div class="row">
+  <div><canvas id="big"></canvas><div class="cap" id="bigcap"></div></div>
+  <div><div class="faces" id="faces"></div>
+    <h2>服 × 髪 の一覧(表情はジト目)</h2><div class="lineup" id="lineup"></div></div>
+</div>
+</main>
+<script src="dotp_engine.js"></script><script src="dotp_defs.js"></script><script src="dotp_char.js"></script>
+<script>
+const st = { hair: 'dark', outfit: 'sweater', scale: 5 };
+const cache = {};
+const sprite = (h, o, f) => cache[h + o + f] ??= DP.toCanvas(drawGirl(h, o, f));
+function blit(cv, src, scale, crop) {
+  const [sx, sy, sw, sh] = crop || [0, 0, src.width, src.height];
+  cv.width = sw * scale; cv.height = sh * scale;
+  const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+  g.drawImage(src, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+}
+function cap(t) { const d = document.createElement('div'); d.className = 'cap'; d.textContent = t; return d; }
+function cell(cv, t) { const d = document.createElement('div'); d.append(cv, cap(t)); return d; }
+function group(label, key, opts) {
+  const g = document.createElement('div'); g.className = 'grp'; g.innerHTML = `<b>${label}</b>`;
+  for (const [v, name] of opts) { const b = document.createElement('button'); b.textContent = name; b.className = st[key] === v ? 'on' : '';
+    b.onclick = () => { st[key] = v; render(); }; g.append(b); }
+  return g;
+}
+function render() {
+  const bar = document.getElementById('bar'); bar.innerHTML = '';
+  bar.append(group('髪', 'hair', Object.entries(HAIRS).map(([k, v]) => [k, v.name])),
+             group('服', 'outfit', Object.entries(OUTFITS).map(([k, v]) => [k, v.name])),
+             group('大きさ', 'scale', [[4, '×4'], [5, '×5'], [6, '×6']]));
+  blit(document.getElementById('big'), sprite(st.hair, st.outfit, 'jito'), st.scale);
+  document.getElementById('bigcap').textContent = `${HAIRS[st.hair].name} / ${OUTFITS[st.outfit].name}(ジト目)`;
+  const fc = document.getElementById('faces'); fc.innerHTML = '';
+  for (const [k, v] of Object.entries(FACES)) { const c = document.createElement('canvas');
+    blit(c, sprite(st.hair, st.outfit, k), st.scale, [10, 0, 44, 46]); fc.append(cell(c, v.name)); }
+  const lu = document.getElementById('lineup'); lu.innerHTML = '';
+  for (const h of Object.keys(HAIRS)) for (const o of Object.keys(OUTFITS)) { const c = document.createElement('canvas');
+    blit(c, sprite(h, o, 'jito'), 2); lu.append(cell(c, `${HAIRS[h].name}・${OUTFITS[o].name}`)); }
+}
+render();
+</script></body></html>
