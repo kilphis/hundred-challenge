@@ -57,11 +57,12 @@ export function set_choices(id, choicesJson, onPick) {
 export const picked_minutes = (id) => Number($(id).dataset.picked || 0);
 
 // 娘を描く。ドット絵(64×114)を整数倍に拡大して canvas へ
-// 拡大率はテーマの CSS(--girl-scale)が決める。無ければ引数の値
+// 拡大率(--girl-scale)とポーズ(--girl-pose)はテーマの CSS が決める。無ければ引数の値
 export function render_girl(id, hair, outfit, face, pose, fallback) {
   if (typeof drawGirl === "undefined" || typeof DP === "undefined") return;
-  const src = DP.toCanvas(drawGirl(hair, outfit, face, pose));
   const cv = $(id);
+  const cssPose = getComputedStyle(cv).getPropertyValue("--girl-pose").trim();
+  const src = DP.toCanvas(drawGirl(hair, outfit, face, cssPose || pose));
   const scale = parseInt(getComputedStyle(cv).getPropertyValue("--girl-scale"), 10) || fallback;
   cv.width = src.width * scale;
   cv.height = src.height * scale;

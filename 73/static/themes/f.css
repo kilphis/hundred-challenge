@@ -1,0 +1,47 @@
+/* F 壁に寄りかかる — ref/raf01 の左の絵。壁に肩を預けた娘(ポーズ lean)。壁は娘の左側、石積み。
+   ポーズは --girl-pose で指す(ffi_dom と設定ページが読む)。娘の絵は CSS で左右反転して、壁側を左にする。
+   E との違い: こちらは角の丸い紙色のカード(raf の絵の枠と同じ)。色は先頭の変数。 */
+.page[data-theme="f"] {
+  --girl-scale: 4; --girl-pose: lean;
+  --ink: #28335f; --navy: #2e4a82; --cardi: #a9c6ee; --cardi-d: #86aadf; --button: #6b4a2e;
+  --cream: #f1ebdd; --paper: #fbf8ef; --stone: #cfc6b2; --mortar: #b5aa92;
+  color-scheme: light; background: var(--cream); color: var(--ink);
+  font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+
+  .bg { background:
+    linear-gradient(transparent calc(100% - 64px), #e6dcc6 calc(100% - 64px) calc(100% - 60px), #d9cfb9 calc(100% - 60px)),
+    radial-gradient(ellipse at 70% 20%, #f8f3e6, var(--cream) 75%); }
+  /* 地面(石畳の継ぎ目) */
+  .fx::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 60px;
+    background: repeating-linear-gradient(90deg, #0000 0 139px, #cdc3ac 139px 141px) 0 0 / 100% 100%, #ddd4be; }
+
+  /* 壁 = 娘の絵の左側(反転後)にぴったり付ける石積み。縁は娘の肩(絵の左から 7 ドット = 28px) */
+  .girl { position: relative; }
+  .girl::before { content: ""; position: absolute; z-index: -1; right: calc(100% - 28px); top: -100vh; bottom: -28px; width: 100vw;
+    box-shadow: inset -10px 0 0 #b9ae98;
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='88' height='88' shape-rendering='crispEdges'><rect width='88' height='88' fill='%23cfc6b2'/><rect x='0' y='0' width='88' height='3' fill='%23b5aa92'/><rect x='0' y='44' width='88' height='3' fill='%23b5aa92'/><rect x='0' y='3' width='3' height='41' fill='%23b5aa92'/><rect x='44' y='47' width='3' height='41' fill='%23b5aa92'/><rect x='6' y='6' width='28' height='4' fill='%23d9d1bf'/><rect x='50' y='50' width='30' height='4' fill='%23d9d1bf'/><rect x='58' y='30' width='10' height='4' fill='%23c2b8a2'/><rect x='14' y='72' width='12' height='4' fill='%23c2b8a2'/></svg>") right top; }
+  .girl canvas { transform: scaleX(-1); filter: none; }
+
+  /* セリフ = 水色(カーディガン)の丸い吹き出し */
+  .line { position: relative; padding: 12px 20px; border-radius: 18px; font-size: 18px; background: var(--cardi); border: 2px solid var(--ink); }
+  .line::before { content: ""; position: absolute; left: -9px; top: 18px; width: 14px; height: 14px; transform: rotate(45deg);
+    background: var(--cardi); border-left: 2px solid var(--ink); border-bottom: 2px solid var(--ink); border-radius: 0 0 0 4px; }
+
+  /* 返事のカード = 角の丸い紙 */
+  .card { padding: 8px 22px 20px; border-radius: 22px; background: var(--paper); border: 2px solid var(--ink); box-shadow: 6px 8px 0 rgba(46, 74, 130, .16); }
+  label, .ask { color: var(--navy); font-weight: 700; }
+  .sub { color: #5d6791; }
+  .error { color: #b4382c; }
+  .target { color: #9a927c; }
+
+  .field { padding: 9px 14px; background: #fff; border: 2px solid var(--ink); border-radius: 14px; }
+  .field:focus { outline: 0; border-color: #4f7fd4; box-shadow: 0 0 0 4px rgba(169, 198, 238, .7); }
+  .review label { margin-top: 12px; color: var(--ink); font-size: 15px; }
+  .review textarea { height: 96px; resize: none; }
+
+  .choices button { padding: 5px 16px; color: var(--ink); background: var(--cardi); border: 2px solid var(--ink); border-radius: 999px; }
+  .choices button.on { background: var(--button); border-color: var(--button); color: var(--paper); font-weight: 700; }
+  .go { padding: 10px 36px; border: 0; border-radius: 999px; font-weight: 700; letter-spacing: .1em; color: #fff; background: var(--navy); box-shadow: 0 4px 0 #1f3560; }
+  .go:disabled { opacity: .4; box-shadow: none; }
+  .big { font-size: 38px; font-weight: 700; color: var(--navy); }
+}

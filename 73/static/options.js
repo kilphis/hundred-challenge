@@ -46,8 +46,9 @@
 
   function drawGirl2(page) {
     const cv = page.querySelector('canvas');
-    const src = DP.toCanvas(drawGirl('white', 'cardigan', S.face, 'stand'));
-    const scale = parseInt(getComputedStyle(cv).getPropertyValue('--girl-scale'), 10) || 4;
+    const css = getComputedStyle(cv);
+    const src = DP.toCanvas(drawGirl('white', 'cardigan', S.face, css.getPropertyValue('--girl-pose').trim() || 'stand'));
+    const scale = parseInt(css.getPropertyValue('--girl-scale'), 10) || 4;
     cv.width = src.width * scale; cv.height = src.height * scale;
     const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0, cv.width, cv.height);
   }
