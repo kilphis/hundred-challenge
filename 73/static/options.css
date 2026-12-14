@@ -1,0 +1,23 @@
+/* 設定ページ(見た目の選択)。見本は gate.html の .page を写して、各テーマの CSS をそのまま当てている */
+body { padding: 28px 32px 60px; background: #14141c; color: #e8e6f0; font: 15px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+h1 { margin: 0 0 4px; font-size: 22px; }
+.lead { margin: 0 0 14px; color: #a9a6b8; }
+.bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 22px; color: #a9a6b8; }
+.bar span:not(:first-child) { margin-left: 14px; }
+.bar button { padding: 4px 14px; background: #23232f; border: 1px solid #3c3c50; border-radius: 8px; }
+.bar button.on { background: #8fb4ee; border-color: #8fb4ee; color: #14162a; font-weight: 600; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 26px 24px; max-width: 1100px; }
+.opt { display: block; padding: 0; text-align: left; background: #1b1b26; border: 2px solid #34344a; border-radius: 14px; overflow: hidden; }
+.opt:hover { border-color: #5a5a80; }
+.opt.chosen { border-color: #8fb4ee; box-shadow: 0 0 0 3px rgba(143, 180, 238, .25); }
+.opt .head { display: flex; align-items: baseline; gap: 10px; padding: 10px 16px 8px; }
+.opt .head b { font-size: 16px; }
+.opt .head small { color: #a9a6b8; font-size: 12px; }
+.opt .tick { margin-left: auto; font-size: 12px; color: #8fb4ee; font-weight: 700; }
+.opt .view { width: 100%; height: 270px; overflow: hidden; }
+/* 見本: 880×540 のページを半分の大きさで。クリックは外側のボタンが受ける */
+.opt .view .page { --h: 540px; width: 880px; height: 540px; zoom: .5; pointer-events: none; }
+.opt .view .page main { margin: 0; }
+.opt .view .theme-link, .opt .view .target { display: none; }
+.saved { min-height: 1.6em; margin-top: 18px; color: #8fb4ee; }

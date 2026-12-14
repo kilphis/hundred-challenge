@@ -1,0 +1,44 @@
+/* D 夕景タイポ — 夕日の空・大きな細い文字・下線だけの入力・逆光の娘。
+   ユーザー評: 配色はきれい。終わった(締め出し)ときに出てくると落ち着いて好き。
+   足りなかった「会話してる感」は、セリフを半透明の吹き出し(娘のほうへ尻尾)にして足した。 */
+.page[data-theme="d"] {
+  --girl-scale: 3;
+  --ink: #fff; --glow: #ffe9d8; --accent: #ffd9bf; --sun: 255, 170, 120;
+  background: #1d2140; color: var(--ink); font-weight: 300;
+
+  .bg { background:
+    radial-gradient(circle at 82% 80%, rgba(255, 186, 130, .95) 0 70px, rgba(255, 150, 110, .35) 71px 190px, transparent 330px),
+    linear-gradient(180deg, #1b1f3e 0%, #4b3b6c 50%, #d98a6a 100%); }
+  .fx { mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .5 0'/></filter><rect width='220' height='220' filter='url(%23n)' opacity='.22'/></svg>"); }
+
+  main { flex-direction: row-reverse; align-items: flex-end; width: min(100%, 1040px); padding: 40px 48px 0; gap: 24px; }
+  .girl canvas { filter: drop-shadow(0 0 34px rgba(var(--sun), .55)) brightness(.96) contrast(1.04); }
+  .talk { max-width: 560px; padding-bottom: 56px; }
+
+  /* セリフ = 半透明の吹き出し(尻尾は娘のほう=右) */
+  .line { position: relative; padding: 14px 22px; border-radius: 18px; font-size: 17px; font-weight: 400; color: var(--glow);
+    background: rgba(255, 255, 255, .13); border: 1px solid rgba(255, 255, 255, .28); backdrop-filter: blur(6px); }
+  .line::after { content: ""; position: absolute; right: -9px; top: 18px; border: 9px solid transparent; border-right: 0; border-left-color: rgba(255, 255, 255, .22); }
+
+  .card { margin-top: 30px; }
+  label { margin: 0 0 6px; font-size: 40px; font-weight: 200; line-height: 1.25; letter-spacing: .02em; }
+  .ask { margin-top: 22px; font-size: 13px; letter-spacing: .3em; color: var(--accent); }
+  .sub { color: var(--accent); }
+  .error { color: #ffb4a6; }
+  .target { color: rgba(255, 233, 216, .5); }
+
+  .field { padding: 8px 2px; font-size: 20px; background: none; border: 0; border-bottom: 1px solid rgba(255, 255, 255, .7); border-radius: 0; }
+  .field:focus { outline: 0; border-bottom-color: #fff; box-shadow: 0 1px 0 #fff; }
+  .review { margin-top: 26px; }
+  .review label { font-size: 18px; font-weight: 300; line-height: 1.6; }
+  .review textarea { height: 96px; resize: none; padding: 10px 14px; border: 1px solid rgba(255, 255, 255, .45); border-radius: 14px; background: rgba(255, 255, 255, .08); }
+
+  .choices button { padding: 5px 16px; font-weight: 300; border: 1px solid rgba(255, 255, 255, .7); border-radius: 999px; background: none; }
+  .choices button.on { background: #fff; color: #3a2d5a; font-weight: 500; }
+  .go { margin-top: 24px; padding: 6px 0; border: 0; border-bottom: 2px solid #fff; border-radius: 0; background: none; font-size: 20px; letter-spacing: .3em; }
+  .go:disabled { opacity: .35; }
+  .big { margin: 0; font-size: 72px; font-weight: 100; line-height: 1.1; letter-spacing: -.01em; }
+}
+
+@media (max-width: 720px) { .page[data-theme="d"] main { flex-direction: column; padding: 24px; } .page[data-theme="d"] label { font-size: 28px; } }

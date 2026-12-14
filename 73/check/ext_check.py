@@ -48,6 +48,23 @@ with sync_playwright() as p:
     rules = sw.evaluate("() => chrome.declarativeNetRequest.getDynamicRules()")
     ok(len(rules) == 1 and rules[0]["condition"]["requestDomains"] == ["fake-x.test"], f"横取りルール1本(対象 fake-x.test): {rules[0]['condition'] if rules else rules}")
 
+    # 見た目(テーマ): storage.local の theme が効く / 別タブで変えると開いているゲートが読み直す / 設定ページが開く
+    ok(page.evaluate("document.getElementById('page').dataset.theme") == "a", "既定のテーマは a")
+    with page.expect_navigation():
+        sw.evaluate("""() => new Promise(r => chrome.storage.local.set({theme: 'd'}, r))""")
+    page.wait_for_selector("#form:not([hidden])", timeout=8000)
+    ok(page.evaluate("document.getElementById('page').dataset.theme") == "d" and page.evaluate("document.getElementById('girl').width") == 64 * 3, "storage の theme=d → 読み直して d(娘の拡大率も3)")
+    opt = ctx.new_page()
+    opt.goto(f"chrome-extension://{ext_id}/options.html")
+    opt.wait_for_selector(".opt .page canvas", timeout=8000)
+    opt.click(".opt[data-id=b]")
+    opt.wait_for_timeout(400)
+    ok(sw.evaluate("() => new Promise(r => chrome.storage.local.get('theme', v => r(v.theme)))") == "b", "設定ページで選ぶと storage.local の theme が変わる")
+    opt.close()
+    page.wait_for_function("document.getElementById('page').dataset.theme === 'b'", timeout=8000)
+    ok(True, "開いていたゲートが b に切り替わった")
+    sw.evaluate("""() => new Promise(r => chrome.storage.local.remove('theme', r))""")
+
     # 1) 入口が横取りされる
     page.goto(FAKE)
     ok(page.url.startswith(gate_url + "?to=" + FAKE), "fake-x.test を開く → ゲートへ飛ばされる(to は元の URL そのまま): " + page.url)

@@ -14,6 +14,8 @@ const manifest = {
   permissions: ["declarativeNetRequest", "storage", "alarms"],
   host_permissions: hosts,
   action: { default_title: "X ゲート" },
+  // ゲートの見た目を選ぶページ(拡張の「オプション」から、またはゲートの「見た目を変える」から開く)
+  options_ui: { page: "options.html", open_in_tab: true },
   // DNR の redirect の行き先になる。別のサイトから x.com へのリンクを踏んだときも通れるよう全体に開く
   web_accessible_resources: [{ resources: ["gate.html"], matches: ["<all_urls>"] }],
 };

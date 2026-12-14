@@ -1,0 +1,49 @@
+/* A 夜の窓辺 — 月明かりの放射グラデ・ガラスのカード・光る選択ボタン・星。
+   決め手(ユーザー): チャットしている感じ。振り返り欄は「入力欄」の見た目が好き → 吹き出しの下に丸い入力欄を置く形。
+   調整しやすいよう、色は先頭の変数に集める。 */
+.page[data-theme="a"] {
+  --girl-scale: 4;
+  --ink: #eceaf6; --sub: #b9c3e6; --moon: 150, 184, 255; --edge: 160, 190, 255;
+  --btn1: #5873c4; --btn2: #3c4f94; --bubble: 246, 241, 228;
+  background: #141626; color: var(--ink);
+
+  .bg { background:
+    radial-gradient(circle at 24% 52%, rgba(var(--moon), .38), transparent 46%),
+    radial-gradient(ellipse at 80% 0%, rgba(110, 90, 200, .30), transparent 55%),
+    linear-gradient(180deg, #131526 0%, #232648 100%); }
+  .fx { opacity: .8; background-repeat: no-repeat; background-size: 960px 340px; background-position: center top;
+    background-image:
+      radial-gradient(1.4px 1.4px at 40px 60px, #fff, transparent), radial-gradient(1px 1px at 130px 150px, #cfe0ff, transparent),
+      radial-gradient(1.6px 1.6px at 260px 40px, #fff, transparent), radial-gradient(1px 1px at 420px 110px, #cfe0ff, transparent),
+      radial-gradient(1.4px 1.4px at 560px 30px, #fff, transparent), radial-gradient(1px 1px at 700px 90px, #fff, transparent),
+      radial-gradient(1.2px 1.2px at 860px 200px, #cfe0ff, transparent), radial-gradient(1px 1px at 640px 260px, #fff, transparent); }
+
+  .girl canvas { filter: drop-shadow(0 0 22px rgba(var(--moon), .45)); }
+
+  /* セリフ = チャットの吹き出し */
+  .line { position: relative; padding: 14px 20px; border-radius: 16px; font-size: 18px;
+    background: rgba(var(--bubble), .95); color: #2a2733; }
+  .line::before { content: ""; position: absolute; left: -9px; top: 18px; border: 9px solid transparent; border-left: 0; border-right-color: rgba(var(--bubble), .95); }
+
+  /* 返事のカード = ガラス */
+  .card { padding: 8px 22px 20px; border-radius: 20px; background: rgba(255, 255, 255, .07);
+    border: 1px solid rgba(255, 255, 255, .16); backdrop-filter: blur(14px);
+    box-shadow: 0 10px 40px #0006, inset 0 1px 0 rgba(255, 255, 255, .18); }
+  label, .ask, .sub { color: var(--sub); }
+  .error { color: #f08a7e; }
+  .target { color: #6f6d85; }
+
+  /* 入力欄(チャットの入力欄の見た目) */
+  .field { padding: 10px 14px; border-radius: 14px; background: rgba(10, 12, 28, .55); border: 1px solid rgba(var(--edge), .28); }
+  .field:focus { outline: 0; border-color: rgba(var(--edge), .8); box-shadow: 0 0 0 3px rgba(var(--edge), .18), 0 0 20px rgba(var(--moon), .25); }
+  .review label { margin-top: 12px; color: var(--ink); font-size: 15px; }
+  .review textarea { border-radius: 18px; }
+
+  .choices button { padding: 6px 16px; border-radius: 999px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(var(--edge), .3); }
+  .choices button.on { color: #11142a; font-weight: 600; border-color: transparent;
+    background: linear-gradient(180deg, #a9c6f6, #7ea2e4); box-shadow: 0 0 18px rgba(140, 180, 255, .55); }
+  .go { padding: 10px 36px; border: 0; border-radius: 12px; color: #fff;
+    background: linear-gradient(180deg, var(--btn1), var(--btn2)); box-shadow: 0 6px 20px rgba(70, 100, 210, .45); }
+  .go:disabled { opacity: .35; box-shadow: none; }
+  .big { font-size: 40px; font-weight: 600; letter-spacing: .04em; text-shadow: 0 0 24px rgba(var(--moon), .7); }
+}

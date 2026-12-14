@@ -94,6 +94,24 @@ with sync_playwright() as p:
     page.wait_for_selector("#form:not([hidden])", timeout=5000)
     ok(page.inner_text("#target") == "行き先: https://x.com/", "不正な to はトップに倒れる: " + page.inner_text("#target"))
 
+    # テーマ(見た目)4つ: 通る・娘の拡大率がテーマで変わる・設定ページで選ぶと写しに残る
+    scales = {}
+    for t in "abcd":
+        page.goto(f"{BASE}?mock=idle&theme={t}")
+        page.wait_for_selector("#form:not([hidden])", timeout=5000)
+        scales[t] = page.evaluate("document.getElementById('girl').width / 64")
+        ok(page.evaluate("document.getElementById('page').dataset.theme") == t and page.is_visible("#enter") and page.is_visible("#purpose"), f"テーマ {t}: 入力欄と「入る」が見える")
+    ok(scales == {"a": 4, "b": 4, "c": 3, "d": 3}, f"娘の拡大率はテーマの CSS が決める: {scales}")
+    page.goto(BASE.replace("gate.html", "options.html"))
+    page.wait_for_selector(".opt .page canvas", timeout=5000)
+    ok(page.locator(".opt").count() == 4, "設定ページに見本が4つ")
+    page.click(".opt[data-id=c]")
+    ok(page.evaluate("localStorage.getItem('gate_theme')") == "c", "選ぶと写し(localStorage)に残る")
+    page.goto(f"{BASE}?mock=idle")
+    page.wait_for_selector("#form:not([hidden])", timeout=5000)
+    ok(page.evaluate("document.getElementById('page').dataset.theme") == "c", "次にゲートを開くと選んだテーマ")
+    page.evaluate("localStorage.removeItem('gate_theme')")
+
     for l in logs: print("LOG", l)
     ok(not [l for l in logs if "pageerror" in l or l.startswith("error")], "コンソールにエラーなし")
     b.close()
