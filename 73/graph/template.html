@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>X ゲート — ページ遷移グラフ</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #101218; color: #e8e8f0; font: 14px/1.5 system-ui, "Hiragino Sans", sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 10px 18px; border-bottom: 1px solid #2a2f45; background: #151826; }
+h1 { margin: 0; font-size: 18px; }
+.hint { color: #9aa3c0; font-size: 12.5px; flex: 1 1 320px; }
+.seg { display: flex; gap: 6px; align-items: center; color: #9aa3c0; font-size: 13px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.seg button, .tool { padding: 3px 12px; background: #23283d; border: 1px solid #3b4260; border-radius: 8px; }
+.seg button.on { background: #8da2ff; border-color: #8da2ff; color: #101228; font-weight: 600; }
+.tool:hover, .seg button:hover { border-color: #8da2ff; }
+
+#wrap { position: relative; flex: 1; overflow: auto; }
+#canvas { position: relative; width: 1500px; height: 1000px; }
+svg#edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.elabel { position: absolute; transform: translate(-50%, -50%); padding: 1px 7px; border-radius: 6px; background: #101218e6; font-size: 12px; line-height: 1.4; text-align: center; white-space: nowrap; pointer-events: none; }
+.elabel small { display: block; color: #9aa3c0; font-size: 11px; }
+
+.node { position: absolute; cursor: grab; user-select: none; touch-action: none; }
+.node.drag { cursor: grabbing; z-index: 5; }
+.page { width: 300px; background: #1a1d2b; border: 2px solid var(--c); border-radius: 8px; overflow: hidden; box-shadow: 0 6px 22px #0008; }
+.page.sel { box-shadow: 0 0 0 3px var(--c), 0 6px 22px #0008; }
+.page .t { padding: 6px 10px 4px; }
+.page .t b { color: var(--c); font-size: 16px; }
+.page .t code { display: block; font: 11px ui-monospace, monospace; color: #b9c2e0; }
+.page img { display: block; width: 100%; aspect-ratio: 16/9; background: #000; pointer-events: none; }
+.page .c { padding: 4px 10px 6px; font-size: 12px; color: #b9c2e0; display: flex; justify-content: space-between; gap: 8px; }
+.page .c i { color: var(--c); font-style: normal; white-space: nowrap; }
+.pill { padding: 8px 16px; border-radius: 999px; border: 2px solid #5a6080; background: #2a2f4a; text-align: center; box-shadow: 0 6px 22px #0008; }
+.pill.site { border-color: #2c7a4f; background: #1c3a2c; border-radius: 12px; }
+.pill small { display: block; font-size: 11.5px; color: #b9c2e0; }
+.pill.sel { box-shadow: 0 0 0 3px #8da2ff, 0 6px 22px #0008; }
+
+#panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(700px, 50vw); background: #151826f7; border-left: 1px solid #3b4260; transform: translateX(102%); transition: transform .18s; z-index: 20; display: flex; flex-direction: column; box-shadow: -10px 0 40px #000a; }
+#panel.open { transform: none; }
+#panel .top { display: flex; align-items: baseline; gap: 10px; padding: 12px 16px 6px; }
+#panel h2 { margin: 0; font-size: 18px; }
+#panel .x { margin-left: auto; font-size: 20px; padding: 0 10px; background: none; border: 0; color: #9aa3c0; }
+#panel .body { overflow: auto; padding: 0 16px 20px; }
+.desc { color: #b9c2e0; margin: 4px 0 10px; }
+.shot { position: relative; border: 1px solid #3b4260; border-radius: 8px; overflow: hidden; background: #000; }
+.shot img { display: block; width: 100%; }
+.box { position: absolute; outline: 2px solid var(--c); outline-offset: 1px; background: color-mix(in srgb, var(--c) 14%, transparent); pointer-events: none; transition: .1s; }
+.box b { position: absolute; left: -4px; top: -11px; width: 20px; height: 20px; border-radius: 50%; background: var(--c); color: #111; font: 700 12px/20px system-ui; text-align: center; }
+.shot.dim .box:not(.hl) { opacity: .25; }
+.box.hl { outline-width: 3px; background: color-mix(in srgb, var(--c) 30%, transparent); z-index: 2; }
+.shot.off .box { display: none; }
+.row { display: flex; gap: 10px; align-items: center; padding: 4px 6px; border-radius: 6px; }
+.row:hover { background: #23283d; }
+.row .no { flex: none; width: 21px; height: 21px; border-radius: 50%; background: var(--c); color: #111; font: 700 12px/21px system-ui; text-align: center; }
+.row code { margin-left: auto; font: 12px ui-monospace, monospace; color: #9fe8d0; background: #0006; padding: 1px 6px; border-radius: 4px; }
+.acts { display: flex; gap: 12px; align-items: center; margin: 10px 0 6px; flex-wrap: wrap; font-size: 13px; color: #9aa3c0; }
+.acts a { color: #101228; background: #8da2ff; padding: 4px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; }
+.legend { margin-top: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>X ゲート — ページ遷移グラフ</h1>
+  <div class="seg" id="themes"><span>テーマ</span></div>
+  <button class="tool" id="reset" type="button">配置を戻す</button>
+  <p class="hint">ノードはドラッグで動かせます。ページのノードをクリックすると、右に画面と部品名が開きます。実線=画面が切り替わる移動 / 点線=移動せずデータだけ流れる。</p>
+</header>
+<div id="wrap"><div id="canvas"><svg id="edges"><defs id="defs"></defs></svg></div></div>
+<aside id="panel"><div class="top"><h2 id="p-title"></h2><button class="x" id="p-close" type="button" aria-label="閉じる">×</button></div><div class="body" id="p-body"></div></aside>
+
+<script>
+const DATA = /*DATA*/null;
+
+// ---- グラフの定義(ここを直すと図が変わる) ----
+const C = { wait: '#8da2ff', open: '#06d6a0', shut: '#ff4d6d', opt: '#ffb703', xcom: '#2c7a4f', start: '#8da2ff', time: '#ffd166' };
+const NODES = {
+  start: { kind: 'pill', x: 30, y: 400, title: 'x.com / twitter.com を開く', sub: 'URL入力・リンク・ブックマーク',
+    desc: 'ここから入ります。拡張の「横取りルール」(declarativeNetRequest)が、x.com / twitter.com のページ読み込み(main_frame)だけを gate.html?to=<元のURL> へ転送します。許可中だけルールが外れて素通しになります。' },
+  wait:  { kind: 'page', x: 420, y: 110, color: C.wait, title: '①ゲート(待機)', path: 'gate.html?to=URL', cap: '目的と分数を答える(Idle)', state: 'wait',
+    desc: '許可していないときに x.com へ行くとここへ来ます。目的を書き、5/10/15/30分を選んで「入る」。前回の振り返りが未記入だと、下に振り返り欄(#review)も出ます。' },
+  shut:  { kind: 'page', x: 420, y: 640, color: C.shut, title: '③ゲート(締め出し中)', path: 'gate.html?to=URL', cap: 'お疲れ様でした+振り返り(Locked)', state: 'shut',
+    desc: '許可が切れたあとの30分(延長なし)。入力欄はなく、残り時間と、目的を達成できたかの振り返り欄(自動保存)が出ます。' },
+  xcom:  { kind: 'pill', site: true, x: 1010, y: 440, title: 'x.com(本物のサイト)', sub: '元の行き先 = to',
+    desc: '許可中だけ入れる本物のサイト。to は x.com / twitter.com のホストだけ受け付けます(オープンリダイレクト防止)。' },
+  open:  { kind: 'page', x: 1010, y: 110, color: C.open, title: '②ゲート(許可中)', path: 'gate.html を直接開いたとき', cap: '残り時間と「戻る」(Allowed)', state: 'open',
+    desc: '許可中にゲートページを直接開くとこの画面になります。「戻る」で元の行き先(to)へ。' },
+  opt:   { kind: 'page', x: 1010, y: 640, color: C.opt, title: '④設定(見た目)', path: 'options.html', cap: 'テーマ A〜D を選ぶ', state: 'opt',
+    desc: 'ゲート右下の「見た目を変える」から新しいタブで開きます。カードを押すと storage.local.theme に保存され、開いているゲートがすぐ切り替わります。' },
+};
+const EDGES = [
+  { a: 'start', b: 'wait', color: C.wait, curve: 0, l1: '待機のとき', l2: '横取りルールが gate.html?to=… へ転送' },
+  { a: 'start', b: 'shut', color: C.shut, curve: 0, l1: '締め出し中のとき', l2: '同じ転送' },
+  { a: 'wait', b: 'xcom', color: C.open, curve: -40, l1: '「入る」(目的を書いて分数を選ぶ)', l2: '状態→許可。ルールが外れ location.replace(to)' },
+  { a: 'xcom', b: 'shut', color: C.shut, curve: 40, t: 0.3, l1: '許可の時間切れ', l2: '状態→締め出し。開いている x のタブをゲートへ' },
+  { a: 'shut', b: 'wait', color: C.time, curve: 0, dash: '8 6', l1: '30分たつ', l2: '状態→待機' },
+  { a: 'xcom', b: 'open', color: C.open, curve: 0, dash: '8 6', both: true, l1: '行き: gate.html を直接開く', l2: '帰り: 「戻る」→ location.replace(to)' },
+  { a: 'wait', b: 'opt', color: C.opt, curve: -50, l1: '「見た目を変える」(新しいタブ)' },
+  { a: 'shut', b: 'opt', color: C.opt, curve: 0, l1: '同じリンク' },
+  { a: 'opt', b: 'wait', color: C.opt, curve: -50, t: 0.3, dash: '2 6', l1: 'テーマ選択 = storage.local.theme', l2: '開いているゲートがすぐ切り替わる' },
+];
+
+// ---- 状態 ----
+const LS = localStorage;
+let theme = LS.getItem('pg_theme') || 'a';
+let pos = JSON.parse(LS.getItem('pg_pos') || '{}');
+let sel = null, showBoxes = true;
+const $ = (s) => document.querySelector(s);
+const canvas = $('#canvas'), svg = $('#edges');
+const els = {};
+
+// ---- ノードを置く ----
+function imgSrc(state) { return `assets/${state}_${theme}.jpg`; }
+for (const [id, n] of Object.entries(NODES)) {
+  const d = document.createElement('div'); d.className = 'node'; d.dataset.id = id;
+  if (n.kind === 'page') {
+    d.innerHTML = `<div class="page" style="--c:${n.color}"><div class="t"><b>${n.title}</b><code>${n.path}</code></div><img alt=""><div class="c"><span>${n.cap}</span><i>クリックで部品名 ▸</i></div></div>`;
+  } else {
+    d.innerHTML = `<div class="pill${n.site ? ' site' : ''}"><b>${n.title}</b><small>${n.sub}</small></div>`;
+  }
+  canvas.appendChild(d); els[id] = d;
+  const p = pos[id] || { x: n.x, y: n.y };
+  d.style.left = p.x + 'px'; d.style.top = p.y + 'px';
+  enableDrag(d, id);
+}
+function setImages() { for (const [id, n] of Object.entries(NODES)) if (n.state) els[id].querySelector('img').src = imgSrc(n.state); }
+
+// ---- ドラッグ(5px 未満の移動はクリック扱い) ----
+function enableDrag(d, id) {
+  let sx, sy, ox, oy, moved;
+  d.addEventListener('pointerdown', (e) => {
+    d.setPointerCapture(e.pointerId); d.classList.add('drag');
+    sx = e.clientX; sy = e.clientY; ox = d.offsetLeft; oy = d.offsetTop; moved = false;
+  });
+  d.addEventListener('pointermove', (e) => {
+    if (!d.hasPointerCapture(e.pointerId)) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.abs(dx) + Math.abs(dy) > 5) moved = true;
+    if (!moved) return;
+    d.style.left = Math.max(0, ox + dx) + 'px'; d.style.top = Math.max(0, oy + dy) + 'px';
+    drawEdges();
+  });
+  d.addEventListener('pointerup', (e) => {
+    d.classList.remove('drag');
+    if (moved) { pos[id] = { x: d.offsetLeft, y: d.offsetTop }; LS.setItem('pg_pos', JSON.stringify(pos)); }
+    else openPanel(id);
+  });
+}
+
+// ---- 矢印 ----
+function rectOf(id) { const d = els[id]; return { x: d.offsetLeft, y: d.offsetTop, w: d.offsetWidth, h: d.offsetHeight }; }
+function edgePoint(r, tx, ty, gap) { // 矩形の中心から (tx,ty) へ向かう線が矩形の縁と交わる点
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2, dx = tx - cx, dy = ty - cy;
+  const k = Math.min((r.w / 2 + gap) / Math.abs(dx || 1e-9), (r.h / 2 + gap) / Math.abs(dy || 1e-9));
+  return [cx + dx * k, cy + dy * k];
+}
+const labels = [];
+function drawEdges() {
+  svg.querySelectorAll('path').forEach((p) => p.remove());
+  const defs = $('#defs'); defs.innerHTML = '';
+  const colors = [...new Set(EDGES.map((e) => e.color))];
+  for (const c of colors) defs.insertAdjacentHTML('beforeend',
+    `<marker id="m${c.slice(1)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`);
+  EDGES.forEach((e, i) => {
+    const A = rectOf(e.a), B = rectOf(e.b);
+    const ac = [A.x + A.w / 2, A.y + A.h / 2], bc = [B.x + B.w / 2, B.y + B.h / 2];
+    const mx = (ac[0] + bc[0]) / 2, my = (ac[1] + bc[1]) / 2;
+    const dx = bc[0] - ac[0], dy = bc[1] - ac[1], len = Math.hypot(dx, dy) || 1;
+    const cp = [mx - dy / len * (e.curve || 0) * 2, my + dx / len * (e.curve || 0) * 2];
+    const p1 = edgePoint(A, cp[0], cp[1], 4), p2 = edgePoint(B, cp[0], cp[1], 6);
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', `M${p1} Q${cp} ${p2}`);
+    path.setAttribute('fill', 'none'); path.setAttribute('stroke', e.color); path.setAttribute('stroke-width', 2.2);
+    if (e.dash) path.setAttribute('stroke-dasharray', e.dash);
+    path.setAttribute('marker-end', `url(#m${e.color.slice(1)})`);
+    if (e.both) path.setAttribute('marker-start', `url(#m${e.color.slice(1)})`);
+    svg.appendChild(path);
+    let L = labels[i];
+    if (!L) { L = labels[i] = document.createElement('div'); L.className = 'elabel'; canvas.appendChild(L);
+      L.innerHTML = `<span style="color:${e.color}">${e.l1}</span>${e.l2 ? `<small>${e.l2}</small>` : ''}`; }
+    const u = e.t ?? 0.5, w = [(1 - u) * (1 - u), 2 * u * (1 - u), u * u]; // 曲線上の位置(t)にラベルを置く
+    L.style.left = (w[0] * p1[0] + w[1] * cp[0] + w[2] * p2[0]) + 'px';
+    L.style.top = (w[0] * p1[1] + w[1] * cp[1] + w[2] * p2[1]) + 'px';
+  });
+}
+
+// ---- 右のパネル ----
+function openPanel(id) {
+  sel = id;
+  document.querySelectorAll('.page,.pill').forEach((e) => e.classList.remove('sel'));
+  els[id].firstElementChild.classList.add('sel');
+  renderPanel(); $('#panel').classList.add('open');
+}
+function renderPanel() {
+  if (!sel) return;
+  const n = NODES[sel], body = $('#p-body');
+  $('#p-title').textContent = n.title; $('#p-title').style.color = n.color || '';
+  let h = `<p class="desc">${n.desc}</p>`;
+  if (n.state) {
+    const st = DATA.states[n.state], parts = st.parts[theme] || [];
+    const sep = st.url.includes('?') ? '&' : '?';
+    const live = `http://localhost:8073/${st.url}${sep}theme=${theme}`;
+    h += `<div class="acts"><a href="${live}" target="_blank" rel="noopener">実ページを開く ↗</a><label><input type="checkbox" id="tg" ${showBoxes ? 'checked' : ''}> 部品の枠を表示</label></div>
+      <div class="acts" style="margin-top:0">実ページは <code>73/dev.sh</code> で起動した開発サーバー(localhost:8073)で開きます</div>
+      <div class="shot${showBoxes ? '' : ' off'}" id="shot"><img src="${imgSrc(n.state)}" alt="">`;
+    const cols = ['#ff4d6d', '#ffb703', '#06d6a0', '#4cc9f0', '#c77dff', '#ff8fab', '#a7e22e'];
+    parts.forEach((q) => { h += `<div class="box" data-n="${q.n}" style="--c:${cols[q.n % 7]};left:${q.x * 100}%;top:${q.y * 100}%;width:${q.w * 100}%;height:${q.h * 100}%"><b>${q.n}</b></div>`; });
+    h += `</div><div class="legend">`;
+    parts.forEach((q) => { h += `<div class="row" data-n="${q.n}" style="--c:${cols[q.n % 7]}"><span class="no">${q.n}</span><span>${q.name}</span><code>${q.code}</code></div>`; });
+    h += `</div><p class="desc" style="font-size:12px">指示するときは「番号」「名前」「クラス名」のどれでも呼べます。</p>`;
+  }
+  body.innerHTML = h;
+  const shot = $('#shot');
+  if (shot) {
+    $('#tg').onchange = (e) => { showBoxes = e.target.checked; shot.classList.toggle('off', !showBoxes); };
+    body.querySelectorAll('.row').forEach((r) => {
+      r.onmouseenter = () => { shot.classList.add('dim'); shot.querySelector(`.box[data-n="${r.dataset.n}"]`)?.classList.add('hl'); };
+      r.onmouseleave = () => { shot.classList.remove('dim'); shot.querySelectorAll('.box.hl').forEach((b) => b.classList.remove('hl')); };
+    });
+  }
+}
+$('#p-close').onclick = () => { $('#panel').classList.remove('open'); document.querySelectorAll('.sel').forEach((e) => e.classList.remove('sel')); sel = null; };
+addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#p-close').click(); });
+
+// ---- テーマ・リセット ----
+const seg = $('#themes');
+DATA.themes.forEach((t) => {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = t.name; b.dataset.id = t.id;
+  b.onclick = () => { theme = t.id; LS.setItem('pg_theme', theme); markTheme(); setImages(); renderPanel(); };
+  seg.appendChild(b);
+});
+function markTheme() { seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.id === theme)); }
+$('#reset').onclick = () => { pos = {}; LS.removeItem('pg_pos'); for (const [id, n] of Object.entries(NODES)) { els[id].style.left = n.x + 'px'; els[id].style.top = n.y + 'px'; } drawEdges(); };
+
+markTheme(); setImages();
+addEventListener('load', drawEdges);
+document.querySelectorAll('.page img').forEach((i) => i.addEventListener('load', drawEdges));
+drawEdges();
+</script>
+</body>
+</html>
