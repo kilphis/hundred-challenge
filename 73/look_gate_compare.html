@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>day73 ゲートページの見た目 4案</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 28px 80px; background: #14141c; color: #e8e6f0; font: 15px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .lead { color: #a9a6b8; margin: 0 0 16px; max-width: 70em; }
+  .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 22px; position: sticky; top: 0; z-index: 9; padding: 10px 0; background: #14141cee; }
+  .bar b { color: #a9a6b8; font-weight: 500; margin-left: 12px; }
+  .bar button { font: inherit; color: inherit; background: #23232f; border: 1px solid #3c3c50; border-radius: 8px; padding: 5px 14px; cursor: pointer; }
+  .bar button.on { background: #8fb4ee; color: #14162a; border-color: #8fb4ee; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(640px, 1fr)); gap: 28px 24px; }
+  .case h2 { font-size: 16px; margin: 0 0 4px; }
+  .case .tools { color: #a9a6b8; font-size: 13px; margin: 0 0 8px; }
+  .case textarea { width: 100%; margin-top: 8px; background: #1c1c26; color: inherit; border: 1px solid #3c3c50; border-radius: 8px; padding: 8px 10px; font: inherit; }
+  .wrap { width: 616px; height: 378px; overflow: hidden; border-radius: 10px; box-shadow: 0 6px 30px #0008; }
+  .frame { zoom: .7; }
+
+  /* ===== 共通の骨組み(4案とも同じ内容。見た目だけが違う) ===== */
+  .panel { position: relative; width: 880px; height: 540px; overflow: hidden; font-size: 16px; line-height: 1.7; }
+  .panel .bg, .panel .fx { position: absolute; inset: 0; pointer-events: none; }
+  .panel canvas { position: absolute; image-rendering: pixelated; }
+  .panel .ui { position: absolute; }
+  .panel .line { margin: 0; }
+  .panel label, .panel .ask { display: block; font-size: 13px; margin: 10px 0 5px; }
+  .panel input, .panel textarea { width: 100%; font: inherit; color: inherit; background: none; border: 0; outline: 0; padding: 8px 10px; resize: none; }
+  .panel .choices { display: flex; gap: 8px; }
+  .panel .choices b { font-weight: 500; padding: 5px 16px; cursor: pointer; }
+  .panel button.go { font: inherit; cursor: pointer; margin-top: 14px; padding: 9px 34px; }
+  .panel .big { margin: 2px 0; }
+  .panel .sub, .panel .target { margin: 2px 0; font-size: 12px; }
+  .panel .target { margin-top: 14px; opacity: .55; word-break: break-all; }
+
+  /* ===== A 夜の窓辺: 月明かりの放射グラデ + ガラスのカード + 星 ===== */
+  .t-a { background: #141626; color: #eceaf6; font-family: system-ui, "Hiragino Sans", sans-serif; }
+  .t-a .bg { background:
+      radial-gradient(circle at 24% 46%, rgba(150,184,255,.38), transparent 46%),
+      radial-gradient(ellipse at 80% 0%, rgba(110,90,200,.30), transparent 55%),
+      linear-gradient(180deg, #131526 0%, #232648 100%); }
+  .t-a .fx { background-image:
+      radial-gradient(1.4px 1.4px at 40px 60px, #fff, transparent), radial-gradient(1px 1px at 130px 150px, #cfe0ff, transparent),
+      radial-gradient(1.6px 1.6px at 260px 40px, #fff, transparent), radial-gradient(1px 1px at 420px 110px, #cfe0ff, transparent),
+      radial-gradient(1.4px 1.4px at 560px 30px, #fff, transparent), radial-gradient(1px 1px at 700px 90px, #fff, transparent),
+      radial-gradient(1.2px 1.2px at 800px 200px, #cfe0ff, transparent), radial-gradient(1px 1px at 640px 260px, #fff, transparent);
+    background-size: 880px 340px; background-repeat: no-repeat; opacity: .8; }
+  .t-a canvas { left: 56px; bottom: 28px; filter: drop-shadow(0 0 22px rgba(150,184,255,.45)); }
+  .t-a .ui { left: 350px; right: 44px; top: 54px; }
+  .t-a .line { position: relative; background: rgba(246,241,228,.95); color: #2a2733; border-radius: 16px; padding: 14px 20px; font-size: 18px; }
+  .t-a .line::before { content: ""; position: absolute; left: -9px; top: 18px; border: 9px solid transparent; border-left: 0; border-right-color: rgba(246,241,228,.95); }
+  .t-a .card { margin-top: 18px; padding: 8px 22px 20px; border-radius: 20px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(14px); box-shadow: 0 10px 40px #0006, inset 0 1px 0 rgba(255,255,255,.18); }
+  .t-a label, .t-a .ask, .t-a .sub { color: #b9c3e6; }
+  .t-a input, .t-a textarea { background: rgba(10,12,28,.55); border: 1px solid rgba(160,190,255,.28); border-radius: 12px; }
+  .t-a .choices b { border: 1px solid rgba(160,190,255,.3); border-radius: 999px; background: rgba(255,255,255,.05); }
+  .t-a .choices b.on { background: linear-gradient(180deg,#a9c6f6,#7ea2e4); color: #11142a; border-color: transparent; box-shadow: 0 0 18px rgba(140,180,255,.55); }
+  .t-a button.go { border: 0; border-radius: 12px; color: #fff; background: linear-gradient(180deg,#5873c4,#3c4f94); box-shadow: 0 6px 20px rgba(70,100,210,.45); }
+  .t-a .big { font-size: 40px; font-weight: 600; text-shadow: 0 0 24px rgba(150,184,255,.7); letter-spacing: .04em; }
+
+  /* ===== B 紙とインク: 紙の質感 + 罫線のノート + 明朝 + テープ ===== */
+  .t-b { background: #ece2cb; color: #2b2a35; font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; }
+  .t-b .bg { background:
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .28  0 0 0 0 .18  0 0 0 .5 0'/></filter><rect width='200' height='200' filter='url(%23n)' opacity='.35'/></svg>"),
+      radial-gradient(ellipse at 30% 30%, #f6eed9, #e2d6ba 85%); }
+  .t-b .fx { background: radial-gradient(ellipse 150px 16px at 190px 498px, rgba(60,40,20,.28), transparent 70%), linear-gradient(transparent 505px, #bfb08e 505px, #bfb08e 507px, transparent 507px); }
+  .t-b canvas { left: 62px; bottom: 34px; filter: drop-shadow(3px 4px 0 rgba(70,50,30,.18)); }
+  .t-b .ui { left: 360px; right: 40px; top: 44px; }
+  .t-b .line { position: relative; transform: rotate(-1.2deg); background: #fffdf4; padding: 14px 22px; font-size: 19px; box-shadow: 0 3px 10px rgba(80,60,30,.25); }
+  .t-b .line::before { content: ""; position: absolute; left: 50%; top: -11px; width: 76px; height: 22px; transform: translateX(-50%) rotate(2deg); background: rgba(236,190,110,.65); }
+  .t-b .card { position: relative; margin-top: 20px; padding: 12px 22px 18px 52px; background: #fffdf6 repeating-linear-gradient(transparent 0 31px, #c8d5ea 31px 32px); box-shadow: 0 6px 18px rgba(80,60,30,.25); }
+  .t-b .card::before { content: ""; position: absolute; left: 38px; top: 0; bottom: 0; width: 2px; background: #e9a3a0; }
+  .t-b label, .t-b .ask { color: #55536a; line-height: 32px; margin: 0; }
+  .t-b input, .t-b textarea { line-height: 32px; padding: 0 4px; color: #243b7a; font-size: 17px; }
+  .t-b .choices b { border: 1.5px solid #243b7a; color: #243b7a; border-radius: 3px; background: #fffdf6; }
+  .t-b .choices b.on { background: #243b7a; color: #fffdf6; }
+  .t-b button.go { border: 2px solid #243b7a; background: #243b7a; color: #fffdf6; border-radius: 3px; letter-spacing: .3em; margin-top: 18px; }
+  .t-b .big { font-size: 38px; color: #243b7a; line-height: 64px; }
+  .t-b .sub { color: #6b6880; line-height: 32px; margin: 0; }
+  .t-b textarea { height: 160px; }
+
+  /* ===== C ピクセルの小部屋: 部屋の絵 + 段付きの角のウィンドウ + 点の影 ===== */
+  .t-c { background: #2c2f52; color: #f3f1ff; font-family: "Hiragino Maru Gothic ProN", "Osaka-Mono", monospace; }
+  .t-c .bg { background:
+      linear-gradient(#0000 0 0),
+      conic-gradient(from 90deg at 2px 2px, #0000 25%, #fff1 0) 0 0 / 28px 28px,
+      linear-gradient(180deg, #3a3e6c 0 400px, #232540 400px 408px, #4a3a52 408px 100%); }
+  .t-c .fx { background:
+      /* 窓(枠と月) */
+      linear-gradient(#e9e2c8 0 0) 548px 44px / 220px 12px no-repeat,
+      linear-gradient(#e9e2c8 0 0) 548px 44px / 12px 190px no-repeat,
+      linear-gradient(#e9e2c8 0 0) 756px 44px / 12px 190px no-repeat,
+      linear-gradient(#e9e2c8 0 0) 548px 222px / 220px 12px no-repeat,
+      linear-gradient(#e9e2c8 0 0) 652px 44px / 12px 190px no-repeat,
+      linear-gradient(#171a38 0 0) 560px 56px / 196px 166px no-repeat,
+      linear-gradient(#f6efc8 0 0) 590px 82px / 36px 36px no-repeat,
+      linear-gradient(#171a38 0 0) 604px 82px / 14px 14px no-repeat; }
+  .t-c canvas { left: 90px; bottom: 150px; }
+  .t-c .ui { left: 20px; right: 20px; bottom: 18px; height: 232px; padding: 12px 26px 14px; background: #15163a;
+    box-shadow: 0 -4px 0 0 #f3f1ff, 0 4px 0 0 #f3f1ff, -4px 0 0 0 #f3f1ff, 4px 0 0 0 #f3f1ff, 0 0 0 8px #15163a, 0 0 0 12px #8fb4ee; }
+  .t-c .ui::before { content: "ゲートの娘"; position: absolute; left: 22px; top: -28px; background: #8fb4ee; color: #15163a; padding: 1px 14px; font-weight: 700; font-size: 14px; box-shadow: 4px 4px 0 #15163a; }
+  .t-c .line { font-size: 18px; }
+  .t-c .line::before { content: "▶ "; color: #8fb4ee; }
+  .t-c .card { display: grid; grid-template-columns: 1.3fr 1fr; gap: 0 26px; margin-top: 6px; }
+  .t-c label, .t-c .ask { color: #8fb4ee; margin: 6px 0 3px; }
+  .t-c input, .t-c textarea { background: #0b0c24; box-shadow: inset 0 0 0 2px #4a4f8a; }
+  .t-c .choices b { background: #2a2d5c; box-shadow: 0 0 0 2px #4a4f8a; padding: 4px 12px; }
+  .t-c .choices b.on { background: #f3d36b; color: #15163a; box-shadow: 0 0 0 2px #f3d36b; }
+  .t-c button.go { border: 0; background: #8fb4ee; color: #15163a; font-weight: 700; box-shadow: 4px 4px 0 #3a4f86; margin-top: 8px; }
+  .t-c .big { font-size: 30px; color: #f3d36b; }
+  .t-c .target { display: none; }
+  .t-c textarea { height: 78px; }
+
+  /* ===== D 夕景タイポ: 空のグラデ + 大きな細い文字 + 逆光 ===== */
+  .t-d { background: #1d2140; color: #fff; font-family: system-ui, "Hiragino Sans", sans-serif; font-weight: 300; }
+  .t-d .bg { background:
+      radial-gradient(circle at 82% 78%, rgba(255,186,130,.95) 0 70px, rgba(255,150,110,.35) 71px 190px, transparent 330px),
+      linear-gradient(180deg, #1b1f3e 0%, #4b3b6c 50%, #d98a6a 100%); }
+  .t-d .fx { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .5 0'/></filter><rect width='220' height='220' filter='url(%23n)' opacity='.22'/></svg>"); mix-blend-mode: overlay; }
+  .t-d canvas { right: 46px; bottom: 0; filter: drop-shadow(0 0 34px rgba(255,170,120,.55)) brightness(.96) contrast(1.04); }
+  .t-d .ui { left: 64px; top: 56px; width: 540px; }
+  .t-d .line { font-size: 17px; font-weight: 400; padding-left: 16px; border-left: 2px solid rgba(255,255,255,.7); color: #ffe9d8; }
+  .t-d .card { margin-top: 34px; }
+  .t-d label { font-size: 44px; font-weight: 200; letter-spacing: .02em; margin: 0 0 6px; line-height: 1.25; }
+  .t-d input, .t-d textarea { font-size: 20px; border-bottom: 1px solid rgba(255,255,255,.7); padding: 8px 2px; }
+  .t-d .ask { font-size: 13px; letter-spacing: .3em; margin-top: 22px; color: #ffd9bf; }
+  .t-d .choices b { border: 1px solid rgba(255,255,255,.7); border-radius: 999px; font-weight: 300; }
+  .t-d .choices b.on { background: #fff; color: #3a2d5a; font-weight: 500; }
+  .t-d button.go { border: 0; background: transparent; color: #fff; font-size: 20px; padding: 6px 0; letter-spacing: .3em; border-bottom: 2px solid #fff; border-radius: 0; margin-top: 24px; }
+  .t-d .big { font-size: 96px; font-weight: 100; line-height: 1.1; letter-spacing: -.01em; }
+  .t-d .sub { color: #ffd9bf; }
+  .t-d .shut-q { font-size: 18px; font-weight: 300; margin: 26px 0 4px; }
+  .t-d textarea { height: 96px; }
+
+  /* ===== まとめ ===== */
+  .sum { margin-top: 36px; max-width: 900px; }
+  .sum h2 { font-size: 17px; }
+  .sum label { margin-right: 14px; }
+  .sum textarea { width: 100%; height: 150px; margin-top: 10px; background: #1c1c26; color: inherit; border: 1px solid #3c3c50; border-radius: 8px; padding: 10px; font: 13px/1.6 ui-monospace, monospace; }
+  .sum button { font: inherit; color: #14162a; background: #8fb4ee; border: 0; border-radius: 8px; padding: 6px 18px; cursor: pointer; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>ゲートページの見た目 4案</h1>
+<p class="lead">待機の画面と、許可が切れたあとの「お疲れ様でした+振り返り」の画面を、同じ中身で4つの方向に着せ替えた静止画。入力欄は触れる(動きはまだ無い)。気に入った所・直したい所を各案のメモ欄に書き、最後の「まとめ」をコピーして返してください。娘の絵は決定済みのまま(白髪・カーディガン)。</p>
+<div class="bar">
+  <button data-state="wait" class="on">待機(入る前)</button><button data-state="shut">締め出し+振り返り</button>
+  <b>表情</b><button data-face="jito" class="on">ジト目</button><button data-face="yawn">あくび</button><button data-face="smile">にこ</button>
+</div>
+<div class="grid" id="grid"></div>
+
+<div class="sum">
+  <h2>まとめ</h2>
+  <div id="radios"></div>
+  <textarea id="summary" readonly></textarea><br><button id="copy">コピー</button> <span id="copied"></span>
+</div>
+
+<script src="dotp_engine.js"></script><script src="dotp_defs.js"></script><script src="dotp_char.js"></script>
+<script>
+const THEMES = [
+  { id: 'a', name: 'A 夜の窓辺', scale: 4, tools: '放射グラデ(月明かり)・ガラスのカード(blur)・文字と選択ボタンの光・星の粒子' },
+  { id: 'b', name: 'B 紙とインク', scale: 4, tools: '紙のざらつき(SVGノイズ)・罫線のノート・明朝・テープ止めの付箋。振り返り欄が「ノート」になる' },
+  { id: 'c', name: 'C ピクセルの小部屋', scale: 3, tools: '部屋の絵(窓・床)・段付き角のセリフ窓・ベタ影。ぼかし・光なしで絵と揃える' },
+  { id: 'd', name: 'D 夕景タイポ', scale: 3, tools: '空のグラデ+夕日・大きな細字・下線だけの入力・逆光の娘。文字が主役' },
+];
+const S = { state: 'wait', face: 'jito' };
+
+function ui(t) {
+  const line = S.state === 'wait' ? '……また来たんですか。' : '……お疲れ様でした。';
+  if (S.state === 'wait') return `
+    <p class="line">${line}</p>
+    <div class="card">
+      <div><label>何しに行くんですか?</label><input value="返信を1件だけ"></div>
+      <div><div class="ask">${t === 'd' ? 'HOW LONG' : '何分?'}</div>
+      <div class="choices"><b>5分</b><b class="on">10分</b><b>15分</b><b>30分</b></div>
+      <button class="go">入る</button></div>
+    </div>
+    <p class="target">行き先: https://x.com/home</p>`;
+  const q = '目的「返信を1件だけ」は達成できましたか?';
+  const note = 'できた。ただ、途中で別のスレを開いた。次は先に目的を絞る';
+  if (t === 'd') return `
+    <p class="line">${line}</p>
+    <div class="card"><p class="big">28<span style="font-size:.3em;letter-spacing:.3em"> MIN</span></p><p class="sub">それまで入れません。</p>
+    <p class="shut-q">${q}</p><textarea>${note}</textarea><p class="sub">保存しました 10:32</p></div>`;
+  return `
+    <p class="line">${line}</p>
+    <div class="card">
+      <div><p class="big">あと 28 分</p><p class="sub">それまで入れません。</p></div>
+      <div><label>${q}</label><textarea>${note}</textarea><p class="sub">保存しました 10:32</p></div>
+    </div>`;
+}
+
+function render() {
+  const g = document.getElementById('grid'); g.innerHTML = '';
+  for (const th of THEMES) {
+    const c = document.createElement('div'); c.className = 'case';
+    c.innerHTML = `<h2>${th.name}</h2><p class="tools">${th.tools}</p>
+      <div class="wrap"><div class="frame"><div class="panel t-${th.id}"><div class="bg"></div><div class="fx"></div><canvas></canvas><div class="ui">${ui(th.id)}</div></div></div></div>
+      <textarea rows="2" placeholder="${th.name}: 気に入った所・直したい所(例: 光は欲しいが星は要らない)" data-note="${th.id}"></textarea>`;
+    g.append(c);
+    const src = DP.toCanvas(drawGirl('white', 'cardigan', S.face, 'stand')), cv = c.querySelector('canvas');
+    cv.width = src.width * th.scale; cv.height = src.height * th.scale;
+    const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(src, 0, 0, cv.width, cv.height);
+  }
+  restoreNotes(); summarize();
+}
+
+// ---- まとめ ----
+const notes = {};
+function restoreNotes() { document.querySelectorAll('[data-note]').forEach(t => { t.value = notes[t.dataset.note] || ''; t.oninput = () => { notes[t.dataset.note] = t.value; summarize(); }; }); }
+document.getElementById('radios').innerHTML = [...THEMES.map(t => t.name), '混ぜる(メモ欄に書く)'].map((n, i) => `<label><input type="radio" name="pick" value="${n}" ${i === 0 ? 'checked' : ''}> ${n}</label>`).join('');
+document.querySelectorAll('[name=pick]').forEach(r => r.onchange = summarize);
+function summarize() {
+  const pick = document.querySelector('[name=pick]:checked').value;
+  document.getElementById('summary').value = `決めたこと: ゲートページの見た目は「${pick}」\n` + THEMES.map(t => `- ${t.name}: ${notes[t.id] || '(メモなし)'}`).join('\n');
+}
+document.getElementById('copy').onclick = () => navigator.clipboard.writeText(document.getElementById('summary').value).then(() => { copied.textContent = 'コピーした'; setTimeout(() => copied.textContent = '', 1500); });
+
+document.querySelectorAll('.bar button').forEach(b => b.onclick = () => {
+  if (b.dataset.state) S.state = b.dataset.state; if (b.dataset.face) S.face = b.dataset.face;
+  document.querySelectorAll(`.bar button[${b.dataset.state ? 'data-state' : 'data-face'}]`).forEach(x => x.classList.toggle('on', x === b));
+  render();
+});
+render();
+</script>
+</body>
+</html>
