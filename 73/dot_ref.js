@@ -4,6 +4,24 @@
 (function () {
   const { Pix, E, R, OR, SUB, TRAP, SEG } = DotEngine;
 
+  // 解像度の切替: 絵の座標は「単位」(64×92)のまま、内部のピクセルだけ S 倍にする。
+  // put は 1単位=S×S の塊、rect は単位の小数で細い線(.5単位=S=2で1px)、part の形は単位のまま滑らかになる。
+  class Fine {
+    constructor(S, w, h, shade, ol, pal) { this.S = S; this.p = new Pix(w * S, h * S, shade, ol, pal); }
+    get W() { return this.p.W; } get H() { return this.p.H; }
+    part(mat, test, o) { const S = this.S; return this.p.part(mat, (x, y) => test(x / S, y / S), o); }
+    put(x, y, mat, tone = 1, ch = 1) { const S = this.S; for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) this.p.put(x * S + i, y * S + j, mat, tone, ch); }
+    rect(x0, y0, w, h, mat, tone = 1, ch = 1) {
+      const S = this.S, X0 = Math.round(x0 * S), X1 = Math.max(X0 + 1, Math.round((x0 + w) * S)), Y0 = Math.round(y0 * S), Y1 = Math.max(Y0 + 1, Math.round((y0 + h) * S));
+      for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) this.p.put(x, y, mat, tone, ch);
+    }
+    cast(set, dx, dy, mats, tone) { this.p.cast(set, dx * this.S, dy * this.S, mats, tone); }
+    ground(cx, cy, rx, ry) { const S = this.S; this.p.ground(cx * S, cy * S, rx * S, ry * S); }
+    drop(dx, dy) { this.p.drop(dx * this.S, dy * this.S); }
+    each(set, fn) { const W = this.p.W; for (const i of set) fn(i % W, (i / W) | 0); }
+    outline() { this.p.outline(); } rgba() { return this.p.rgba(); }
+  }
+
   const PAL = {   // [ハイライト, 地, 影, 濃い影, 輪郭] 参照画像のクリーム色の部屋・水彩のやわらかい色に寄せた
     skin:  ['#fff1e6', '#fbe0cf', '#eebfae', '#cf9486', '#7a4a4a'],
     hair:  ['#6c5d5e', '#3e3436', '#2c2427', '#1e181b', '#0e0a0c'],
@@ -41,40 +59,45 @@
     P.put(cx - 14, top + len - 2, 'hair'); P.put(cx + 13, top + len - 1, 'hair');                 // 毛先の外ハネ
     const face = P.part('skin', E(cx, top + .58 * hw, .38 * hw, .41 * hw), { flat: 1 });
     P.cast(face, 0, 2, ['skin', 'white', 'uni'], 2);
-    const bangs = P.part('hair', OR(AND_(E(cx, top + hr, hr + 1, hr), (x, y) => y < top + BANG[Math.floor(x - cx + 13) % 8]),
+    const bangs = P.part('hair', OR(AND_(E(cx, top + hr, hr + 1, hr), (x, y) => y < top + BANG[Math.floor((x - cx + 13) * .9) % 8]),
       R(cx - 12, top + 10, 3, 12), R(cx + 9, top + 10, 3, 11)), { L: [1, .2], sh: .55 });          // 前髪+頬にかかるサイドの髪
     P.cast(bangs, 1, 1, ['skin'], 2);
-    // 青いインナー: 左右の毛先の内側
-    P.part('ribbon', R(cx - 11, top + 16, 2, 7), { flat: 1, tone: 1 }); P.part('ribbon', R(cx + 9, top + 16, 2, 6), { flat: 1, tone: 1 });
-    // 目: 太いまぶた線 + 半分だけ見える灰青の黒目 + 小さな光
+    P.part('ribbon', R(cx - 11, top + 16, 2, 7), { flat: 1 }); P.part('ribbon', R(cx + 9, top + 16, 2, 6), { flat: 1 });   // 青いインナー
+    // 目・眉・頬・口は細い線(.5単位)と小数の形で描く。S を上げるほど細かくなる
     for (const s of [-1, 1]) {
-      const xs = s < 0 ? cx - 8 : cx + 3;
-      if (f.v < .3) { P.put(xs, eyeY, 'line'); for (let i = 1; i <= 3; i++) P.put(xs + i, eyeY + 1, 'line'); P.put(xs + 4, eyeY, 'line'); }
-      else {
-        for (let i = 0; i < 5; i++) P.put(xs + i, eyeY, 'line');
-        P.put(xs - (s < 0 ? 1 : -5), eyeY, 'line');                                              // 目尻をほんの少し跳ねさせる
-        const ix = Math.min(xs + 3, xs + 1 + f.gx);
-        const rows = f.v < .5 ? 1 : 2;
-        for (let r = 1; r <= rows; r++) { P.put(xs, eyeY + r, 'eyew'); P.put(xs + 4, eyeY + r, 'eyew'); for (let k = 0; k < 2; k++) P.put(ix + k, eyeY + r, 'iris', 2); P.put(ix, eyeY + 1, 'iris', 1); }
-        P.put(ix + 1, eyeY + 1, 'eyew', 0);                                                      // 光
+      const xs = s < 0 ? cx - 8 : cx + 3, ey = eyeY, outer = s < 0 ? xs - .5 : xs + 4.5;
+      if (f.v < .3) {                                            // ほぼ閉じ: 下に弧を描くまぶた
+        P.rect(xs + .5, ey + .5, 4, .5, 'line'); P.rect(xs, ey, .5, .5, 'line'); P.rect(xs + 4.5, ey, .5, .5, 'line');
+      } else {
+        const h = 1 + f.v * 2.2, icx = xs + 2.5 + f.gx * .5;
+        P.rect(xs + .5, ey + .5, 4, h, 'eyew', 2);                                              // 白目
+        const iris = AND_(E(icx, ey + .5, 1.5, h + .2), R(xs + .5, ey + .5, 4, h));
+        P.part('iris', iris, { flat: 1 });                                                       // 黒目(上半分はまぶたに隠れる)
+        P.part('iris', AND_(iris, R(xs, ey + .5, 6, .5)), { flat: 1, tone: 3 });                 // まぶたの影
+        P.rect(icx + .5, ey + 1, .5, .5, 'eyew', 0);                                             // 光
+        P.rect(xs, ey, 5, .5, 'line'); P.rect(outer, ey - .5, .5, .5, 'line');                   // 太いまぶた線+目尻の跳ね
+        P.rect(xs + .5, ey + .5 + h, 4, .5, 'skin', 3);                                          // 下まぶたのうっすらした線
       }
-      for (let k = 0; k < 4; k++) P.put(xs + k + (s < 0 ? 0 : 1), eyeY - 3 + f.brow + (s < 0 ? (k >= 2 ? 0 : -1) * 0 : 0) - (k === 1 || k === 2 ? 1 : 0), 'hair', 2);   // 細い眉
-      for (let k = 0; k < 2; k++) P.put(xs + 1 + k, eyeY + 4, 'blush', 2);                       // 頬
+      const by = ey - 3 + f.brow * .5;                                                            // 細い眉(外側がやや下がる)
+      P.rect(xs, by + (s < 0 ? .5 : 0), 2, .5, 'hair', 2); P.rect(xs + 2, by, 2, .5, 'hair', 2); P.rect(xs + 4, by + (s < 0 ? 0 : .5), 1, .5, 'hair', 2);
+      P.part('blush', E(xs + 2.5, ey + 4.3, 1.9, .9), { flat: 1, tone: 2 });                    // 頬
     }
     const my = eyeY + 7;
-    if (f.mouth === 'small') { P.put(cx - 1, my, 'line'); P.put(cx, my + 1, 'blush', 3); }
-    else if (f.mouth === 'down') { P.put(cx - 2, my + 1, 'line'); P.put(cx - 1, my, 'line'); P.put(cx, my, 'line'); P.put(cx + 1, my + 1, 'line'); }
-    else { P.put(cx - 1, my, 'line'); P.put(cx, my, 'line'); }
+    if (f.mouth === 'small') { P.rect(cx - .5, my, 1, .5, 'line'); P.rect(cx - .5, my + 1, 1, .5, 'blush', 3); }
+    else if (f.mouth === 'down') { P.rect(cx - 1, my, 2, .5, 'line'); P.rect(cx - 1.5, my + .5, .5, .5, 'line'); P.rect(cx + 1, my + .5, .5, .5, 'line'); }
+    else P.rect(cx - 1, my, 2, .5, 'line');
     return { face, bangs };
   }
   const AND_ = (a, b) => (x, y) => a(x, y) && b(x, y);
 
   // ── 部屋 ───────────────────────────────────────────
   function room(P, fy) {
-    P.part('wall', R(0, 0, P.W, fy - 3), { bg: 1, flat: 1 });
-    for (let x = 0; x < P.W; x++) { P.put(x, fy - 11, 'wall', 3, 0); P.put(x, fy - 10, 'wall', 2, 0); }   // 腰壁の帯
-    P.part('floor', R(0, fy - 3, P.W, P.H - fy + 3), { bg: 1, flat: 1 });
-    for (let x = 0; x < P.W; x++) { P.put(x, fy - 3, 'floor', 0, 0); if (x % 14 === 6) for (let y = fy - 2; y < P.H; y++) P.put(x, y, 'floor', 2, 0); }
+    const W = 64;
+    P.part('wall', R(0, 0, W, fy - 3), { bg: 1, flat: 1 });
+    P.rect(0, fy - 11, W, .5, 'wall', 3, 0); P.rect(0, fy - 10.5, W, .5, 'wall', 2, 0);                   // 腰壁の帯
+    P.part('floor', R(0, fy - 3, W, 99), { bg: 1, flat: 1 });
+    P.rect(0, fy - 3, W, .5, 'floor', 0, 0);
+    for (let x = 6; x < W; x += 14) P.rect(x, fy - 2.5, .5, 20, 'floor', 2, 0);                         // 床板の継ぎ目
   }
   const sh = { L: [1, .15], sh: .4, hi: -9 };
 
@@ -96,7 +119,7 @@
     }
   }
   function front(P) { P.cast(P.part('skin', R(CX - 3, 28, 6, 5), { flat: 1 }), 0, 0, [], 2); }
-  const speckle = (P, set, mod) => { for (const i of set) { const x = i % P.W, y = (i / P.W) | 0; if ((((x * 73856093) ^ (y * 19349663)) >>> 4) % mod === 0) P.put(x, y, 'uni', 0); } };
+  const speckle = (P, set, mod) => P.each(set, (x, y) => { if ((((x * 73856093) ^ (y * 19349663)) >>> 4) % mod === 0) P.p.put(x, y, 'uni', 0); });
 
   // ── 4着 ───────────────────────────────────────────
   function cardigan(P, f) {
@@ -104,8 +127,8 @@
     P.part('white', TRAP(CX, 32, 66, 20, 24), { L: [1, .3], sh: .6 });                           // 白T
     const hole = (x, y) => y < 54 && Math.abs(x - CX) <= 6 - (y - 32) * .27;
     const body = P.part('uni', SUB(OR(TRAP(CX, 32, 68, 24, 28), E(CX - 11, 35, 4, 3.5), E(CX + 11, 35, 4, 3.5)), hole), { L: [1, .25], sh: .6 });
-    for (let y = 33; y < 68; y++) P.put(CX, y, 'uni', 2);                                         // 前立て
-    for (const y of [56, 60, 64]) P.put(CX, y, 'shoe', 3);                                        // ボタン
+    P.rect(CX, 33, .5, 35, 'uni', 2);                                         // 前立て
+    for (const y of [56, 60, 64]) P.rect(CX - .5, y, 1.5, 1.5, 'shoe', 3);                                        // ボタン
     for (const s of [-1, 1]) {
       P.part('uni', SEG(CX + s * 12.5, 34, CX + s * 12.5, 57, 6), { L: [1, 0], sh: .45 });        // 袖
       P.part('uni', R(CX + s * 12.5 - 3, 56, 6, 2), { flat: 1, tone: 2 });                        // 袖口のリブ
@@ -119,18 +142,19 @@
     const hole = (x, y) => y >= 33 && Math.abs(x - CX) <= 5;
     const body = P.part('uni', SUB(OR(TRAP(CX, 32, 69, 24, 29), E(CX - 11, 35, 4, 3.5), E(CX + 11, 35, 4, 3.5)), hole), { L: [1, .25], sh: .6 });
     const arms = [-1, 1].map(s => P.part('uni', SEG(CX + s * 13, 34, CX + s * 12.5, 58, 6), { L: [1, 0], sh: .45 }));
-    for (const set of [body, ...arms]) for (const i of set) {                                    // チェック柄
-      const x = i % P.W, y = (i / P.W) | 0;
-      if (x % 6 === 0 && y % 6 === 0) P.put(x, y, 'uni', 3); else if (x % 6 === 0) P.put(x, y, 'uni', 0); else if (y % 6 === 0) P.put(x, y, 'uni', 2);
-    }
+    const T = 6 * P.S;                                                                           // チェック柄の間隔(単位で6)
+    for (const set of [body, ...arms]) P.each(set, (x, y) => {
+      const vx = x % T === 0, hy = y % T === 0;
+      if (vx && hy) P.p.put(x, y, 'uni', 3); else if (vx) P.p.put(x, y, 'uni', 0); else if (hy) P.p.put(x, y, 'uni', 2);
+    });
     for (const s of [-1, 1]) P.part('uni', R(CX + s * 12.5 - 3, 57, 6, 2), { flat: 1, tone: 3 });
     P.cast(body, 0, 2, ['skin', 'white'], 2); headphones(P); head(P, 30, 6, f); P.drop(5, 2);
   }
   function sweater(P, f) {
     room(P, FY); P.ground(CX, FY - 1, 15, 3); legs(P); front(P);
     const body = P.part('uni', OR(TRAP(CX, 32, 68, 25, 30), E(CX - 11, 35, 4, 3.5), E(CX + 11, 35, 4, 3.5)), { L: [1, .25], sh: .6 });
-    P.part('uni', E(CX, 32, 7, 2.5), { L: [0, 1], sh: .3 }); P.put(CX, 32, 'skin', 2);              // 丸首
-    for (let x = CX - 12; x <= CX + 12; x++) { P.put(x, 67, 'uni', 3); P.put(x, 66, 'uni', 2); }      // すそのリブ
+    P.part('uni', E(CX, 32, 7, 2.5), { L: [0, 1], sh: .3 }); P.rect(CX - .5, 32, 1, .5, 'skin', 2);              // 丸首
+    P.rect(CX - 12, 66, 25, .5, 'uni', 2); P.rect(CX - 12, 66.5, 25, .5, 'uni', 3);      // すそのリブ
     for (const s of [-1, 1]) {
       P.part('uni', SEG(CX + s * 13, 34, CX + s * 11, 58, 6.5), { L: [1, 0], sh: .45 });
       P.part('uni', R(CX + s * 11 - 3, 57, 6, 2), { flat: 1, tone: 3 });
@@ -146,12 +170,12 @@
     for (const s of [-1, 1]) P.part('uni', SEG(CX + s * 13.5, 34, CX + s * 13, 47, 7), { L: [1, 0], sh: .45 });   // 上腕
     const fore = P.part('uni', OR(SEG(CX - 12, 47, CX + 12, 45, 6.5), SEG(CX - 12, 47, CX + 12, 45, 6.5)), { L: [0, 1], sh: .4 });   // 組んだ前腕
     P.part('uni', SEG(CX - 3, 51, CX + 3, 51, 2), { flat: 1, tone: 2 });                          // 腕の重なりの影
-    speckle(P, body, 9); speckle(P, fore, 7);
+    speckle(P, body, 9 * P.S); speckle(P, fore, 7 * P.S);
     P.cast(fore, 0, 2, ['uni'], 2); headphones(P); head(P, 30, 6, f); P.drop(5, 2);
   }
   const BUILD = { cardigan, plaid, sweater, fleece };
-  function make(key, shade, ol, face) {
-    const c = CHARS[key], P = new Pix(64, c.H, shade, ol, Object.assign({}, PAL, c.pal));
+  function make(key, shade, ol, face, S = 2) {
+    const c = CHARS[key], P = new Fine(S, 64, c.H, shade, ol, Object.assign({}, PAL, c.pal));
     BUILD[key](P, face); P.outline(); return P;
   }
   globalThis.DotRef = { FACES, CHARS, make };

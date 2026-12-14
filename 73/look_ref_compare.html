@@ -36,19 +36,27 @@
 <script src="dot_engine.js"></script><script src="dot_ref.js"></script>
 <script>
 const { CHARS, make } = DotRef, FACES = Object.values(DotRef.FACES), rows = document.getElementById('rows');
-Object.entries(CHARS).forEach(([k, c]) => {
-  const el = document.createElement('div'); el.className = 'row'; el.dataset.key = k;
-  el.innerHTML = `<div class="meta"><h3>${c.name}</h3><p>${c.note}</p>
-    <label class="pick"><input type="radio" name="pick" value="${k}"> この子にする</label>
-    <textarea class="note" data-note="${k}" placeholder="気になる所・混ぜたい所"></textarea></div><div class="stills"></div>`;
-  FACES.forEach(f => {
-    const P = make(k, 3, true, f), fig = document.createElement('figure'), cv = document.createElement('canvas');
-    cv.width = P.W; cv.height = P.H; cv.style.width = P.W * 4 + 'px'; cv.style.height = P.H * 4 + 'px';
-    cv.getContext('2d').putImageData(new ImageData(P.rgba(), P.W, P.H), 0, 0);
-    fig.append(cv); fig.insertAdjacentHTML('beforeend', `<figcaption>${f.name}</figcaption>`); el.querySelector('.stills').append(fig);
+let S = +(new URLSearchParams(location.search).get('s') || 2);
+function render() {
+  rows.innerHTML = '';
+  Object.entries(CHARS).forEach(([k, c]) => {
+    const el = document.createElement('div'); el.className = 'row'; el.dataset.key = k;
+    el.innerHTML = `<div class="meta"><h3>${c.name}</h3><p>${c.note}</p>
+      <label class="pick"><input type="radio" name="pick" value="${k}"> この子にする</label>
+      <textarea class="note" data-note="${k}" placeholder="気になる所・混ぜたい所"></textarea></div><div class="stills"></div>`;
+    FACES.forEach(f => {
+      const P = make(k, 3, true, f, S), fig = document.createElement('figure'), cv = document.createElement('canvas');
+      cv.width = P.W; cv.height = P.H; cv.style.width = '256px'; cv.style.height = (P.H * 256 / P.W) + 'px';   // 表示の大きさは固定(解像度だけ変わる)
+      cv.getContext('2d').putImageData(new ImageData(P.rgba(), P.W, P.H), 0, 0);
+      fig.append(cv); fig.insertAdjacentHTML('beforeend', `<figcaption>${f.name}</figcaption>`); el.querySelector('.stills').append(fig);
+    });
+    rows.append(el);
   });
-  rows.append(el);
-});
+}
+const bar = document.createElement('div'); bar.style.cssText = 'margin:0 0 16px;display:flex;gap:8px;align-items:center;color:var(--sub)';
+bar.innerHTML = '解像度: ' + [1, 2, 4].map(n => `<button data-s="${n}" style="background:#1d1a29;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 14px;cursor:pointer">×${n}(${64 * n}px幅)</button>`).join('');
+bar.onclick = e => { const n = e.target.dataset.s; if (!n) return; S = +n; const keep = document.querySelector('input[name=pick]:checked')?.value; render(); if (keep) document.querySelector(`input[value=${keep}]`).checked = true; refresh(); };
+rows.before(bar); render();
 const sum = document.getElementById('summary');
 function refresh() {
   const p = document.querySelector('input[name=pick]:checked');
