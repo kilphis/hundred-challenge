@@ -21,5 +21,7 @@ echo "--- ゲートページ(拡張の外)"
 GATE_BASE="http://localhost:$port" uv run check/devpage_check.py
 echo "--- Chrome 拡張(headless)"
 uv run check/ext_check.py
+echo "--- Service Worker 経由の素通り(保険)"
+uv run check/sw_check.py
 echo "--- Firefox lint"
 npx --yes web-ext lint -s dist/firefox 2>&1 | grep -E "^(errors|warnings)" || true

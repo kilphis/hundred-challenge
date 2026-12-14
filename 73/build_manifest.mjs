@@ -11,7 +11,7 @@ const manifest = {
   version: "0.1.0",
   description: "x.com の入口にゲートを挟む。目的と分数を答えると入れ、時間が切れたら30分入れない。",
   // tabs 権限は要らない(host_permissions があれば対象タブの URL は読める)
-  permissions: ["declarativeNetRequest", "storage", "alarms"],
+  permissions: ["declarativeNetRequest", "storage", "alarms", "webNavigation"],
   host_permissions: hosts,
   action: { default_title: "X ゲート" },
   // ゲートの見た目を選ぶページ(拡張の「オプション」から、またはゲートの「見た目を変える」から開く)

@@ -55,6 +55,18 @@ pub fn set_badge(text: String, alert: Bool) -> Nil
 @external(javascript, "./ffi_chrome.mjs", "kick_tabs")
 pub fn kick_tabs(domains: String, next: fn() -> Nil) -> Nil
 
+/// 保険: 許可中でないのに対象ドメインへ入ろうとしたタブをゲートへ飛ばす(on_navigate で受けて kick_url で飛ばす)
+@external(javascript, "./ffi_chrome.mjs", "on_navigate")
+pub fn on_navigate(cb: fn(Int, String) -> Nil) -> Nil
+
+@external(javascript, "./ffi_chrome.mjs", "kick_url")
+pub fn kick_url(
+  tab_id: Int,
+  url: String,
+  domains: String,
+  next: fn() -> Nil,
+) -> Nil
+
 // ---- メッセージ・起動 ----
 
 /// handler(お願い, 答える関数)。答えるのは非同期でよい

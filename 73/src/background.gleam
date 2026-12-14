@@ -27,6 +27,7 @@ type Env {
 pub fn main() -> Nil {
   chrome.on_message(on_message)
   chrome.on_alarm(tick)
+  chrome.on_navigate(guard)
   chrome.on_wake(tick)
   tick()
 }
@@ -37,6 +38,17 @@ fn tick() -> Nil {
   use env <- load
   let #(next, effects) = gate_core.reconcile(env.state, env.now, env.cfg)
   commit(env, next, effects, done)
+}
+
+/// ルールを通らずに対象ドメインへ入ろうとしたタブの保険(許可中は何もしない)
+fn guard(tab_id: Int, url: String) -> Nil {
+  use done <- chrome.serial
+  use env <- load
+  let #(state, _) = gate_core.reconcile(env.state, env.now, env.cfg)
+  case state {
+    gate_core.Allowed(..) -> done()
+    _ -> chrome.kick_url(tab_id, url, string.join(env.domains, ","), done)
+  }
 }
 
 fn on_message(raw: String, reply: fn(String) -> Nil) -> Nil {

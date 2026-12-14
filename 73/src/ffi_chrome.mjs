@@ -126,6 +126,22 @@ export function kick_tabs(domainsCsv, next) {
   }));
 }
 
+// 保険: 横取りルールを通らずに対象ドメインへ入ろうとしたタブをゲートへ飛ばす。
+// ルールは「ネットワークに出る要求」にだけ効くので、Service Worker が返すページ(x.com は自前の SW を持つ)や
+// アドレスバーの先読みは素通りする。webNavigation はそれでも発火する。
+export function on_navigate(cb) {
+  api.webNavigation?.onBeforeNavigate.addListener((d) => {
+    if (d.frameId === 0) cb(d.tabId, d.url);
+  });
+}
+export function kick_url(tabId, url, domainsCsv, next) {
+  let host = "";
+  try { host = new URL(url).hostname; } catch { return next(); }
+  const hit = domainsCsv.split(",").some((d) => host === d || host.endsWith("." + d));
+  if (!hit) return next();
+  api.tabs.update(tabId, { url: gateUrl() + "?to=" + url }, settle(() => next()));
+}
+
 // ---- メッセージ(中身は JSON 文字列。同じ拡張の中からだけ受ける) ----
 export function on_message(handler) {
   api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
