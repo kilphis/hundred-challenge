@@ -65,15 +65,19 @@ const DP = (() => {
     y + (hash(Math.floor(y) + 7, Math.floor(x) + 3) - 0.5) * 2 * amp);
 
   // ---- スプライト ----
-  const sprite = (W, H) => ({ W, H, id: new Int16Array(W * H).fill(-1), rgb: new Uint8Array(W * H * 3), parts: [] });
+  const sprite = (W, H) => ({ W, H, id: new Int16Array(W * H).fill(-1), rgb: new Uint8Array(W * H * 3), parts: [], tf: { ox: 0, oy: 0, k: 0, y0: 0 } });
+  // 部品群の変換: 平行移動(ox,oy)+ y0 を支点にした傾き k(上ほど右へ k ドット/ドット)。以降の fill/stroke/stamp が「ローカル座標」で書ける
+  const setTf = (s, o) => { s.tf = { ox: 0, oy: 0, k: 0, y0: 0, ...o }; };
+  const loc = (t, x, y) => { const ly = y - t.oy; return [x - t.ox - t.k * (t.y0 - ly), ly]; };
+  const scr = (t, [x, y]) => [x + t.ox + t.k * (t.y0 - y), y + t.oy];
   const put = (s, i, c, id) => { s.rgb[i * 3] = c[0]; s.rgb[i * 3 + 1] = c[1]; s.rgb[i * 3 + 2] = c[2]; s.id[i] = id; };
 
   // 塗る。o: ol(輪郭する) flat(陰影なし) th(明/影のしきい値) light(光の向き) dither(影の境を市松に) tex(px,py,tone)=>トーン番号|rgb|null
   function fill(s, shape, mat, o = {}) {
     const { W, H } = s, id = s.parts.length;
     s.parts.push({ mat, ol: o.ol !== false });
-    const cov = []; let x0 = W, x1 = -1, y0 = H, y1 = -1;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (shape(x + 0.5, y + 0.5)) {
+    const cov = [], T = s.tf; let x0 = W, x1 = -1, y0 = H, y1 = -1;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (shape(...loc(T, x + 0.5, y + 0.5))) {
       cov.push(y * W + x);
       if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
     }
@@ -89,7 +93,7 @@ const DP = (() => {
         if (o.dither && t === 1 && sh < tlo + 0.18 && (px + py) % 2 === 0) t = 2;
       }
       let c = mat[t];
-      if (o.tex) { const r = o.tex(px, py, t); if (r != null) c = typeof r === 'number' ? mat[r] : r; }
+      if (o.tex) { const r = o.tex(px - T.ox, py - T.oy, t); if (r != null) c = typeof r === 'number' ? mat[r] : r; }
       put(s, i, c, id);
     }
     return id;
@@ -97,7 +101,7 @@ const DP = (() => {
 
   // 折り目・ハイライトの線。その部品のドットの上にだけ描く(はみ出さない)
   function stroke(s, id, pts, tone, r = 0.62) {
-    const segs = []; for (let k = 0; k + 1 < pts.length; k++) segs.push(capsule(pts[k], pts[k + 1], r));
+    const segs = [], q = pts.map(p => scr(s.tf, p)); for (let k = 0; k + 1 < q.length; k++) segs.push(capsule(q[k], q[k + 1], r));
     const c0 = typeof tone === 'number' ? s.parts[id].mat[tone] : tone;
     for (let y = 0; y < s.H; y++) for (let x = 0; x < s.W; x++) {
       const i = y * s.W + x;
@@ -108,6 +112,8 @@ const DP = (() => {
   // 小さな絵(目・口)をそのまま置く。rows の文字 → leg の色。flip で左右反転
   function stamp(s, x0, y0, rows, leg, flip = false) {
     const id = s.parts.length; s.parts.push({ mat: null, ol: false });
+    const cy = y0 + rows.length / 2, [sx, sy] = scr(s.tf, [x0, cy]);
+    x0 += Math.round(sx - x0); y0 += Math.round(sy - cy);
     rows.forEach((row, dy) => {
       for (let dx = 0; dx < row.length; dx++) {
         const ch = row[flip ? row.length - 1 - dx : dx], c = leg[ch];
@@ -145,5 +151,5 @@ const DP = (() => {
   }
 
   return { ramp, hash, hex2rgb, ellipse, capsule, poly, rect, or, and, minus, mirror, mirrorPts, fuzzy,
-           sprite, fill, stroke, stamp, finish, toCanvas };
+           sprite, setTf, fill, stroke, stamp, finish, toCanvas };
 })();
