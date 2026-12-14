@@ -1,0 +1,52 @@
+/* E 石壁の午後 — ref/raf01・raf02 の絵から。クリーム色の地・石積みの壁と段差・水色カーディガンと紺のズボンの色・茶色のボタン(アヒルのチャームは娘の絵にある)。
+   ぼかしと光は使わず、娘のドットと質感を揃える(角の欠けた窓は C と同じ手法)。色は先頭の変数に集める。 */
+.page[data-theme="e"] {
+  --girl-scale: 4;
+  --ink: #28335f; --navy: #2e4a82; --cardi: #a9c6ee; --cardi-d: #86aadf; --button: #6b4a2e;
+  --cream: #f4eedf; --paper: #fbf8ef; --stone: #cfc6b2; --mortar: #b5aa92; --duck: #f0a030;
+  color-scheme: light; background: var(--cream); color: var(--ink);
+  font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+
+  .bg { background:
+    linear-gradient(transparent calc(100% - 70px), #e3dac4 calc(100% - 70px) calc(100% - 66px), #d6ccb6 calc(100% - 66px)),
+    radial-gradient(ellipse at 30% 25%, #f9f4e6, var(--cream) 70%); }
+
+  /* 石積みの壁(娘の後ろ)と、足もとの影。壁は 88×88 のタイルを敷く */
+  .fx::before { content: ""; position: absolute; left: 0; top: 0; bottom: 70px; width: max(380px, calc(50% - 120px));
+    box-shadow: inset -8px 0 0 #b9ae98;
+    background:
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='88' height='88' shape-rendering='crispEdges'><rect width='88' height='88' fill='%23cfc6b2'/><rect x='0' y='0' width='88' height='3' fill='%23b5aa92'/><rect x='0' y='44' width='88' height='3' fill='%23b5aa92'/><rect x='0' y='3' width='3' height='41' fill='%23b5aa92'/><rect x='44' y='47' width='3' height='41' fill='%23b5aa92'/><rect x='6' y='6' width='28' height='4' fill='%23d9d1bf'/><rect x='50' y='50' width='30' height='4' fill='%23d9d1bf'/><rect x='58' y='30' width='10' height='4' fill='%23c2b8a2'/><rect x='14' y='72' width='12' height='4' fill='%23c2b8a2'/></svg>"); }
+  /* 地面と、娘の足もとの影(ぼかさない) */
+  .fx::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 66px;
+    background:
+      radial-gradient(ellipse 130px 11px at calc(50% - 310px) 38px, rgba(70, 60, 50, .22) 0 96%, transparent 100%),
+      repeating-linear-gradient(90deg, #0000 0 119px, #c9bfa9 119px 121px) 0 0 / 100% 100%,
+      #ddd4be; }
+
+  .girl canvas { filter: none; }
+
+  /* セリフ = 水色(カーディガン)の吹き出し。角の欠けた紺の縁 */
+  .line { padding: 12px 20px; font-size: 18px; background: var(--cardi);
+    box-shadow: 0 -3px 0 0 var(--ink), 0 3px 0 0 var(--ink), -3px 0 0 0 var(--ink), 3px 0 0 0 var(--ink), 8px 9px 0 0 rgba(46, 74, 130, .22); }
+
+  /* 返事のカード = 紙色の窓 */
+  .card { position: relative; padding: 8px 22px 18px; background: var(--paper);
+    box-shadow: 0 -3px 0 0 var(--ink), 0 3px 0 0 var(--ink), -3px 0 0 0 var(--ink), 3px 0 0 0 var(--ink), 8px 9px 0 0 rgba(46, 74, 130, .22); }
+  label, .ask { color: var(--navy); font-weight: 700; }
+  .sub { color: #5d6791; }
+  .error { color: #b4382c; }
+  .target { color: #9a927c; }
+
+  .field { padding: 8px 12px; background: #fff; border: 3px solid var(--ink); border-radius: 0; }
+  .field:focus { outline: 0; border-color: #4f7fd4; box-shadow: 4px 4px 0 var(--cardi); }
+  .review label { margin-top: 12px; color: var(--ink); font-size: 15px; }
+  .review textarea { height: 96px; resize: none; }
+
+  /* 分数 = 水色の札。選ぶと茶色のボタン(カーディガンのボタンの色) */
+  .choices button { padding: 5px 16px; color: var(--ink); background: var(--cardi); border: 3px solid var(--ink); border-radius: 0; }
+  .choices button.on { background: var(--button); border-color: var(--button); color: var(--paper); font-weight: 700; box-shadow: 3px 3px 0 var(--cardi-d); }
+  .go { padding: 9px 34px; border: 0; border-radius: 0; font-weight: 700; letter-spacing: .1em; color: #fff; background: var(--navy);
+    box-shadow: 0 -3px 0 0 var(--ink), 0 3px 0 0 var(--ink), -3px 0 0 0 var(--ink), 3px 0 0 0 var(--ink), 6px 7px 0 0 var(--cardi); }
+  .go:disabled { opacity: .4; box-shadow: 0 -3px 0 0 var(--ink), 0 3px 0 0 var(--ink), -3px 0 0 0 var(--ink), 3px 0 0 0 var(--ink); }
+  .big { font-size: 38px; font-weight: 700; color: var(--navy); }
+}

@@ -22,7 +22,7 @@ x.com を開くと、ジト目の娘のいる**ゲートページ**に飛ばさ�
 │   └─ ffi_chrome.mjs  ffi_dom.mjs  ffi_target.mjs  ffi_shim.mjs   JS 側(chrome.* を呼ぶのは ffi_chrome だけ / shim=拡張の外の仮の chrome)
 ├─ test/           gleeunit(状態機械・JSON・to の検査。36件)
 ├─ static/         拡張にそのまま入るもの: gate.html  gate.css(共通の骨組み)  gate.js  background.js  defs/lines.json(セリフ)
-│   ├─ themes/a.css b.css c.css d.css   見た目4つ(夜の窓辺/紙とインク/ピクセルの小部屋/夕景タイポ)。.page の data-theme で切替
+│   ├─ themes/a.css 〜 e.css   見た目5つ(夜の窓辺/紙とインク/ピクセルの小部屋/夕景タイポ/石壁の午後)。.page の data-theme で切替
 │   ├─ theme.js                  選んだテーマを当てる(storage.local の "theme"。Gleam の外)
 │   └─ options.html  options.css  options.js   設定ページ(見た目を選ぶ。見本は gate.html の .page を写して各テーマの CSS を当てる)
 ├─ check/          通しの確認(Python + Playwright): devpage_check.py(拡張の外)/ ext_check.py(本物の Chrome 拡張)
