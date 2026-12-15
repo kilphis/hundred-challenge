@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>しらゆきを歩かせる — 手法の比べ方</title>
+<style>
+  :root{--bg:#f6f4ef;--ink:#222;--sub:#666;--line:#d8d3c8;--acc:#4a7bd0;--good:#2f8f5b;--bad:#c0503a;--card:#fff}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.75 "Hiragino Sans",system-ui,sans-serif}
+  main{max-width:920px;margin:0 auto;padding:32px 20px 80px}
+  h1{font-size:26px;margin:0 0 4px} h2{font-size:19px;margin:40px 0 10px;border-left:5px solid var(--acc);padding-left:10px}
+  h3{font-size:16px;margin:18px 0 4px}
+  .lead{color:var(--sub)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:12px 0}
+  .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:#e8eefb;color:var(--acc);margin-right:6px}
+  table{border-collapse:collapse;width:100%;background:var(--card);font-size:14px}
+  th,td{border:1px solid var(--line);padding:6px 8px;vertical-align:top}
+  th{background:#efece4;text-align:left}
+  .o{color:var(--good);font-weight:bold}.x{color:var(--bad);font-weight:bold}.t{color:#a07a10;font-weight:bold}
+  .rec{border:2px solid var(--good);background:#f2faf5}
+  code{background:#ece8de;padding:1px 5px;border-radius:4px;font-size:13px}
+  canvas{background:#fff;border:1px solid var(--line);border-radius:8px;display:block;max-width:100%;touch-action:none}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0}
+  button{font:inherit;padding:3px 12px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer}
+  button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+  small{color:var(--sub)}
+</style>
+</head>
+<body><main>
+<h1>しらゆきを歩かせる — 手法の比べ方</h1>
+<p class="lead">2026-12-15 / day74。この先に「大きいものを押す」「段差に上る」「棒にぶら下がる」を足す前提で、どの作り方が向くかを整理する。</p>
+
+<h2>1. 定石:2Dキャラを動かす作り方は大きく4つ</h2>
+
+<div class="card"><h3><span class="tag">A</span>コマ絵(フレーム・バイ・フレーム/スプライトシート)</h3>
+歩き8枚、押す6枚…と、動きの1コマずつを全部絵で用意してパラパラ漫画のように切り替える。
+<br><b>強み</b>:絵の質がそのまま出る。服のしわや髪のなびきも、描いたとおりに動く。
+<br><b>弱み</b>:動き × 向き × コマ数だけ絵が要る。段差の高さが2種類あれば上る絵も2組要る。AI生成の絵は1枚ごとに顔・服・ドットの粒が少しずれるので、並べるとちらつく。</div>
+
+<div class="card"><h3><span class="tag">B</span>切り絵 + ボーン(カットアウト)</h3>
+1枚の絵を頭・胴・上腕・前腕・太もも・すね・靴に切り分け、骨(ボーン)に貼って回す。<b>これまでの百チャレの「パーツを関数で描く」の、絵を手で描く代わりに高解像の絵そのものを切って使う版</b>。
+<br><b>強み</b>:絵は1組で、動きはいくつでも足せる。
+<br><b>弱み</b>:関節で絵の継ぎ目が割れる・重なる。袖やズボンが「曲がる」のではなく「折れる」。腕に隠れていた胴の部分などは描き足しが要る。</div>
+
+<div class="card"><h3><span class="tag">C</span>メッシュ変形(スキニング)</h3>
+B の部品を細かい三角形の網(メッシュ)にして、頂点ごとに「どの骨にどれだけ付いていくか(ウェイト)」を塗る。肘や膝の近くの頂点は2本の骨の間をなめらかに補間されるので、<b>袖やズボンが曲がる</b>。プロの2Dゲームの多くはこれ(B+C)。
+<br><b>強み</b>:B の継ぎ目問題が消える。布の厚みが残る。
+<br><b>弱み</b>:ウェイトを塗る手間(ここは人の手と目の仕事)。</div>
+
+<div class="card"><h3><span class="tag">D</span>IK(逆運動学)と手続き的な動き</h3>
+「手をこの棒の位置に」「足をこの段の上に」と<b>手足の先の行き先</b>だけを決めると、肩・肘(股・膝)の角度を逆算してくれる。B/C の骨に重ねて使う。day41 の歩く灯籠で使ったもの。
+<br><b>強み</b>:段差の高さ・棒の位置・箱の大きさが変わっても、同じ仕組みで手足が届く。
+<br><b>弱み</b>:それだけでは「人らしいタイミング」は出ないので、体の上下や前傾はキーフレーム(手で打った姿勢)と組み合わせる。</div>
+
+<p><small>ほかに「3Dモデルを作ってトゥーン描画で2Dに見せる」「AI動画を作ってコマを抜く」もある。前者は絵の再現が大仕事、後者はコマごとの揺れが A よりさらに大きく、段差の高さに合わせることもできないので、今回は外す。</small></p>
+
+<h2>2. 今回の条件で何が効くか</h2>
+<table>
+<tr><th>条件</th><th>A コマ絵</th><th>B 切り絵</th><th>B+C+D メッシュ+IK</th></tr>
+<tr><td>歩く</td><td class="o">◎ 8枚で最良の見た目</td><td class="t">△ 膝で折れる</td><td class="o">○ 曲がる</td></tr>
+<tr><td>大きいものを押す</td><td class="t">△ 箱の高さごとに絵</td><td class="t">△</td><td class="o">◎ 手を箱の面に固定(IK)、体は前傾のキーフレーム</td></tr>
+<tr><td>段差に上る</td><td class="x">× 段の高さごとに絵</td><td class="t">△</td><td class="o">◎ 足先を段の上に置く(IK)</td></tr>
+<tr><td>棒にぶら下がる</td><td class="t">△ 腕を上げた絵が要る</td><td class="t">△ 肩の継ぎ目が目立つ</td><td class="o">○ 手を棒に固定(IK)。腕を上げた袖は描き足し</td></tr>
+<tr><td>AI生成の絵との相性</td><td class="x">× 1枚ずつずれる</td><td class="o">○ 1組でよい</td><td class="o">○ 1組でよい</td></tr>
+<tr><td>ドット絵調</td><td class="o">◎</td><td class="t">△ 回すと粒が崩れる</td><td class="t">△ 同左 → 対策は下</td></tr>
+</table>
+
+<h3>ドット絵調の注意</h3>
+手持ちの絵は、高解像だけどドットの粒が見える絵柄。部品を回すと粒が斜めになり、にじむ。<b>定石は「小さい画面(例: 粒1つ=1画素の大きさ)に描いてから、整数倍に拡大して表示する」</b>。こうすると回しても粒の大きさがそろう。day73 で作った 64/128/元 の解像度比べがそのまま使える。
+
+<h3>素材で足りないもの</h3>
+手持ちの絵は「手をポケットに入れた立ち姿」「座り姿」で、<b>腕と脚が胴から離れて見える絵が無い</b>。B/C/D のどれでも、次の1枚が要る:
+<ul>
+<li>横向き(または斜め)で、腕を下ろし、脚を少し開いた立ち姿</li>
+<li>部品ごとに切ったとき、腕に隠れていた胴・脚に隠れていた反対の脚を描き足したもの</li>
+<li>棒にぶら下がるなら、腕を上げたときの袖口と脇(差し替え用の部品)</li>
+</ul>
+
+<h2>3. 触ってみる:2本骨の IK</h2>
+<p>緑の点(手の行き先)をドラッグ。上腕と前腕の長さは決まっていて、肘の角度だけが計算で決まる。「棒」「段差」「箱」は、この行き先を物の位置に置くだけ。</p>
+<div class="row"><button data-m="free" class="on">自由</button><button data-m="bar">棒にぶら下がる</button><button data-m="step">段差に足を置く</button><button data-m="box">箱を押す</button></div>
+<canvas id="ik" width="860" height="360"></canvas>
+<small>実物では、この骨に腕の絵(メッシュ)を貼る。肘付近の頂点は上腕と前腕の両方に付いていくので、袖が折れずに曲がる。</small>
+
+<h2 >4. 推し</h2>
+<div class="card rec">
+<b>B+C+D:絵を切って骨に貼り、メッシュで曲げ、手足の行き先は IK で決める。顔と手だけはコマ絵で差し替える(ハイブリッド)。</b>
+<ul>
+<li>歩きは、骨の姿勢を4〜8個キーフレームで打って補間する。足が地面を滑らないように、接地中の足だけ IK で地面に留める。</li>
+<li>押す・上る・ぶら下がるは「キーフレームの姿勢 + 手足の IK 目標を物に付ける」で作る。新しいアクションを足すたびに要るのは<b>絵ではなく姿勢と目標</b>。</li>
+<li>表情・手の形(握る/開く)・腕を上げた袖だけは差し替え部品にする。ここは変形よりコマ絵が勝つ。</li>
+<li>表示は小さい画面に描いて整数倍拡大(ドットの粒をそろえる)。</li>
+</ul>
+<b>A のコマ絵を選ぶのが良いのは</b>:動きが歩くだけで、絵を描く(または生成して手で直す)時間がたっぷりある場合。今回の予定(段差の高さ・棒の位置が変わる)には向かない。
+</div>
+
+<h2>5. 道具の候補(まだ百チャレで使っていないもの)</h2>
+<table>
+<tr><th>道具</th><th>どう作るか</th><th>向き</th></tr>
+<tr><td><b>Godot 4 の Skeleton2D + Polygon2D</b></td><td>エディタで絵の上にポリゴンを切り、骨を置き、ウェイトを筆で塗る。IK は 2本骨 IK の部品を骨に付ける(実験扱いの機能)。動きの切り替えは AnimationTree の状態機械。day57 は Godot の音だけで、2D の骨は未使用。</td><td>ゲームとして完成させたいとき。押す・上る・ぶら下がるの切り替えまで一式ある。</td></tr>
+<tr><td><b>Rive</b></td><td>ブラウザのエディタで骨・メッシュ・IK・状態機械を作り、Web(JS)用のランタイムで動かす。</td><td>エディタで手を動かして作りたいとき。無料枠でどこまで書き出せるかは始める前に確かめる。</td></tr>
+<tr><td><b>自作(TypeScript + WebGL など)</b></td><td>メッシュの頂点をウェイトで動かす計算(線形ブレンドスキニング)と2本骨 IK を自分で書く。ウェイトは自作の塗りパネルで塗る。</td><td>仕組みそのものを学びたいとき。手間は一番大きい。</td></tr>
+</table>
+<p><small>どれでも共通:最初の1日は「部品シートの用意 → 歩きだけ」までが目安。押す・上る・ぶら下がるは別の日に、同じ骨に足していく。</small></p>
+</main>
+<script>
+const cv=document.getElementById('ik'),g=cv.getContext('2d');
+const S={x:300,y:150},L1=95,L2=90;let T={x:420,y:230},mode='free',drag=false;
+const props={free:null,bar:{t:{x:330,y:60}},step:{t:{x:380,y:268}},box:{t:{x:470,y:170}}};
+document.querySelectorAll('button[data-m]').forEach(b=>b.onclick=()=>{document.querySelectorAll('button[data-m]').forEach(x=>x.classList.remove('on'));b.classList.add('on');mode=b.dataset.m;if(props[mode])T={...props[mode].t};draw()});
+function solve(){let dx=T.x-S.x,dy=T.y-S.y,d=Math.hypot(dx,dy);d=Math.min(d,L1+L2-0.01);d=Math.max(d,Math.abs(L1-L2)+0.01);
+ const a=Math.atan2(dy,dx),c=(L1*L1+d*d-L2*L2)/(2*L1*d),b=Math.acos(Math.max(-1,Math.min(1,c)));
+ const th=a-b,E={x:S.x+L1*Math.cos(th),y:S.y+L1*Math.sin(th)};const ph=Math.atan2(T.y-E.y,T.x-E.x);
+ return{E,H:{x:E.x+L2*Math.cos(ph),y:E.y+L2*Math.sin(ph)}}}
+function draw(){g.clearRect(0,0,cv.width,cv.height);
+ g.fillStyle='#e9e4d8';g.fillRect(0,300,cv.width,60);
+ if(mode==='bar'){g.strokeStyle='#777';g.lineWidth=8;g.beginPath();g.moveTo(150,60);g.lineTo(700,60);g.stroke()}
+ if(mode==='step'){g.fillStyle='#bdb5a3';g.fillRect(340,270,260,30)}
+ if(mode==='box'){g.fillStyle='#c9a46b';g.fillRect(470,110,200,190)}
+ g.fillStyle='#bcd3f3';g.beginPath();g.ellipse(S.x-20,S.y+40,40,70,0,0,7);g.fill();
+ const {E,H}=solve();
+ [[S,E,'#6f9be0',26],[E,H,'#8fb3ea',22]].forEach(([p,q,c,w])=>{g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);g.stroke()});
+ [S,E,H].forEach(p=>{g.fillStyle='#234';g.beginPath();g.arc(p.x,p.y,5,0,7);g.fill()});
+ g.fillStyle='#2f8f5b';g.beginPath();g.arc(T.x,T.y,10,0,7);g.fill();
+ g.fillStyle='#555';g.font='13px sans-serif';g.fillText('肩(固定)',S.x-30,S.y-14);g.fillText('肘(計算で決まる)',E.x+10,E.y-8);g.fillText('行き先',T.x+14,T.y+4)}
+function pos(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}}
+cv.onpointerdown=e=>{const p=pos(e);if(Math.hypot(p.x-T.x,p.y-T.y)<30){drag=true;cv.setPointerCapture(e.pointerId)}};
+cv.onpointermove=e=>{if(drag){T=pos(e);draw()}};cv.onpointerup=()=>drag=false;
+draw();
+</script>
+</body></html>

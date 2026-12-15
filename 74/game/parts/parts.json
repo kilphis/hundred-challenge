@@ -1,0 +1,68 @@
+{
+ "head": {
+  "w": 57,
+  "h": 72,
+  "sheet_x": 144,
+  "sheet_y": 12
+ },
+ "torso": {
+  "w": 59,
+  "h": 90,
+  "sheet_x": 77,
+  "sheet_y": 72
+ },
+ "arm_up_far": {
+  "w": 29,
+  "h": 48,
+  "sheet_x": 38,
+  "sheet_y": 79
+ },
+ "arm_up_near": {
+  "w": 26,
+  "h": 44,
+  "sheet_x": 219,
+  "sheet_y": 81
+ },
+ "hips": {
+  "w": 53,
+  "h": 43,
+  "sheet_x": 147,
+  "sheet_y": 86
+ },
+ "arm_lo_near": {
+  "w": 26,
+  "h": 51,
+  "sheet_x": 227,
+  "sheet_y": 125
+ },
+ "arm_lo_far": {
+  "w": 26,
+  "h": 54,
+  "sheet_x": 32,
+  "sheet_y": 126
+ },
+ "thigh_near": {
+  "w": 29,
+  "h": 56,
+  "sheet_x": 179,
+  "sheet_y": 127
+ },
+ "thigh_far": {
+  "w": 33,
+  "h": 55,
+  "sheet_x": 142,
+  "sheet_y": 129
+ },
+ "shin_near": {
+  "w": 38,
+  "h": 66,
+  "sheet_x": 182,
+  "sheet_y": 183
+ },
+ "shin_far": {
+  "w": 31,
+  "h": 69,
+  "sheet_x": 135,
+  "sheet_y": 184
+ }
+}

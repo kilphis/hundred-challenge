@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://bg_cafe.png" id="bg"]
+[ext_resource type="Script" path="res://walk.gd" id="walk"]
+[ext_resource type="PackedScene" path="res://rig.tscn" id="rig"]
+[ext_resource type="Script" path="res://debug_draw.gd" id="dbg"]
+
+[node name="Main" type="Node2D"]
+
+[node name="Background" type="Sprite2D" parent="."]
+texture = ExtResource("bg")
+centered = false
+
+[node name="Player" type="Node2D" parent="."]
+position = Vector2(400, 430)
+script = ExtResource("walk")
+
+[node name="Shirayuki" parent="Player" instance=ExtResource("rig")]
+
+[node name="Debug" type="Node2D" parent="Player"]
+visible = false
+script = ExtResource("dbg")
+
+[node name="Help" type="Label" parent="."]
+offset_left = 6.0
+offset_top = 4.0
+text = "←→ 歩く   Shift 走る   S スロー   B 骨"
