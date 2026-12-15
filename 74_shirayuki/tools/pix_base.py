@@ -1,4 +1,4 @@
-"""立ち絵(stand.jpg)を 34×96・12 色のドット絵に落とし、文字の絵(1文字=1ドット)にする。下ごしらえ専用。
+"""立ち絵(stand.png)を 34×96・12 色のドット絵に落とし、文字の絵(1文字=1ドット)にする。下ごしらえ専用。
 
 uv run --no-project --with pillow --with numpy --with scipy tools/pix_base.py
 出力: pix/base_auto.txt(文字の絵)と pix/palette.txt(文字 → 色)

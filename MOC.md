@@ -81,6 +81,6 @@ tags: [100日チャレンジ]
 > - [x] Day 70 [[70_hundred_challenge/70_sinsy/okimochi|70_sinsy]] — Sinsy で歌わせる(英語の男声低音を、つまみを動かしながら聴き比べる。Python)
 > - [x] Day 71 [[70_hundred_challenge/71_kakusu/okimochi|71_kakusu]] — かくす(写真の個人情報を端末の中で隠す静的ページ。素の JS)
 > - [x] Day 72 [[70_hundred_challenge/72_utafu/okimochi|72_utafu]] — うたふ(英語の歌の「つなぐ・伸ばす・落とす」記号を歌詞に付ける。ruby.wasm)
-> - [ ] Day 73 [[70_hundred_challenge/73_x_gate/okimochi|73_x_gate]] — X ゲート(x.com の入口に、ジト目の娘のいるゲートページを挟む。目的と時間を答えると入れる。Chrome・Firefox の拡張。Gleam → JS)
-> - [ ] Day 74 [[70_hundred_challenge/74/okimochi|74]] — 74
-> - [ ] Day 75 [[70_hundred_challenge/75/okimochi|75]] — 75
+> - [x] Day 73 [[70_hundred_challenge/73_x_gate/okimochi|73_x_gate]] — X ゲート(x.com の入口に、ジト目の娘のいるゲートページを挟む。目的と時間を答えると入れる。Chrome・Firefox の拡張。Gleam → JS)
+> - [x] Day 74 [[70_hundred_challenge/74_shirayuki/okimochi|74_shirayuki]] — しらゆきを歩かせる(ドット絵の少女を骨と IK で歩かせる。Godot 4.7)
+> - [x] Day 75 [[70_hundred_challenge/75_kaggle_cmi/okimochi|75_kaggle_cmi]] — Kaggle に挑む(手首センサの波形から動作を判別する CMI。共立の医学・スポーツデータの本を読みながら。R + qmd)

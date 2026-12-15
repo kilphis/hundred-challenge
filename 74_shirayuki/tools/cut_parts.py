@@ -11,7 +11,7 @@ from PIL import Image
 from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "parts.jpeg"
+SRC = ROOT / "parts.png"
 OUT = ROOT / "game" / "parts"
 DOT = 6.62  # シートのドット1粒の幅(FFT で測った)
 PAD = 2     # 部品のまわりに足す透明の余白(ドット)

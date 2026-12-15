@@ -11,7 +11,7 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "stand.jpg"
+SRC = ROOT / "stand.png"
 
 
 def load_fg():

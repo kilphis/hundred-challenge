@@ -1,8 +1,9 @@
 # pix — しらゆきのドット絵のコマを Claude が作る仕組み
 
-決めたこと(2026-12-15): 大きさは **34×96・12 色**(比較は [[70_hundred_challenge/74/pix/compare/index.html|compare/index.html]] の C)。
+決めたこと(2026-12-15): 大きさは **34×96・12 色**(比較は [[70_hundred_challenge/74_shirayuki/pix/compare/index.html|compare/index.html]] の C)。
 輪郭がうまく直らなければ A(105×300・32 色、今の部品 11 枚を置いて組む)に切り替える。
 手本にした記事: pixelartlab「ドット絵アニメーションの作り方」。要点は、1px の差を意図して積むこと、止める部位と揺らす部位を分けること、コマ数より止める時間で見せること。
+記事の要約は [[70_hundred_challenge/74_shirayuki/pix/article_dot_anime.md|article_dot_anime.md]]。見た目を手入れする前に必ず読む。
 
 ## ファイル
 

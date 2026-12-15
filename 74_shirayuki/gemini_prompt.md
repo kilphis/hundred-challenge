@@ -1,6 +1,6 @@
 # Gemini への頼み方(部品に切るための絵)
 
-決めたこと(2026-12-15): 道具は Godot 4 の 2D 骨(Skeleton2D + Polygon2D + IK)、向きは斜め(3/4)、絵はユーザーが Gemini で作る。手法の比較は [[70_hundred_challenge/74/walk_methods.html|walk_methods.html]]。
+決めたこと(2026-12-15): 道具は Godot 4 の 2D 骨(Skeleton2D + Polygon2D + IK)、向きは斜め(3/4)、絵はユーザーが Gemini で作る。手法の比較は [[70_hundred_challenge/74_shirayuki/walk_methods.html|walk_methods.html]]。
 
 背景をマゼンタ一色にするのは、Claude が色で背景を抜いて、部品を自動で切り出すため(キャラに無い色)。
 
