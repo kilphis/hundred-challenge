@@ -197,5 +197,5 @@ write_submission(fit_glm(f_mine), train2, test2, "submissions/02_mine.csv")
 ```{bash}
 #| label: submit
 #| eval: false
-./submit.sh submissions/02_mine.csv "何を変えたか"
+./submit.sh titanic submissions/02_mine.csv "何を変えたか"
 ```

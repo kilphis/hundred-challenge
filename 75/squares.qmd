@@ -1,0 +1,221 @@
+---
+title: "正方形を正方形に詰める(Kaggle: Squares in Squares)"
+subtitle: "授業の R 環境のまま(追加パッケージなし)。道具は Claude、詰め方の発想と探索はあなた"
+date: 2026-12-15
+lang: ja
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    embed-resources: true
+    fig-width: 6.2
+    fig-height: 5
+execute:
+  warning: false
+  message: false
+---
+
+## 題材
+
+<https://www.kaggle.com/competitions/squares-in-squares>(Google 主催、2026-10-21 〜 2027-07-18、賞金 5 万ドル、1日10回まで提出できる)
+
+- **問い**: 各 n = 1, 2, …, 1000 について、**1辺 1 の正方形を n 個**、重ならないように置く(**回転してよい**)。それらをすっぽり囲む外側の正方形の一辺 `L` を、できるだけ小さくする。
+- **点**: パズル n ごとに `L / √n − 1`、全部の n の合計(**小さいほど良い**)。`√n` は「n 個の面積をぴったり合わせたときの一辺」なので、点は「無駄の割合」。
+- **出すもの**: 各正方形の中心 `(x, y)` と回転角 `angle`(ラジアン)の表。`L` は出さず、置いた正方形から測られる。
+- **部分提出ができる。** 出さなかった n は、格子詰め(`ceiling(√n)` 辺)の点がつく。だから「n = 5 だけ」改善した提出も有効。
+- 機械学習ではなく、**幾何の発想と探索**の勝負。Kaggle の入門コンペ(Titanic)がつまらなかったので、開催中のコンペから選び直した(`titanic.qmd` と `log.md` は記録として残してある)。
+
+::: {.callout-warning}
+## 先に1回だけ、あなたの操作が要る
+データのダウンロードも提出も、**参加ルールの承諾**が済むまで通らない(いまは `You don't have access to this resource` で止まる)。<https://www.kaggle.com/competitions/squares-in-squares/rules> でルールを読んで承諾すること。賞金に入った場合は成果を**オープンソースで公開する条件**(データは CC0)がある。承諾は法的な同意なので Claude は代わりにしない。
+:::
+
+## このファイルの使い方
+
+- **§4「あなたの番」だけを書き換える。** それ以外は Claude の担当(検証・作図・提出ファイルの書き出し)。
+- 実行は `quarto render squares.qmd`、または VS Code でチャンクごとに ▶。
+- 記録は `log_squares.md` に1行ずつ。提出は §5。
+- 詰まったら、答えではなく**ヒント**を Claude に頼む(置き方の答えは、頼まれるまで出さない)。
+
+## 1. 点の計算と、格子詰めの基準線
+
+```{r}
+#| label: grid
+grid_L     <- function(n) ceiling(sqrt(n))             # 格子詰めの一辺
+score_of   <- function(L, n) L / sqrt(n) - 1           # パズル n の点
+grid_score <- function(n) score_of(grid_L(n), n)
+
+round(sapply(c(1, 2, 3, 4, 5, 6, 7, 10, 11, 17, 26, 50), grid_score), 3) |>
+  setNames(c(1, 2, 3, 4, 5, 6, 7, 10, 11, 17, 26, 50))
+sum(grid_score(1:1000))
+```
+
+- n が平方数(1, 4, 9, …)なら格子詰めがぴったりで、点は 0。これ以上は下がらない。
+- **何も出さないときの合計は約 `r round(sum(grid_score(1:1000)), 1)`**(1000問の合計)。ここから、n を1つずつ改善して引いていく。
+
+```{r}
+#| label: waste
+#| fig-cap: "格子詰めの点(無駄の割合)。n = k² + 1 の直後が山になる"
+#| fig-height: 3.2
+plot(1:60, grid_score(1:60), type = "h", lwd = 3, col = "#2f6f8f",
+     xlab = "n", ylab = "L / sqrt(n) - 1  (grid)")
+```
+
+山の高い n(2, 5, 10, 17, 26, …)ほど、格子詰めが無駄を出している。**ただし、山が高い = 改善できる、ではない**(n = 2, 3 は L = 2 より小さくできないことが知られている)。
+
+## 2. 道具(Claude 担当): 検証・作図
+
+採点コード(Kaggle が公開している metric notebook)に合わせてある。要点:
+
+- 重なり判定は、**2枚の正方形が分離軸で離れているか**(SAT)。誤差の許容は `1e-8`。
+- 重なりが `1e-8` 以内の「接している」組は、あとで**厳密な区間演算**で判定される。**辺が真に接している**だけなら通るが、10進に丸めた**傾いた接触**は、ほんの少し重なって落ちることがある。→ 傾いた接触は **`1e-7` 以上すき間を空けて**出すと安全(L は 1e-7 くらいしか増えない)。
+- 重なった n は、無効として**格子詰めの点に戻される**(エラーにはならない)。だから**出す前に必ずここで検証する**。
+- `L` は、4隅すべての `max(x の幅, y の幅)`。位置にはよらない。
+
+```{r}
+#| label: tools
+# 回転した単位正方形の4隅(中心 (x, y)、角 a ラジアン)
+corners <- function(x, y, a) {
+  dx <- c(-0.5, 0.5, 0.5, -0.5); dy <- c(-0.5, -0.5, 0.5, 0.5)
+  cbind(x + cos(a) * dx - sin(a) * dy, y + sin(a) * dx + cos(a) * dy)
+}
+
+# 2枚の関係: "separated"(離れている) / "overlapping"(重なっている) / "undecided"(接している)
+pair_status <- function(p, q, tol = 1e-8) {
+  axes <- rbind(c(cos(p$angle), sin(p$angle)), c(-sin(p$angle), cos(p$angle)),
+                c(cos(q$angle), sin(q$angle)), c(-sin(q$angle), cos(q$angle)))
+  cp <- corners(p$x, p$y, p$angle); cq <- corners(q$x, q$y, q$angle)
+  min_ov <- Inf
+  for (i in 1:4) {
+    a <- cp %*% axes[i, ]; b <- cq %*% axes[i, ]
+    ov <- min(max(a), max(b)) - max(min(a), min(b))
+    if (ov < -tol) return("separated")
+    min_ov <- min(min_ov, ov)
+  }
+  if (min_ov > tol) "overlapping" else "undecided"
+}
+
+# 全ペアを調べる。中心が √2 より離れていれば、回転していても重ならない
+check_packing <- function(p) {
+  n <- nrow(p); res <- character(0); bad <- NULL
+  for (i in seq_len(n - 1)) for (j in (i + 1):n) {
+    if ((p$x[i] - p$x[j])^2 + (p$y[i] - p$y[j])^2 > 2 + 1e-6) next
+    s <- pair_status(p[i, ], p[j, ])
+    if (s != "separated") res <- c(res, s)
+    if (s == "overlapping") bad <- rbind(bad, c(i - 1, j - 1))
+  }
+  list(overlap = sum(res == "overlapping"), touch = sum(res == "undecided"), pairs = bad)
+}
+
+side_L <- function(p) {
+  cs <- do.call(rbind, lapply(seq_len(nrow(p)), function(i) corners(p$x[i], p$y[i], p$angle[i])))
+  max(diff(range(cs[, 1])), diff(range(cs[, 2])))
+}
+
+plot_packing <- function(p, main = "") {
+  cs <- lapply(seq_len(nrow(p)), function(i) corners(p$x[i], p$y[i], p$angle[i]))
+  all <- do.call(rbind, cs)
+  x0 <- min(all[, 1]); y0 <- min(all[, 2]); L <- side_L(p)
+  op <- par(mar = c(2, 2, 2.2, 1)); on.exit(par(op))
+  plot(NA, xlim = c(x0 - 0.1, x0 + L + 0.1), ylim = c(y0 - 0.1, y0 + L + 0.1), asp = 1,
+       xlab = "", ylab = "", main = main)
+  rect(x0, y0, x0 + L, y0 + L, border = "#b4572d", lty = 2, lwd = 2)
+  for (i in seq_along(cs)) {
+    polygon(cs[[i]], col = adjustcolor("#2f6f8f", 0.35), border = "#2f6f8f")
+    text(p$x[i], p$y[i], i - 1, cex = 0.8)
+  }
+}
+
+grid_packing <- function(n) {
+  k <- grid_L(n); i <- seq_len(n) - 1
+  data.frame(x = i %% k + 0.5, y = i %/% k + 0.5, angle = 0)
+}
+
+# 検証 + 点 + 図(n = nrow(p))
+report <- function(p, main = NULL) {
+  n <- nrow(p); L <- side_L(p); chk <- check_packing(p)
+  cat(sprintf("n = %d   L = %.6f   点 = %.5f   (格子詰め L = %d, 点 %.5f)\n",
+              n, L, score_of(L, n), grid_L(n), grid_score(n)))
+  cat(sprintf("重なり %d 組(0 でないと無効)/ 接している %d 組\n", chk$overlap, chk$touch))
+  if (chk$overlap > 0) cat("重なっている正方形の番号:", paste(apply(chk$pairs, 1, paste, collapse = "-"), collapse = ", "), "\n")
+  plot_packing(p, main = if (is.null(main)) sprintf("n = %d,  L = %.5f", n, L) else main)
+  invisible(chk)
+}
+```
+
+格子詰め(n = 5)を、この道具に通してみる。
+
+```{r}
+#| label: demo-grid
+#| fig-cap: "n = 5 の格子詰め(L = 3)。3×3 の9マスのうち4マスが空いている"
+invisible(report(grid_packing(5)))
+```
+
+## 3. 提出ファイルの書き出し(Claude 担当)
+
+```{r}
+#| label: write
+# packs: list(`5` = data.frame(x, y, angle), ...)。名前が n。
+# 重なりのある n と、格子詰めより悪い n は、自動で外す(部分提出でよい)
+write_submission <- function(packs, path) {
+  rows <- NULL
+  for (nm in names(packs)) {
+    p <- packs[[nm]]; n <- as.integer(nm)
+    chk <- check_packing(p)
+    if (nrow(p) != n || anyNA(p) || chk$overlap > 0) { message("外した(無効): n = ", n); next }
+    if (side_L(p) >= grid_L(n) - 1e-9) { message("外した(格子詰めと同じか悪い): n = ", n); next }
+    rows <- rbind(rows, data.frame(n = n, square_id = seq_len(n) - 1, x = p$x, y = p$y, angle = p$angle))
+  }
+  if (is.null(rows)) { message("出せる n がありません"); return(invisible(NULL)) }
+  out <- data.frame(id = seq_len(nrow(rows)) - 1, n = rows$n, square_id = rows$square_id,
+                    x = sprintf("%.15f", rows$x), y = sprintf("%.15f", rows$y),
+                    angle = sprintf("%.15f", rows$angle))
+  dir.create(dirname(path), showWarnings = FALSE)
+  write.csv(out, path, row.names = FALSE, quote = FALSE)
+  message("書いた: ", path, "(n = ", paste(sort(unique(rows$n)), collapse = ", "), ")")
+}
+```
+
+## 4. あなたの番
+
+**ここだけ書き換える。** 1度に1つの n を選び、`pack_mine()` の中で正方形の位置と角度を決める。
+
+- `x`, `y` は正方形の**中心**、`angle` は**ラジアン**(45度 = `pi / 4`)。ベクトルで `c(...)` と並べて書く。
+- まず n = 5 から。格子詰めは L = 3 だが、**それより小さい詰め方が知られている**(上の図は9マスのうち4マスが空いている)。
+- `report()` が「重なり 0 組」で、L が格子詰めより小さければ、有効な改善。数字が出るたびに図で確かめる。
+- 接している組が出たら、傾いた接触は **`1e-7` ほどすき間を空ける**。
+- 手で置けなくなったら、**乱数や焼きなまし**で探す道もある(Claude に頼めば検証済みの探索の枠を作る。ただし詰め方の発想はあなたの担当)。
+
+```{r}
+#| label: mine
+#| fig-cap: "あなたの詰め方(最初は格子詰めのまま)"
+n_mine <- 5
+
+pack_mine <- function(n) {
+  p <- grid_packing(n)
+  # ↓ ここを書き換える。例: p$x[5] <- ...;  p$angle[5] <- pi / 4
+  p
+}
+
+mine <- pack_mine(n_mine)
+invisible(report(mine))
+```
+
+## 5. 提出
+
+`report()` で重なりが 0 で、L が格子詰めより小さくなった n だけを出す。**改善した n を `packs` に足していく**(`list("5" = pack_mine(5), "10" = ...)`)。
+
+```{r}
+#| label: write-run
+#| eval: false
+packs <- list("5" = pack_mine(5))
+write_submission(packs, "submissions/sq_01.csv")
+```
+
+```{bash}
+#| label: submit
+#| eval: false
+./submit.sh squares-in-squares submissions/sq_01.csv "n=5 の詰め方を変えた"
+```
+
+提出したら `log_squares.md` に「変えた n・L・点・気づき」を1行足す。公開スコア = 全1000問の合計なので、1つの n を直した効果は小さい(n = 5 の格子詰めの点は約 0.34 で、1000問の合計の中では小さな一部)。**「改善できた」ことは、`report()` の L で確かめる。**
