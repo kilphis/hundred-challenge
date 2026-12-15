@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://bg_cafe.png" id="bg"]
+[ext_resource type="Script" path="res://pix_play.gd" id="play"]
+
+[node name="Pix" type="Node2D"]
+
+[node name="Background" type="Sprite2D" parent="."]
+texture = ExtResource("bg")
+centered = false
+
+[node name="Player" type="Node2D" parent="."]
+script = ExtResource("play")
+
+[node name="Help" type="Label" parent="."]
+offset_left = 6.0
+offset_top = 4.0
+text = "←→ 動く   R 焼き直しを読み直す   1 待機"

@@ -1,0 +1,20 @@
+# 待機 4 コマ。記事の型: 基準 → 1px上 → 基準 → 1px下、止める時間は 1:1:2:1
+# 腰から上(upper)だけを動かし、脚と靴は地面に置いたまま。髪先と手(lag)は体に 1 コマ遅れる(その場に残す)
+fps = 5                       # hold 1 = 0.2 秒
+guides = { eye = 13, waist = 56 }
+
+[[frame]]
+hold = 1
+ops = []
+
+[[frame]]
+hold = 1
+ops = [ { move = "upper", dy = -1 }, { move = "lag", dy = 1 } ]
+
+[[frame]]
+hold = 2
+ops = []
+
+[[frame]]
+hold = 1
+ops = [ { move = "upper", dy = 1 }, { move = "lag", dy = -1 } ]
