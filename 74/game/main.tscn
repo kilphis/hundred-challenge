@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://walk.gd" id="walk"]
 [ext_resource type="PackedScene" path="res://rig.tscn" id="rig"]
 [ext_resource type="Script" path="res://debug_draw.gd" id="dbg"]
+[ext_resource type="Script" path="res://dots.gd" id="dots"]
 
 [node name="Main" type="Node2D"]
 
@@ -17,6 +18,9 @@ script = ExtResource("walk")
 
 [node name="Shirayuki" parent="Player" instance=ExtResource("rig")]
 
+[node name="Dots" type="Node2D" parent="Player"]
+script = ExtResource("dots")
+
 [node name="Debug" type="Node2D" parent="Player"]
 visible = false
 script = ExtResource("dbg")
@@ -24,4 +28,4 @@ script = ExtResource("dbg")
 [node name="Help" type="Label" parent="."]
 offset_left = 6.0
 offset_top = 4.0
-text = "←→ 歩く   Shift 走る   S スロー   B 骨"
+text = "←→ 歩く   Shift 走る   S スロー   B 骨   P ドット/なめらか"

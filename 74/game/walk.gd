@@ -19,10 +19,16 @@ var dir := 1.0
 var run := 0.0       # 0 = 歩き, 1 = 走り
 var slow := false
 var t := 0.0
+var dot := true      # true = ドットの決まりを守って描く(dots.gd)、false = メッシュでなめらかに
+var tick := 0.0      # ドット描きの段々の時計
+var x := 0.0         # 体の位置(小数)。描くときだけ整数に丸める
 var force_axis := 0.0  # 確認用(check.gd)。0 以外ならキー入力の代わりに使う
 
 
 func _ready() -> void:
+	x = position.x
+	$Dots.setup($Shirayuki)
+	set_dot(dot)
 	for b in skel.find_children("*", "Bone2D", true, false):
 		bone[b.name] = b
 		rest_rot[b.name] = b.rotation
@@ -42,6 +48,8 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode == KEY_S:
 			slow = not slow
+		elif e.keycode == KEY_P:
+			set_dot(not dot)
 		elif e.keycode == KEY_B:
 			$Debug.visible = not $Debug.visible
 
@@ -56,17 +64,33 @@ func _process(delta: float) -> void:
 	var want := absf(ax) * (D.RUN_SPEED if running else D.WALK_SPEED)
 	speed = move_toward(speed, want, D.ACCEL * dt)
 	run = clampf((speed - D.WALK_SPEED) / (D.RUN_SPEED - D.WALK_SPEED), 0.0, 1.0)
-	position.x += dir * speed * dt
-	if position.x > D.SCREEN_W + D.MARGIN:
-		position.x = -D.MARGIN
-	elif position.x < -D.MARGIN:
-		position.x = D.SCREEN_W + D.MARGIN
-	scale.x = dir
+	x += dir * speed * dt
+	if x > D.SCREEN_W + D.MARGIN:
+		x = -D.MARGIN
+	elif x < -D.MARGIN:
+		x = D.SCREEN_W + D.MARGIN
 
 	var step := lerpf(D.STEP, D.RUN_STEP, run)
 	# 足が地面にいる間(位相の半分)に体が step 進む → 足が滑らない
 	phase = fmod(phase + speed * dt / (2.0 * step), 1.0)
+	if dot:
+		# 体の位置と姿勢を、同じ瞬間にまとめて段々で進める(足が滑らない)
+		tick += dt
+		if tick < 1.0 / D.DOT_FPS:
+			return
+		tick = fmod(tick, 1.0 / D.DOT_FPS)
+	position.x = roundf(x) if dot else x
+	scale.x = dir
 	pose(phase, clampf(speed / D.WALK_SPEED, 0.0, 1.0), step)
+	if dot:
+		$Dots.refresh()
+
+
+func set_dot(on: bool) -> void:
+	dot = on
+	tick = 1.0  # 切り替えた直後に1回描く
+	$Shirayuki/Parts.visible = not on
+	$Dots.visible = on
 
 
 func pose(ph: float, w: float, step: float) -> void:
