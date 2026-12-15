@@ -1,0 +1,201 @@
+---
+title: "Kaggle Titanic を base R で1周する"
+subtitle: "授業の R 環境のまま(追加パッケージなし)。ベースラインは Claude、改善はあなた"
+date: 2026-12-15
+lang: ja
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    embed-resources: true
+    fig-width: 7
+    fig-height: 3.6
+execute:
+  warning: false
+  message: false
+---
+
+## 題材: Titanic - Machine Learning from Disaster
+
+<https://www.kaggle.com/competitions/titanic>(Kaggle の入門コンペ。締切なし、1日10回まで提出できる)
+
+- **問い**: 乗客の属性(客室等級・性別・年齢・運賃・同乗の家族数・乗船港・切符・客室番号・名前)から、その人が沈没で**生き残ったか**を当てる(0/1 の二値分類)。
+- **データ**: `train.csv` 891人(正解つき)、`test.csv` 418人(正解なし)。出すのは `test` の418人それぞれの 0/1。
+- **採点**: 正解率(accuracy)。公開スコアは `test` の418人ぶんで出る。
+
+**なぜこのコンペにしたか**(あなたが決めたのは「入門コンペに1回出す」までで、どれにするかは Claude が選んだ。変えたければ言ってください)
+
+1. **1周が速い。** 891行・12列で、CV が数秒で終わる。1日で「取得 → 学習 → 提出 → スコア」を最後まで通せる。
+2. **手がかりが少なく、データを読む練習になる。** 使える列が10個ほどしかなく、`Name` や `Cabin` のような文字の列から情報を取り出せるかが差になる。モデル選びと同じくらい、「列を作る」が効く。
+3. **CV と公開スコアのずれを体験できる。** `test` が418人と小さいので、手元の CV と提出したスコアが食い違う(実際に 0.788 と 0.749 になった)。Kaggle で最初に身につけたい感覚。
+4. **授業の R 環境で足りる。** 表の列を足して回帰・決定木をかけるだけなので、追加パッケージが要らない。
+
+**選ばなかったコンペ**
+
+| コンペ | 選ばなかった理由 |
+|---|---|
+| House Prices(住宅価格の回帰) | 列が約80個で欠損の扱いも多く、1日では1周しきれない見込み。次の候補。 |
+| Spaceship Titanic | 形式は Titanic と同じ二値分類で、データはより新しい。Titanic の次にやるのに向く。 |
+| Digit Recognizer(手書き数字) | 画像で、base R だけでは重い。 |
+| NLP Getting Started(災害ツイート) | 言語処理で、今日の「表の列を作る」練習から離れる。 |
+
+## このファイルの使い方
+
+- 使うのは **base R と、R に最初から入っている `rpart` だけ**(`tidyverse` は不要)。授業の環境でそのまま動く。
+- 上から順に読む。**§5「あなたの番」だけを書き換える**。それ以外は Claude の担当(読み込み・CV・提出ファイルの書き出し)。
+- 実行は `quarto render titanic.qmd`、または VS Code でチャンクごとに ▶。
+- 記録は `log.md` に1行ずつ。提出は §6 の `submit.sh`。
+
+| やりたいこと | base R | Python(pandas) |
+|---|---|---|
+| 列を取り出す | `df$Age` / `df[["Age"]]` | `df.Age` |
+| 行を絞る | `df[df$Age > 30 & !is.na(df$Age), ]` | `df[df.Age > 30]` |
+| 列を足す | `df$Fam <- df$SibSp + df$Parch` | `df["Fam"] = ...` |
+| グループ別の平均 | `tapply(x, g, mean)` / `aggregate(y ~ g, df, mean)` | `df.groupby("g").y.mean()` |
+| 欠損を数える | `colSums(is.na(df))` | `df.isna().sum()` |
+| 添字 | **1 から**始まる | 0 から |
+
+## 1. データを読む
+
+```{r}
+#| label: read
+train <- read.csv("data/train.csv", na.strings = c("", "NA"))
+test  <- read.csv("data/test.csv",  na.strings = c("", "NA"))
+c(train = nrow(train), test = nrow(test))
+```
+
+`train` は正解(`Survived` = 1 が生存)つきの891人、`test` は正解なしの418人。Kaggle に出すのは、`test` の418人それぞれに 0/1 を付けた CSV。
+
+```{r}
+#| label: look
+head(train[, c("Survived", "Pclass", "Sex", "Age", "Fare", "Embarked")], 4)
+round(colSums(is.na(train)) / nrow(train), 3)[c("Age", "Cabin", "Embarked")]
+```
+
+`Age` は約2割、`Cabin` は約8割が欠損。`Cabin` は欠損が多いので、いまは使っていない。
+
+## 2. 生存率を眺める
+
+```{r}
+#| label: rates
+#| fig-cap: "客室等級と性別ごとの生存率(棒の下の数字は人数)"
+rate <- with(train, tapply(Survived, list(Sex, Pclass), mean))
+n    <- with(train, tapply(Survived, list(Sex, Pclass), length))
+bp <- barplot(rate, beside = TRUE, ylim = c(0, 1.05), col = c("#b4572d", "#2f6f8f"),
+              names.arg = paste0("Pclass ", colnames(rate)), ylab = "survival rate")
+text(bp, rate + 0.04, n, cex = 0.8)
+legend("topright", rownames(rate), fill = c("#b4572d", "#2f6f8f"), bty = "n")
+round(rate, 3)
+```
+
+女性の1・2等は9割以上が生存、男性の2・3等は2割未満。**性別で大きく分かれ、その中で等級がさらに効く**。
+
+## 3. 基準線: 「女なら生存」の1行ルール
+
+```{r}
+#| label: rule
+mean((train$Sex == "female") == (train$Survived == 1))
+```
+
+`Sex` 1列だけで **0.787**。学習したモデルは、まずこれを超えないと意味がない。
+
+## 4. 道具(Claude 担当): 交差検証と、モデルの型
+
+公開スコアは test の418人だけの結果で、1人 = 0.24 pt、標準偏差だけで約 ±2 pt 揺れる。そこで **train を5分割して、4つで学習 → 残り1つで採点、を3回繰り返す**(15回分の平均を CV とする)。
+
+```{r}
+#| label: tools
+# 欠損の穴埋めは「学習側のデータだけ」で決める(検証側の値が混ざると答えを覗くことになる)
+make_imputer <- function(tr) {
+  med  <- sapply(tr[c("Age", "Fare")], median, na.rm = TRUE)
+  mode <- names(which.max(table(tr$Embarked)))
+  function(df) {
+    for (v in names(med)) df[[v]][is.na(df[[v]])] <- med[[v]]
+    df$Embarked[is.na(df$Embarked)] <- mode
+    df
+  }
+}
+
+# モデルの型: 「学習用データを受けて、予測する関数を返す関数」
+fit_glm <- function(formula) function(tr) {
+  imp <- make_imputer(tr)
+  m <- glm(formula, family = binomial, data = imp(tr))
+  function(newdata) as.integer(predict(m, imp(newdata), type = "response") > 0.5)
+}
+fit_tree <- function(formula, ...) function(tr) {
+  imp <- make_imputer(tr)
+  m <- rpart::rpart(formula, data = imp(tr), method = "class", ...)
+  function(newdata) as.integer(as.character(predict(m, imp(newdata), type = "class")))
+}
+
+cv_acc <- function(fit_fun, data, k = 5, reps = 3, seed = 42) {
+  set.seed(seed)
+  acc <- c()
+  for (r in seq_len(reps)) {
+    fold <- sample(rep(seq_len(k), length.out = nrow(data)))
+    for (i in seq_len(k)) {
+      tr <- data[fold != i, ]; va <- data[fold == i, ]
+      acc <- c(acc, mean(fit_fun(tr)(va) == va$Survived))
+    }
+  }
+  c(mean = mean(acc), se = sd(acc) / sqrt(length(acc)))   # se は目安(15回は独立ではない)
+}
+
+write_submission <- function(fit_fun, train, test, path) {
+  pred <- fit_fun(train)(test)
+  dir.create(dirname(path), showWarnings = FALSE)
+  write.csv(data.frame(PassengerId = test$PassengerId, Survived = pred), path, row.names = FALSE)
+  message("書いた: ", path, "(生存と予測 ", sum(pred), " / ", length(pred), ")")
+}
+```
+
+### ベースライン(ロジスティック回帰)
+
+```{r}
+#| label: baseline
+f_base <- Survived ~ Pclass + Sex + Age + Fare + Embarked
+round(cv_acc(fit_glm(f_base), train), 4)
+```
+
+**CV は §3 の1行ルール(0.787)とほぼ同じ**。5列を足しても `Sex` 1列に勝てていない。ここから先があなたの番。
+
+## 5. あなたの番
+
+**ここだけ書き換える。** 一度に変えるのは1つにして、変えるたびに `log.md` に1行足す。
+
+- まだ使っていない列は `Name`, `SibSp`, `Parch`, `Ticket`, `Cabin`。`Sex` が説明していない違いがどこにあるかを、§2 のように `tapply` で見て探す。
+- 新しい列は `train` と `test` の**両方に同じ変換**をかける(下の `add_features` に書けば揃う)。
+- 文字の列は `glm` が自動で 0/1 に分解する。ただし**珍しい値**(学習側に無く検証側にだけ現れる値)があると `predict` が「new levels」で止まる。そのときは、少ない値を「その他」にまとめる。
+- `NA` が残る列を作ると穴埋めが効かない。`NA` の代わりに `"不明"` のような値を入れる。
+- 詰まったら、答えではなく**ヒント**を Claude に頼む。
+
+```{r}
+#| label: mine
+add_features <- function(df) {
+  # 例の形:  df$新しい列 <- ...
+  df
+}
+train2 <- add_features(train)
+test2  <- add_features(test)
+
+f_mine <- Survived ~ Pclass + Sex + Age + Fare + Embarked   # 作った列をここに足す
+
+round(cv_acc(fit_glm(f_mine), train2), 4)      # ロジスティック回帰
+# round(cv_acc(fit_tree(f_mine, cp = 0.01), train2), 4)   # 決定木に替える(cp が小さいほど深く育つ)
+```
+
+## 6. 提出
+
+CV が **0.01 以上**動いたときだけ提出する(0.005 以下は CV の誤差の範囲)。公開スコアは「大きくずれていないか」の確認に使う。
+
+```{r}
+#| label: write
+#| eval: false
+write_submission(fit_glm(f_mine), train2, test2, "submissions/02_mine.csv")
+```
+
+```{bash}
+#| label: submit
+#| eval: false
+./submit.sh submissions/02_mine.csv "何を変えたか"
+```
