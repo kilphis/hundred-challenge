@@ -1,14 +1,14 @@
 {
  "_説明": "部品ごとの関節の位置(その部品の PNG の中の座標、ドット単位)。組み立てはこの点どうしを重ねる。直したら build_rig.py を流し直す",
- "torso":       {"neck": [26, 12], "shoulder_far": [10, 20], "shoulder_near": [47, 20], "waist": [28, 74]},
- "hips":        {"waist": [26, 8], "hip_far": [16, 24], "hip_near": [36, 24]},
+ "torso":       {"neck": [26, 12], "shoulder_far": [9, 24], "shoulder_near": [48, 24], "waist": [28, 74]},
+ "hips":        {"waist": [26, 8], "hip_far": [16, 16], "hip_near": [36, 16]},
  "head":        {"neck": [28, 60], "top": [29, 2]},
- "arm_up_far":  {"shoulder": [17, 10], "elbow": [12, 38]},
- "arm_up_near": {"shoulder": [9, 9], "elbow": [15, 36]},
+ "arm_up_far":  {"shoulder": [16, 14], "elbow": [12, 38]},
+ "arm_up_near": {"shoulder": [10, 13], "elbow": [15, 36]},
  "arm_lo_far":  {"elbow": [14, 9], "wrist": [13, 48]},
  "arm_lo_near": {"elbow": [11, 9], "wrist": [16, 45]},
- "thigh_far":   {"hip": [17, 12], "knee": [14, 44]},
- "thigh_near":  {"hip": [15, 12], "knee": [16, 44]},
+ "thigh_far":   {"hip": [17, 4], "knee": [14, 44]},
+ "thigh_near":  {"hip": [15, 4], "knee": [16, 44]},
  "shin_far":    {"knee": [17, 10], "sole": [14, 66]},
  "shin_near":   {"knee": [13, 10], "sole": [16, 63]}
 }

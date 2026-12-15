@@ -44,7 +44,7 @@ SKIN = {"torso": ("chest", [("torso.waist", "pelvis", 10)]),
                             ("hips.hip_near", "thigh_near", 8)]),
         "head": ("head", [])}
 for s in ("far", "near"):
-    SKIN[f"arm_up_{s}"] = (f"arm_up_{s}", [(f"arm_up_{s}.shoulder", "chest", 8),
+    SKIN[f"arm_up_{s}"] = (f"arm_up_{s}", [(f"arm_up_{s}.shoulder", "chest", 16),
                                            (f"arm_up_{s}.elbow", f"arm_lo_{s}", 10)])
     SKIN[f"arm_lo_{s}"] = (f"arm_lo_{s}", [(f"arm_lo_{s}.elbow", f"arm_up_{s}", 10)])
     SKIN[f"thigh_{s}"] = (f"thigh_{s}", [(f"thigh_{s}.hip", "pelvis", 10),

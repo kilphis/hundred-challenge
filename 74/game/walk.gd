@@ -98,5 +98,5 @@ func pose(ph: float, w: float, step: float) -> void:
 	var fwd := cos(TAU * ph)  # 手前の脚の前に出ている度合い
 	for s in ["near", "far"]:
 		var f := -fwd if s == "near" else fwd  # この腕の前に出ている度合い
-		bone["arm_up_" + s].rotation = rest_rot["arm_up_" + s] - w * D.ARM_SWING * (1.0 + run) * f
+		bone["arm_up_" + s].rotation = rest_rot["arm_up_" + s] - w * D.ARM_SWING * (1.0 + D.RUN_ARM * run) * f
 		bone["arm_lo_" + s].rotation = rest_rot["arm_lo_" + s] - w * (D.ELBOW * (1.0 + 2.0 * run) + D.ELBOW_SWING * maxf(f, 0.0))
