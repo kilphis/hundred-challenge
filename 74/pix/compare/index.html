@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>day74 しらゆきの大きさと色数を選ぶ</title>
+<style>
+  body { margin: 0; background: #2b2b35; color: #e8e8f0; font: 15px/1.7 system-ui, sans-serif; }
+  main { max-width: 1280px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.lead { color: #b8b8c8; margin: 0 0 20px; }
+  .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .card { background: #363642; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; }
+  .card h2 { font-size: 17px; margin: 0 0 2px; }
+  .spec { color: #9fb4ff; font-size: 13px; margin-bottom: 10px; }
+  .stage { height: 620px; display: flex; align-items: flex-end; justify-content: center;
+           background: #45454f; border-radius: 6px; margin-bottom: 10px; }
+  .stage img { image-rendering: pixelated; }
+  dl { margin: 0; font-size: 13.5px; }
+  dt { color: #9fb4ff; margin-top: 6px; }
+  dd { margin: 0; }
+  .note { margin-top: 22px; background: #363642; border-radius: 10px; padding: 14px 18px; font-size: 14px; }
+</style>
+<main>
+<h1>しらゆきを、どの大きさ・色数のドット絵にするか</h1>
+<p class="lead">記事のやり方(コマを決めて置く・1px ずつ差を積む・止める時間で見せる)を Claude が全部やるための土台です。4案とも立ち絵(stand.jpg)を機械的に縮め、色を減らしただけです。拡大はすべて整数倍です。</p>
+
+<div class="row">
+  <div class="card">
+    <h2>A. 今の粒のまま</h2>
+    <div class="spec">105×300 ドット・32 色・2 倍表示</div>
+    <div class="stage"><img src="h300_c32.png" width="210" height="600"></div>
+    <dl>
+      <dt>脚1本</dt><dd>約 25×130 ドット</dd>
+      <dt>Claude のコマの作り方</dt><dd>今ある部品 11 枚を整数の位置に置いてキーフレームを組む。角度は決めた数段だけに絞る。崩れた所はパッチを当てて直す</dd>
+      <dt>弱み</dt><dd>1px が背丈の 1/300 なので、記事の「1px」は 2〜3px に読み替える。回した部品の硬さは残るかもしれない(骨で動かして不評だった原因)</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h2>B. 半分より小さく</h2>
+    <div class="spec">45×128 ドット・16 色・4 倍表示</div>
+    <div class="stage"><img src="h128_c16.png" width="180" height="512"></div>
+    <dl>
+      <dt>脚1本</dt><dd>約 11×55 ドット</dd>
+      <dt>Claude のコマの作り方</dt><dd>部品を置いて組み、膝・肘・手は文字の格子で描き直す</dd>
+      <dt>弱み</dt><dd>縮めたので輪郭線が消えている。輪郭を付け直す工程が要る</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h2>C. 小さめ</h2>
+    <div class="spec">34×96 ドット・12 色・6 倍表示</div>
+    <div class="stage"><img src="h96_c12.png" width="204" height="576"></div>
+    <dl>
+      <dt>脚1本</dt><dd>約 8×42 ドット</dd>
+      <dt>Claude のコマの作り方</dt><dd>手足は毎コマ、文字の格子で描く。胴と頭は 1px ずらしと小さな差し替えで済ませる</dd>
+      <dt>弱み</dt><dd>顔の情報が減る。輪郭の付け直しが要る</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h2>D. 記事の大きさに近い</h2>
+    <div class="spec">23×64 ドット・8 色・9 倍表示</div>
+    <div class="stage"><img src="h64_c8.png" width="207" height="576"></div>
+    <dl>
+      <dt>脚1本</dt><dd>約 6×28 ドット</dd>
+      <dt>Claude のコマの作り方</dt><dd>全身を毎コマ、文字の格子(1文字=1ドット)で描く。手描きのコマに一番近い</dd>
+      <dt>弱み</dt><dd>元の絵から一番遠い。顔は目と口の数ドットになる</dd>
+    </dl>
+  </div>
+</div>
+
+<div class="note">
+  <b>どの案でも同じ仕組み</b><br>
+  アニメは「コマの一覧+コマごとの止める時間」というデータで書きます。それを Claude が書き換え、道具がスプライトシートと GIF に焼きます。<br>
+  検査は記事の決まりで行います。確かめるのは次の5つです。
+  <ol>
+    <li>目・ベルトなど止める部位が動いていないか</li>
+    <li>先端の動きが 1px を超えていないか</li>
+    <li>足の裏が地面の線上にあるか</li>
+    <li>最後のコマから最初のコマへの継ぎ目が飛んでいないか</li>
+    <li>色数を超えていないか</li>
+  </ol>
+  Godot では、焼いたシートをコマ送りで流すだけにします。骨の計算は使いません。
+</div>
+</main>
+</html>
