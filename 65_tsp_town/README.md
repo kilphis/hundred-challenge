@@ -4,6 +4,7 @@
 
 - 技術: **D3.js + TypeScript**(Vite)。読み方は [[70_hundred_challenge/65_tsp_town/d3_ts_explainer.html|d3_ts_explainer.html]]
 - 起動: `./run.sh`(http://localhost:8065/)、開発モードは `./run.sh --develop`、直しながらは `npm run dev`
+- ビルド済みの本体(`index.html` + `assets/`)も git で追跡している。`index.html` をそのまま開いても、GitHub Pages でも動く(相対パスだけ・ファイル名固定・`file://` でも動くよう module でない script)。コードを直したら `npm run build` で作り直す。ソースの入口は `src/index.html`
 - URL で初期値: `?seed=7&n=40&algo=aco&speed=6`
 
 ## アルゴリズム
