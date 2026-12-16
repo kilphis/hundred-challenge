@@ -1,14 +1,6 @@
 (* 打鍵を1つずつ進めて状態を出す。使い方: dune exec test/trace.exe -- 'mk//a' ('<T>' は Tab, '<B>' は Backspace, '<L>' '<R>')。 *)
 open Golf_core
-let parse s =
-  let n = String.length s in
-  let rec go i acc =
-    if i >= n then List.rev acc
-    else if i + 2 < n && s.[i] = '<' && s.[i+2] = '>' then
-      let k = match s.[i+1] with 'T' -> Engine.Tab | 'B' -> Engine.Backspace | 'L' -> Engine.Left | 'R' -> Engine.Right | 'E' -> Engine.Enter | _ -> Engine.Char '?' in
-      go (i+3) (k :: acc)
-    else go (i+1) ((if s.[i] = '\n' then Engine.Enter else Engine.Char s.[i]) :: acc)
-  in go 0 []
+let parse = Engine.keys_of_notation
 let show (st : Engine.state) =
   let a = min st.cur st.anc and b = max st.cur st.anc in
   if a = b then String.sub st.text 0 a ^ "|" ^ String.sub st.text a (String.length st.text - a)

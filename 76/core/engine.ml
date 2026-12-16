@@ -280,3 +280,19 @@ let key st =
          st.groups)
   in
   Printf.sprintf "%s\000%d/%d\000%s" st.text st.cur st.anc g
+
+(* 打鍵列の書き方: ふつうの文字はそのまま、<T>=Tab <B>=Backspace <L>=← <R>=→ <E>=Enter。空白は空白キー *)
+let keys_of_notation (s : string) : key list =
+  let n = String.length s in
+  let rec go i acc =
+    if i >= n then List.rev acc
+    else if i + 2 < n && s.[i] = '<' && s.[i + 2] = '>' then
+      let k =
+        match s.[i + 1] with
+        | 'T' -> Tab | 'B' -> Backspace | 'L' -> Left | 'R' -> Right | 'E' -> Enter
+        | c -> invalid_arg (Printf.sprintf "keys_of_notation: <%c>" c)
+      in
+      go (i + 3) (k :: acc)
+    else go (i + 1) ((if s.[i] = '\n' then Enter else Char s.[i]) :: acc)
+  in
+  go 0 []

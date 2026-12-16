@@ -2,6 +2,7 @@ open Golf_core
 
 let d = Lazy.force Dictionary.default
 let typed s = Engine.run Engine.default_rules d Engine.empty (Engine.keys_of_string s)
+let typed_keys s = (Engine.run Engine.default_rules d Engine.empty (Engine.keys_of_notation s)).text
 let run keys = Engine.run Engine.default_rules d Engine.empty keys
 let fails = ref 0
 
@@ -24,5 +25,9 @@ let () =
   check "hat regex" (show (typed "mkxhat")) "$\\hat{x}|$";
   check "text mode no m-snippet" (show (typed "@a")) "@a|";
   check "begin mirror" (show (run (Engine.keys_of_string "mk" @ [ Engine.Enter ] @ [])) ) "$\n|$";
+  List.iter
+    (fun (e : Exercises.t) ->
+      check ("練習: " ^ e.title) (typed_keys e.keys) e.text)
+    Exercises.all;
   Printf.printf "失敗: %d\n" !fails;
   if !fails > 0 then exit 1
