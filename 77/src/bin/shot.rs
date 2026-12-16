@@ -40,13 +40,23 @@ fn main() {
     let handle = cx
         .open_offscreen_window(size(px(1120.), px(840.)), |window, app| app.new(|cx| App::new(dict.clone(), start, window, cx)))
         .unwrap();
-    for k in keys::parse(&script) {
-        let ev = KeyDownEvent { keystroke: stroke(k), is_held: false, prefer_character_input: false };
-        handle.update(&mut cx, |app, _w, cx| {
-            app.key_event(&ev, cx);
-            cx.notify();
-        })
-        .unwrap();
+    // `<Hint>` は Ctrl+H(お手本の表示/非表示)
+    for (i, seg) in script.split("<Hint>").enumerate() {
+        let mut evs: Vec<KeyDownEvent> = Vec::new();
+        if i > 0 {
+            let mut m = Modifiers::default();
+            m.control = true;
+            evs.push(KeyDownEvent { keystroke: Keystroke { modifiers: m, key: "h".into(), key_char: None }, is_held: false, prefer_character_input: false });
+        }
+        evs.extend(keys::parse(seg).into_iter().map(|k| KeyDownEvent { keystroke: stroke(k), is_held: false, prefer_character_input: false }));
+        for ev in evs {
+            handle
+                .update(&mut cx, |app, _w, cx| {
+                    app.key_event(&ev, cx);
+                    cx.notify();
+                })
+                .unwrap();
+        }
     }
     if secs > 0.0 {
         handle.update(&mut cx, |app, _w, cx| {

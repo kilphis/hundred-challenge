@@ -1,5 +1,6 @@
 //! 3つの遊び方で共通の部品。
 use crate::editor::Editor;
+use crate::hint::Step;
 use crate::style::*;
 use crate::texview;
 use gpui::{div, prelude::*, px, AnyElement, SharedString};
@@ -94,6 +95,9 @@ pub fn source_line(ed: &Editor, size: f32) -> AnyElement {
                 run_kind = hot[i];
             }
             run.push(st.buf[i]);
+            if st.buf[i] == ' ' {
+                row = flush(row, &mut run, run_kind); // 単語ごとに切って、長い式は折り返せるように
+            }
         }
     }
     row = flush(row, &mut run, run_kind);
@@ -102,4 +106,45 @@ pub fn source_line(ed: &Editor, size: f32) -> AnyElement {
 
 pub fn help(text: &str) -> AnyElement {
     div().text_size(px(12.0)).text_color(c(DIM)).child(text.to_string()).into_any_element()
+}
+
+/// 式の長さに合わせた組版の大きさ(長い式は小さく)
+pub fn fit_size(src: &str) -> f32 {
+    match src.trim().chars().count() {
+        0..=22 => 36.0,
+        23..=36 => 30.0,
+        _ => 24.0,
+    }
+}
+
+/// お手本パネル: 「打つキー → 何が出るか」を1行ずつ。extra は先頭に足す説明。
+pub fn hint_panel(title: String, extra: Vec<AnyElement>, steps: &[Step]) -> AnyElement {
+    let mut col = div()
+        .flex()
+        .flex_col()
+        .gap(px(8.0))
+        .p(px(14.0))
+        .rounded(px(10.0))
+        .bg(c(PANEL))
+        .child(div().text_size(px(14.0)).text_color(c(WARN)).child(title));
+    for e in extra {
+        col = col.child(e);
+    }
+    for s in steps {
+        let mut info = div().flex().flex_col().flex_1();
+        if !s.out.is_empty() {
+            info = info.child(div().font_family(MONO).text_size(px(13.0)).text_color(c(OK)).child(format!("⇒ {}", s.out)));
+        }
+        info = info.child(div().text_size(px(12.0)).text_color(c(DIM)).child(s.label.clone()));
+        col = col.child(
+            div()
+                .flex()
+                .flex_row()
+                .items_start()
+                .gap(px(10.0))
+                .child(div().w(px(150.0)).flex_none().px(px(8.0)).py(px(2.0)).rounded(px(6.0)).bg(c(PANEL2)).font_family(MONO).text_size(px(14.0)).text_color(c(ACCENT)).child(s.keys.clone()))
+                .child(info),
+        );
+    }
+    col.into_any_element()
 }

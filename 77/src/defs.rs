@@ -3,6 +3,7 @@
 //! 誘爆よけ: お題の式(target)・素直に打つと化ける打ち方(greedy)・避ける打ち方(dodge)。
 use crate::dict::Dict;
 use crate::editor::norm;
+use crate::hint::{explain, Step};
 use crate::keys;
 use std::rc::Rc;
 
@@ -79,12 +80,14 @@ pub struct Item {
     pub target: String,
     pub model: &'static str,
     pub model_keys: usize,
+    /// お手本の分解(打っている最中に見せる)
+    pub steps: Vec<Step>,
 }
 
 pub fn make_items(dict: &Rc<Dict>, lines: &[&'static str]) -> Vec<Item> {
     lines
         .iter()
-        .map(|k| Item { target: keys::run(dict, k).text(), model: k, model_keys: keys::parse(k).len() })
+        .map(|k| Item { target: keys::run(dict, k).text(), model: k, model_keys: keys::parse(k).len(), steps: explain(dict, k) })
         .collect()
 }
 

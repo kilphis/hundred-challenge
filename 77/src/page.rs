@@ -1,7 +1,7 @@
 //! a: ページ埋め(写経・板書スピード)。式の列を上から順に打って、1ページを完成させる。
 use crate::defs::{make_items, Item, PAGES};
 use crate::dict::Dict;
-use crate::editor::norm;
+use crate::editor::{norm, Key};
 use crate::style::*;
 use crate::typer::{map_key, Typer};
 use crate::ui::*;
@@ -31,6 +31,7 @@ pub struct PageGame {
     done: Vec<Done>,
     t0: Option<Instant>,
     t_end: Option<f32>,
+    hint: bool,
 }
 
 impl PageGame {
@@ -45,6 +46,7 @@ impl PageGame {
             done: Vec::new(),
             t0: None,
             t_end: None,
+            hint: true,
         }
     }
     fn finished(&self) -> bool {
@@ -65,20 +67,26 @@ impl PageGame {
 
     pub fn key(&mut self, ev: &KeyDownEvent) -> Flow {
         let ks = &ev.keystroke;
+        if ks.modifiers.control && ks.key == "h" {
+            self.hint = !self.hint; // お手本の表示・非表示
+            return Flow::Stay;
+        }
         match ks.key.as_str() {
             "escape" => return Flow::Menu,
             "enter" => {
                 if self.finished() {
-                    let (d, p) = (self.dict.clone(), self.page + 1);
+                    let (d, p, h) = (self.dict.clone(), self.page + 1, self.hint);
                     *self = PageGame::new(&d, p);
+                    self.hint = h;
                 } else if self.t0.is_some() {
                     self.finish_line(true);
                 }
                 return Flow::Stay;
             }
             "r" if self.finished() => {
-                let (d, p) = (self.dict.clone(), self.page);
+                let (d, p, h) = (self.dict.clone(), self.page, self.hint);
                 *self = PageGame::new(&d, p);
+                self.hint = h;
                 return Flow::Stay;
             }
             _ => {}
@@ -87,6 +95,10 @@ impl PageGame {
             return Flow::Stay;
         }
         if let Some(k) = map_key(ks) {
+            // 前の行が `P(A and B` で完成して、あとから打った `)` が次の行の頭に入らないように読み捨てる
+            if self.typer.ed.text().is_empty() && matches!(k, Key::Char(')' | ']' | '}')) {
+                return Flow::Stay;
+            }
             self.t0.get_or_insert_with(Instant::now);
             self.typer.press(k, None);
             if norm(&self.typer.ed.text()) == norm(&self.items[self.line].target) {
@@ -114,24 +126,36 @@ impl PageGame {
 
     fn play(&self) -> AnyElement {
         let it = &self.items[self.line];
-        let skip = self.done.len().saturating_sub(3);
-        let mut col = div().flex().flex_col().gap(px(8.0));
+        let sz = fit_size(&it.target);
+        let keep = if self.hint { 1 } else { 3 };
+        let skip = self.done.len().saturating_sub(keep);
+        let mut done = div().flex().flex_col().gap(px(8.0));
         for d in &self.done[skip..] {
             let meta = if d.skipped { "あきらめ".to_string() } else { format!("{}打", d.keys) };
-            col = col.child(
-                div().flex().flex_row().items_center().gap(px(12.0)).child(div().flex_1().child(paper(26.0, &d.target, 46.0))).child(
+            done = done.child(
+                div().flex().flex_row().items_center().gap(px(12.0)).child(div().flex_1().child(paper(24.0, &d.target, 40.0))).child(
                     div().w(px(90.0)).text_size(px(13.0)).text_color(c(if d.skipped { BAD } else { OK })).child(meta),
                 ),
             );
         }
-        col.child(small("お題", DIM))
-            .child(paper(38.0, &it.target, 96.0))
+        let left = div()
+            .flex()
+            .flex_col()
+            .gap(px(8.0))
+            .child(small("お題", DIM))
+            .child(paper(sz, &it.target, 84.0))
             .child(div().font_family(MONO).text_size(px(15.0)).text_color(c(DIM)).child(it.target.trim().to_string()))
             .child(small("あなた", DIM))
-            .child(div().px(px(14.0)).py(px(12.0)).rounded(px(8.0)).bg(c(PANEL)).min_h(px(54.0)).child(source_line(&self.typer.ed, 24.0)))
-            .child(paper(38.0, &self.typer.ed.text(), 96.0))
-            .child(help("Tab=展開・次の穴   ⌘Z=やり直し   Enter=この行をあきらめる   Esc=メニュー   (空白の違いは見ません)"))
-            .into_any_element()
+            .child(div().px(px(14.0)).py(px(12.0)).rounded(px(8.0)).bg(c(PANEL)).min_h(px(54.0)).child(source_line(&self.typer.ed, 22.0)))
+            .child(paper(sz, &self.typer.ed.text(), 84.0))
+            .child(help("Tab=展開・次の穴  ⌘Z=やり直し  Enter=あきらめる  Ctrl+H=お手本の表示/非表示  Esc=メニュー"));
+        let main = if self.hint {
+            let panel = hint_panel(format!("お手本 {}打 ─ 一例です(もっと短い打ち方もあります)", it.model_keys), vec![], &it.steps);
+            div().flex().flex_row().items_start().gap(px(20.0)).child(left.w(px(600.0)).flex_none()).child(div().flex_1().child(panel))
+        } else {
+            div().flex().flex_col().child(left)
+        };
+        div().flex().flex_col().gap(px(10.0)).child(done).child(main).into_any_element()
     }
 
     fn result(&self) -> AnyElement {
@@ -154,7 +178,7 @@ impl PageGame {
                 ),
             );
         }
-        col.child(help("Enter=次のページ   R=もう一度   Esc=メニュー   ※お手本は1つの例です。もっと短い打ち方もあります"))
+        col.child(help("Enter=次のページ   R=もう一度   Esc=メニュー(お手本の表示は Ctrl+H で引き継ぎ)   ※お手本は1つの例です。もっと短い打ち方もあります"))
             .into_any_element()
     }
 }

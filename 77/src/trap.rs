@@ -2,6 +2,7 @@
 use crate::defs::TRAPS;
 use crate::dict::Dict;
 use crate::editor::norm;
+use crate::hint::{explain, Step};
 use crate::keys;
 use crate::page::Flow;
 use crate::rng::Rng;
@@ -28,13 +29,32 @@ pub struct TrapGame {
     results: Vec<Round>,
     cleared: bool,
     t_round: Option<Instant>,
+    hint: bool,
+    steps: Vec<Vec<Step>>,
+    greedy: Vec<String>,
 }
 
 impl TrapGame {
     pub fn new(dict: &Rc<Dict>) -> TrapGame {
         let mut order: Vec<usize> = (0..TRAPS.len()).collect();
         Rng::new().shuffle(&mut order);
-        TrapGame { dict: dict.clone(), order, idx: 0, typer: Typer::new(dict), results: Vec::new(), cleared: false, t_round: None }
+        TrapGame {
+            dict: dict.clone(),
+            order,
+            idx: 0,
+            typer: Typer::new(dict),
+            results: Vec::new(),
+            cleared: false,
+            t_round: None,
+            hint: true,
+            steps: TRAPS.iter().map(|t| explain(dict, t.dodge)).collect(),
+            greedy: TRAPS.iter().map(|t| keys::run(dict, t.greedy).text()).collect(),
+        }
+    }
+    fn restart(&mut self) {
+        let h = self.hint;
+        *self = TrapGame::new(&self.dict.clone());
+        self.hint = h;
     }
     fn finished(&self) -> bool {
         self.idx >= self.order.len()
@@ -48,11 +68,15 @@ impl TrapGame {
 
     pub fn key(&mut self, ev: &KeyDownEvent) -> Flow {
         let ks = &ev.keystroke;
+        if ks.modifiers.control && ks.key == "h" {
+            self.hint = !self.hint; // お手本の表示・非表示
+            return Flow::Stay;
+        }
         match ks.key.as_str() {
             "escape" => return Flow::Menu,
             "enter" => {
                 if self.finished() {
-                    *self = TrapGame::new(&self.dict.clone());
+                    self.restart();
                 } else if self.cleared {
                     self.idx += 1;
                     self.cleared = false;
@@ -65,7 +89,7 @@ impl TrapGame {
                 return Flow::Stay;
             }
             "r" if self.finished() => {
-                *self = TrapGame::new(&self.dict.clone());
+                self.restart();
                 return Flow::Stay;
             }
             _ => {}
@@ -142,9 +166,16 @@ impl TrapGame {
                 )
                 .child(help("Enter=次の問題   Esc=メニュー"));
         } else {
-            col = col.child(help("Tab=展開・次の穴   ⌘Z=やり直し   ←→=カーソル   Enter=あきらめて答えを見る   Esc=メニュー"));
+            col = col.child(help("Tab=展開・次の穴  ⌘Z=やり直し  ←→=カーソル  Enter=あきらめる  Ctrl+H=お手本の表示/非表示  Esc=メニュー"));
         }
-        col.into_any_element()
+        if self.hint {
+            let ti = self.order[self.idx];
+            let extra = vec![small(format!("罠の正体: {}", t.why), FG), small(format!("素直に打つと → {}", self.greedy[ti]), BAD)];
+            let panel = hint_panel(format!("お手本 ─ 誘爆を避ける打ち方の一例({}打)", keys::parse(t.dodge).len()), extra, &self.steps[ti]);
+            div().flex().flex_row().items_start().gap(px(20.0)).child(col.w(px(600.0)).flex_none()).child(div().flex_1().child(panel)).into_any_element()
+        } else {
+            col.into_any_element()
+        }
     }
 
     fn result(&self) -> AnyElement {

@@ -31,7 +31,7 @@ pub enum Key {
 #[derive(Clone, PartialEq, Debug)]
 pub enum Ev {
     Expand { trigger: String, auto: bool, text: String },
-    Fraction,
+    Fraction(String),
     Jump,
     Skip,
     Undo,
@@ -254,8 +254,10 @@ impl Editor {
             return vec![Ev::Skip];
         }
         self.insert(c);
-        if c == '/' && self.autofrac() {
-            return vec![Ev::Fraction];
+        if c == '/' {
+            if let Some(t) = self.autofrac() {
+                return vec![Ev::Fraction(t)];
+            }
         }
         let before = self.before();
         if let Some(h) = self.dict.find_auto(&before) {
@@ -267,12 +269,12 @@ impl Editor {
     }
 
     /// `/` を打った直後に、直前の項を分子にして \frac{分子}{$0}$1 にする。
-    fn autofrac(&mut self) -> bool {
+    fn autofrac(&mut self) -> Option<String> {
         let e = self.st.cur - 1;
-        let Some((start, num)) = crate::fraction::numerator(&self.st.buf, e) else { return false };
+        let (start, num) = crate::fraction::numerator(&self.st.buf, e)?;
         let text = format!("\\frac{{{}}}{{$0}}$1", num.iter().collect::<String>());
         self.expand(start, self.st.cur - start, &text);
-        true
+        Some(text)
     }
 }
 

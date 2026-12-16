@@ -1,7 +1,8 @@
 //! c: リズム。拍に合わせて右から式が流れてくる。判定線に届く前に打ち終える。
 use crate::defs::{all_items, Item};
 use crate::dict::Dict;
-use crate::editor::norm;
+use crate::editor::{norm, Key};
+use crate::hint::Step;
 use crate::page::Flow;
 use crate::rng::Rng;
 use crate::style::*;
@@ -22,6 +23,7 @@ struct Note {
     slot: usize,
     done_at: Option<f32>,
     verdict: &'static str,
+    steps: Vec<Step>,
 }
 
 pub struct RhythmGame {
@@ -43,6 +45,7 @@ pub struct RhythmGame {
     pub over: bool,
     /// 撮影用: true のあいだは tick() が時間を進めない
     pub manual: bool,
+    hint: bool,
 }
 
 impl RhythmGame {
@@ -65,6 +68,7 @@ impl RhythmGame {
             msg: None,
             over: false,
             manual: false,
+            hint: true,
         }
     }
     fn level(&self) -> u32 {
@@ -97,7 +101,7 @@ impl RhythmGame {
             let max_len = 8 + 3 * self.level() as usize;
             let cands: Vec<usize> = (0..self.pool.len()).filter(|&i| self.pool[i].model_keys <= max_len).collect();
             let it = &self.pool[cands[self.rng.below(cands.len())]];
-            self.notes.push(Note { target: it.target.clone(), model_keys: it.model_keys, x: START_X, slot: self.spawned % 3, done_at: None, verdict: "" });
+            self.notes.push(Note { target: it.target.clone(), model_keys: it.model_keys, x: START_X, slot: self.spawned % 3, done_at: None, verdict: "", steps: it.steps.clone() });
             self.spawned += 1;
             self.next_spawn = t + 4.0 * self.beat();
         }
@@ -123,10 +127,16 @@ impl RhythmGame {
 
     pub fn key(&mut self, ev: &KeyDownEvent) -> Flow {
         let ks = &ev.keystroke;
+        if ks.modifiers.control && ks.key == "h" {
+            self.hint = !self.hint; // お手本の表示・非表示
+            return Flow::Stay;
+        }
         match ks.key.as_str() {
             "escape" => return Flow::Menu,
             "r" if self.over => {
+                let h = self.hint;
                 *self = RhythmGame::new(&self.dict.clone());
+                self.hint = h;
                 return Flow::Stay;
             }
             _ => {}
@@ -135,6 +145,9 @@ impl RhythmGame {
             return Flow::Stay;
         }
         if let (Some(k), Some(i)) = (map_key(ks), self.active()) {
+            if self.typer.ed.text().is_empty() && matches!(k, Key::Char(')' | ']' | '}')) {
+                return Flow::Stay; // 前の式の閉じ括弧が余って次の式に入らないように
+            }
             self.typer.press(k, None);
             if norm(&self.typer.ed.text()) == norm(&self.notes[i].target) {
                 let frac = ((self.notes[i].x - JUDGE_X) / (START_X - JUDGE_X)).clamp(0.0, 1.0);
@@ -190,12 +203,21 @@ impl RhythmGame {
                 .child(small(format!("スコア {}   式 {} 個   最大コンボ {}   到達レベル {}", self.score, self.cleared, self.best, self.level()), FG))
                 .child(help("R=もう一度   Esc=メニュー"));
         } else {
+            let mut left = div().flex().flex_col().gap(px(10.0));
             if let Some(i) = active {
-                col = col.child(div().font_family(MONO).text_size(px(16.0)).text_color(c(DIM)).child(format!("いま打つ: {}", self.notes[i].target.trim())));
+                left = left.child(div().font_family(MONO).text_size(px(16.0)).text_color(c(DIM)).child(format!("いま打つ: {}", self.notes[i].target.trim())));
             }
-            col = col
-                .child(div().px(px(14.0)).py(px(12.0)).rounded(px(8.0)).bg(c(PANEL)).min_h(px(54.0)).child(source_line(&self.typer.ed, 24.0)))
-                .child(help("判定線(青)に左端が届く前に打ち終える。早いほど高得点。Tab=展開・次の穴  ⌘Z=やり直し  Esc=メニュー"));
+            left = left
+                .child(div().px(px(14.0)).py(px(12.0)).rounded(px(8.0)).bg(c(PANEL)).min_h(px(54.0)).child(source_line(&self.typer.ed, 22.0)))
+                .child(help("判定線(青)に左端が届く前に打ち終える。早いほど高得点。Tab=展開・次の穴  ⌘Z=やり直し  Ctrl+H=お手本の表示/非表示  Esc=メニュー"));
+            match active.filter(|_| self.hint) {
+                Some(i) => {
+                    let n = &self.notes[i];
+                    let panel = hint_panel(format!("お手本(いま打つ式)─ 一例です"), vec![], &n.steps);
+                    col = col.child(div().flex().flex_row().items_start().gap(px(20.0)).child(left.w(px(500.0)).flex_none()).child(div().flex_1().child(panel)));
+                }
+                None => col = col.child(left),
+            }
         }
         div().flex().flex_col().gap(px(14.0)).size_full().p(px(22.0)).child(head).child(col).into_any_element()
     }
