@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OCaml を読む — 打鍵ゴルフのコードで</title>
+<style>
+  :root {
+    --bg: #fafaf7; --fg: #1d2126; --mute: #5d6670; --card: #ffffff; --line: #d9dbd4; --code: #eef0ea;
+    --core: #0f766e; --core-bg: #e6f6f3;
+    --web: #c2410c; --web-bg: #fff1e8;
+    --tool: #4338ca; --tool-bg: #eceafd;
+    --k: #7c3aed; --s: #b45309; --c: #6b7280;
+    --warn: #b91c1c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171a; --fg: #e8eaec; --mute: #9aa3ab; --card: #1c2024; --line: #343a40; --code: #23282d;
+      --core: #2dd4bf; --core-bg: #12282a;
+      --web: #fb923c; --web-bg: #2b1d14;
+      --tool: #a5a0ff; --tool-bg: #1f1e3a;
+      --k: #c4a5ff; --s: #f0b878; --c: #8b949e;
+      --warn: #f87171;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 16px/1.8 "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 32px 16px 80px; }
+  h1 { font-size: 1.7rem; line-height: 1.4; margin: 0 0 4px; }
+  h2 { font-size: 1.25rem; margin: 56px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1rem; margin: 28px 0 4px; }
+  p { margin: 8px 0; }
+  ul, ol { padding-left: 1.4em; margin: 8px 0; }
+  li { margin: 2px 0; }
+  .lead { color: var(--mute); margin: 0 0 8px; }
+  code { background: var(--code); padding: 1px 6px; border-radius: 4px; font: 0.9em ui-monospace, Menlo, monospace; }
+  figure.code { margin: 12px 0; }
+  figure.code figcaption { color: var(--mute); font: 0.78rem ui-monospace, Menlo, monospace; margin: 0 0 2px 2px; }
+  pre { background: var(--code); padding: 12px 16px; border-radius: 8px; overflow-x: auto; margin: 0;
+        font: 0.86em/1.6 ui-monospace, Menlo, monospace; }
+  pre code { background: none; padding: 0; font: inherit; }
+  .k { color: var(--k); font-weight: 600; } .s { color: var(--s); } .c { color: var(--c); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 16px; margin: 16px 0; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+  th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { color: var(--mute); font-weight: 600; white-space: nowrap; }
+  .toc { font-size: 0.95rem; }
+  .toc ol { margin: 4px 0; }
+  .toc a { color: inherit; }
+  .note { border-left: 3px solid var(--core); background: var(--core-bg); padding: 4px 14px; border-radius: 0 8px 8px 0; margin: 14px 0; }
+  .trap { border-left: 3px solid var(--warn); }
+  .small { color: var(--mute); font-size: 0.88rem; }
+
+  /* 地図 */
+  .map { margin: 16px 0; display: flex; flex-direction: column; gap: 0; }
+  .layer { border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 14px; background: var(--card); }
+  .layer .lname { font-weight: 700; font-size: 0.95rem; }
+  .layer .ldesc { color: var(--mute); font-size: 0.85rem; margin-bottom: 6px; }
+  .layer.web { border-color: var(--web); background: var(--web-bg); }
+  .layer.core { border-color: var(--core); background: var(--core-bg); }
+  .layer.tool { border-color: var(--tool); background: var(--tool-bg); }
+  .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  .chip { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 1px 8px;
+          font: 0.82rem ui-monospace, Menlo, monospace; }
+  .chips .ar { color: var(--mute); }
+  .arr { text-align: center; color: var(--mute); font-size: 0.85rem; padding: 4px 0; }
+  .side { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  @media (max-width: 560px) { .side { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>OCaml を読む — 打鍵ゴルフのコードで</h1>
+  <p class="lead">day76 の読み物。OCaml が初めてでも、このフォルダの <code>core/</code> と <code>web/</code> を読み進められる最小限だけをまとめます。コードは全部このフォルダの実物の抜粋で、図の下に場所(ファイルと行)を付けています。</p>
+
+  <nav class="card toc">
+    <ol>
+      <li><a href="#s1">OCaml を一言で</a></li>
+      <li><a href="#s2">このプロジェクトの地図</a></li>
+      <li><a href="#s3">読むための最小文法</a></li>
+      <li><a href="#s4">実コードを読む</a></li>
+      <li><a href="#s5">js_of_ocaml</a></li>
+      <li><a href="#s6">dune の最小説明</a></li>
+      <li><a href="#s7">よくあるつまずき</a></li>
+      <li><a href="#s8">次に読む順番</a></li>
+    </ol>
+  </nav>
+
+  <h2 id="s1">1. OCaml を一言で</h2>
+  <p><b>型で守られた、関数型寄りの言語</b>です。</p>
+  <ul>
+    <li><b>静的型 + 型推論</b>: コンパイル時に型を全部検査しますが、型は自分でほとんど書きません。書いても構いません(<code>(s : string)</code>)。通れば、だいたい動きます。</li>
+    <li><b>関数型</b>: 関数は値で、変数は基本的に書き換えません。ただし <code>ref</code> や <code>while</code> もあるので、書きやすい方を選べます。</li>
+    <li><b>代数的データ型 + パターンマッチ</b>: 「A か B か C のどれか」を型として書き、<code>match</code> で場合分けします。書き漏らすとコンパイラが指摘します。Rust の enum と match と同じ発想です。</li>
+  </ul>
+
+  <h3>なぜ今日の題材に合うか</h3>
+  <div class="card scroll">
+    <table>
+      <tr><th>題材の要求</th><th>OCaml の道具</th><th>場所</th></tr>
+      <tr><td>1打鍵ごとに状態が変わる(トリガー → 展開 → Tab ジャンプ)</td><td>打鍵の種類を型にして <code>match</code> で場合分け。漏れはコンパイラが教えてくれる</td><td><code>core/engine.ml</code></td></tr>
+      <tr><td>par(最短打鍵数)を探索で求める</td><td>1打鍵を進める <code>step</code> が副作用のない関数なので、探索から何万回でも呼べる</td><td><code>core/solver.ml</code></td></tr>
+      <tr><td>ブラウザで動かす</td><td>js_of_ocaml が OCaml を JavaScript に変換する</td><td><code>web/app.ml</code></td></tr>
+    </table>
+  </div>
+
+  <h2 id="s2">2. このプロジェクトの地図</h2>
+  <p>矢印は「呼ぶ・使う」の向きです。<code>core/</code> は画面のことを何も知りません。</p>
+
+  <div class="map">
+    <div class="layer web">
+      <div class="lname">ブラウザ</div>
+      <div class="ldesc"><code>public/index.html</code> が <code>public/app.js</code> を読み込む</div>
+    </div>
+    <div class="arr">▲ <code>dune build web/app.bc.js</code> で OCaml から JS を生成し、<code>run.sh</code> が <code>public/app.js</code> にコピー</div>
+    <div class="layer web">
+      <div class="lname">web/ — app.ml</div>
+      <div class="ldesc">キー入力・画面の更新・localStorage。<code>Js_of_ocaml</code> を使うのはここだけ</div>
+    </div>
+    <div class="arr">▼ <code>Engine.step</code> / <code>Solver.solve</code> / <code>Dictionary.default</code> / <code>Targets.all</code> を呼ぶ</div>
+    <div class="layer core">
+      <div class="lname">core/ — 純粋な OCaml のライブラリ(<code>golf_core</code>)</div>
+      <div class="ldesc">DOM も JS も出てこない。ネイティブでもブラウザでも同じコードが動く</div>
+      <div class="chips">
+        <span class="chip">regex.ml</span><span class="ar">→</span>
+        <span class="chip">snippet.ml</span><span class="ar">→</span>
+        <span class="chip">engine.ml</span><span class="ar">→</span>
+        <span class="chip">solver.ml</span>
+      </div>
+      <div class="chips" style="margin-top:6px">
+        <span class="chip">defs_default.ml</span><span class="ar">→</span>
+        <span class="chip">dictionary.ml</span>
+        <span class="chip" style="margin-left:12px">targets.ml</span>
+      </div>
+    </div>
+    <div class="side">
+      <div class="layer tool">
+        <div class="lname">tools/extract_defaults.mjs</div>
+        <div class="ldesc">node で動く。Latex Suite の <code>main.js</code> から既定スニペットを取り出し、<code>core/defs_default.ml</code> を生成する(生成物なので手で編集しない)</div>
+      </div>
+      <div class="layer tool">
+        <div class="lname">test/</div>
+        <div class="ldesc"><code>core/</code> をターミナルで直接動かす。<code>test_engine.ml</code>(検査)、<code>par.ml</code>(全お題の par を出す)など</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card scroll">
+    <table>
+      <tr><th>ファイル</th><th>行</th><th>役割</th></tr>
+      <tr><td><code>core/regex.ml</code></td><td>304</td><td>JS 風の小さな正規表現(解析・「末尾で終わる一致」の探索)</td></tr>
+      <tr><td><code>core/snippet.ml</code></td><td>169</td><td>スニペットの型、置換テンプレートの解析、辞書づくり</td></tr>
+      <tr><td><code>core/engine.ml</code></td><td>282</td><td>状態機械。1打鍵ごとに <code>state</code> を次の <code>state</code> へ</td></tr>
+      <tr><td><code>core/solver.ml</code></td><td>171</td><td>par の探索(ダイクストラ法)</td></tr>
+      <tr><td><code>core/targets.ml</code></td><td>18</td><td>お題(式の文字列)の一覧。中身だけ。調整はここ</td></tr>
+      <tr><td><code>core/dictionary.ml</code></td><td>3</td><td>既定の辞書をコンパイルして持つ</td></tr>
+      <tr><td><code>web/app.ml</code></td><td>318</td><td>画面。core を DOM につなぐ</td></tr>
+    </table>
+  </div>
+
+  <h2 id="s3">3. 読むための最小文法</h2>
+
+  <h3>値と関数 — <code>let</code></h3>
+  <figure class="code"><figcaption>core/engine.ml 20〜22 行目</figcaption><pre><code><span class="k">let</span> default_rules = { autopair = true; tabout = true }
+<span class="k">let</span> empty = { text = <span class="s">""</span>; cur = 0; anc = 0; groups = [] }
+<span class="k">let</span> has_selection st = st.cur &lt;&gt; st.anc</code></pre></figure>
+  <ul>
+    <li><code>let 名前 引数 引数 = 式</code>。引数はカッコもカンマも使わず、空白で並べます。呼ぶときも <code>f a b</code>。</li>
+    <li><code>return</code> はありません。最後の式がそのまま戻り値です。</li>
+    <li><code>=</code> は代入ではなく「等しいか」の比較です。<code>&lt;&gt;</code> が「等しくない」(JS の <code>!=</code> に当たる)。</li>
+    <li><code>let x = 式 in 続き</code> は一時的な名前です。<code>in</code> より後ろでだけ使えます。</li>
+  </ul>
+
+  <h3>データ型 — <code>type</code></h3>
+  <figure class="code"><figcaption>core/regex.ml 6〜21 行目</figcaption><pre><code><span class="k">type</span> node =
+  | Lit <span class="k">of</span> char
+  | Any
+  | Set <span class="k">of</span> bool * (char * char) list <span class="c">(* 否定か, 範囲の並び *)</span>
+  | Seq <span class="k">of</span> node list
+  | Alt <span class="k">of</span> node list
+  | Group <span class="k">of</span> int * node
+  | Repeat <span class="k">of</span> node * int * int option * bool <span class="c">(* 中身, 最小, 最大, 貪欲か *)</span>
+  | Word_b
+  | Not_word_b
+  | Bol
+  | Eol
+
+<span class="k">type</span> t = { ast : node; ngroups : int; source : string }
+
+<span class="k">exception</span> Parse_error <span class="k">of</span> string</code></pre></figure>
+  <ul>
+    <li><code>|</code> で区切ったものが「どれか1つ」。<code>Lit of char</code> は「<code>Lit</code> という札に <code>char</code> を1つ添える」、<code>Any</code> は何も添えない札です。</li>
+    <li><code>Seq of node list</code> のように、自分自身の型を含められます(木になる)。</li>
+    <li><code>{ ast : node; ... }</code> はレコード(Rust の struct)。<code>exception</code> は例外の定義です。</li>
+  </ul>
+
+  <h3>場合分け — <code>match</code>、<code>option</code></h3>
+  <figure class="code"><figcaption>core/engine.ml 190 行目</figcaption><pre><code><span class="k">let</span> closer_of = <span class="k">function</span> <span class="s">'('</span> -&gt; Some <span class="s">')'</span> | <span class="s">'['</span> -&gt; Some <span class="s">']'</span> | <span class="s">'{'</span> -&gt; Some <span class="s">'}'</span> | _ -&gt; None</code></pre></figure>
+  <figure class="code"><figcaption>core/engine.ml 196〜203 行目</figcaption><pre><code><span class="k">let</span> insert_char rules st c =
+  <span class="k">let</span> n = String.length st.text <span class="k">in</span>
+  <span class="k">let</span> next = <span class="k">if</span> st.cur &lt; n <span class="k">then</span> Some st.text.[st.cur] <span class="k">else</span> None <span class="k">in</span>
+  <span class="k">if</span> rules.autopair &amp;&amp; is_closer c &amp;&amp; next = Some c <span class="k">then</span> { st <span class="k">with</span> cur = st.cur + 1; anc = st.cur + 1 }
+  <span class="k">else</span>
+    <span class="k">match</span> closer_of c <span class="k">with</span>
+    | Some cl <span class="k">when</span> rules.autopair &amp;&amp; can_pair next -&gt; edit_sel ~caret:1 st (String.make 1 c ^ String.make 1 cl)
+    | _ -&gt; edit_sel st (String.make 1 c)</code></pre></figure>
+  <ul>
+    <li><code>function</code> は <code>fun x -&gt; match x with</code> の略です。<code>closer_of</code> は「開き括弧なら対応する閉じ括弧、それ以外は何もなし」を返します。</li>
+    <li><code>Some ')'</code> と <code>None</code> が <code>option</code>。「値があるかもしれない」型で、null の代わりです。両方を書かないと警告が出ます。</li>
+    <li><code>Some cl when 条件 -&gt;</code> の <code>when</code> は追加の条件(ガード)です。</li>
+    <li><code>if</code> も式です。<code>let next = if ... then Some ... else None</code> のように値を作れます。</li>
+    <li><code>{ st with cur = ...; anc = ... }</code> は「<code>st</code> をコピーして、この2つのフィールドだけ差し替えた新しいレコード」です。元の <code>st</code> は変わりません。</li>
+  </ul>
+
+  <h3>パイプ <code>|&gt;</code> と リスト</h3>
+  <figure class="code"><figcaption>core/snippet.ml 150〜158 行目</figcaption><pre><code><span class="k">let</span> build_dict ~vars (raws : raw list) : dict =
+  <span class="k">let</span> compiled =
+    raws
+    |&gt; List.mapi (<span class="k">fun</span> i r -&gt; (i, r))
+    |&gt; List.filter_map (<span class="k">fun</span> (i, r) -&gt;
+           <span class="k">match</span> compile_one ~vars i r <span class="k">with</span>
+           | s -&gt; <span class="k">if</span> s.opts.supported <span class="k">then</span> Some s <span class="k">else</span> None
+           | <span class="k">exception</span> Regex.Parse_error _ -&gt; None)
+  <span class="k">in</span></code></pre></figure>
+  <figure class="code"><figcaption>core/engine.ml 259 行目</figcaption><pre><code><span class="k">let</span> run rules d st keys = List.fold_left (<span class="k">fun</span> st k -&gt; fst (step rules d st k)) st keys</code></pre></figure>
+  <ul>
+    <li><code>x |&gt; f</code> は <code>f x</code> と同じです。左から右へデータが流れる書き方で、メソッドチェーンに近い使い方をします。</li>
+    <li><code>List.map f l</code> は各要素に <code>f</code> を適用、<code>List.filter_map</code> は <code>Some</code> だけ集める、<code>List.fold_left f 初期値 l</code> は左から1つずつ畳み込みます。</li>
+    <li><code>run</code> は「打鍵の列を、1つずつ <code>step</code> に通した最後の状態」です。<code>fst</code> はペアの1つ目を取ります。</li>
+    <li><code>fun x -&gt; ...</code> が無名関数(JS の <code>x =&gt; ...</code>)。</li>
+  </ul>
+
+  <h3>書き換える変数 — <code>ref</code></h3>
+  <figure class="code"><figcaption>core/regex.ml 29〜34 行目</figcaption><pre><code><span class="k">let</span> parse (source : string) : t =
+  <span class="k">let</span> n = String.length source <span class="k">in</span>
+  <span class="k">let</span> pos = ref 0 <span class="k">in</span>
+  <span class="k">let</span> ngroups = ref 0 <span class="k">in</span>
+  <span class="k">let</span> peek () = <span class="k">if</span> !pos &lt; n <span class="k">then</span> Some source.[!pos] <span class="k">else</span> None <span class="k">in</span>
+  <span class="k">let</span> adv () = incr pos <span class="k">in</span></code></pre></figure>
+  <ul>
+    <li>変数は不変が基本です。書き換えたいものだけ <code>ref</code> に入れます。<code>!x</code> で読み、<code>x := 値</code> で書き、<code>incr x</code> で 1 増やします。</li>
+    <li><code>!</code> は「否定」ではなく「読む」です(否定は <code>not</code>)。</li>
+    <li><code>peek ()</code> の <code>()</code> は <code>unit</code>(「何も渡さない」という値)です。引数なしの関数は、この形になります。</li>
+    <li>このプロジェクトでは、状態遷移の本体(<code>step</code>)は <code>ref</code> に頼りません。<code>state</code> を受け取り、新しい <code>state</code> を返します。現在の状態を持つ <code>ref</code> は <code>web/app.ml</code> の <code>let st = ref Engine.empty</code> にあります。</li>
+  </ul>
+
+  <h3>Python / JS / Rust との対応</h3>
+  <div class="card scroll">
+    <table>
+      <tr><th>OCaml</th><th>Rust</th><th>Python</th><th>JS</th></tr>
+      <tr><td><code>type key = Char of char | Tab</code></td><td><code>enum</code> と、中身つきの列挙子</td><td><code>Union</code> / <code>match</code> 用のクラス</td><td>判別つき union(TS)</td></tr>
+      <tr><td><code>{ lo : int; hi : int }</code></td><td><code>struct</code></td><td><code>dataclass</code></td><td>オブジェクト</td></tr>
+      <tr><td><code>match x with ...</code></td><td><code>match</code></td><td><code>match</code>(3.10 以降)</td><td>(<code>switch</code> はずっと弱い)</td></tr>
+      <tr><td><code>Some x</code> / <code>None</code></td><td><code>Option</code></td><td>値 / <code>None</code></td><td>値 / <code>undefined</code></td></tr>
+      <tr><td><code>{ r with a = 1 }</code></td><td><code>S { a: 1, ..r }</code></td><td><code>dataclasses.replace(r, a=1)</code></td><td><code>{ ...r, a: 1 }</code></td></tr>
+      <tr><td><code>ref</code> と <code>!</code> と <code>:=</code></td><td><code>Cell</code> / <code>RefCell</code></td><td>1要素のリスト / <code>nonlocal</code></td><td><code>let</code> の再代入</td></tr>
+      <tr><td><code>fun x -&gt; x + 1</code></td><td><code>|x| x + 1</code></td><td><code>lambda x: x + 1</code></td><td><code>x =&gt; x + 1</code></td></tr>
+      <tr><td><code>List.map f l</code></td><td><code>l.iter().map(f)</code></td><td><code>[f(x) for x in l]</code></td><td><code>l.map(f)</code></td></tr>
+      <tr><td><code>f a b</code>(部分適用できる)</td><td><code>f(a, b)</code></td><td><code>f(a, b)</code>(<code>functools.partial</code>)</td><td><code>f(a, b)</code>(<code>bind</code>)</td></tr>
+      <tr><td><code>raise (Parse_error "...")</code></td><td><code>Result</code> / <code>panic!</code></td><td><code>raise</code></td><td><code>throw</code></td></tr>
+      <tr><td><code>(* コメント *)</code></td><td><code>//</code></td><td><code>#</code></td><td><code>//</code></td></tr>
+    </table>
+  </div>
+
+  <h2 id="s4">4. 実コードを読む</h2>
+
+  <h3>(a) 状態の型 — <code>key</code> と <code>state</code></h3>
+  <figure class="code"><figcaption>core/engine.ml 12〜16 行目</figcaption><pre><code><span class="k">type</span> key = Char <span class="k">of</span> char | Tab | Backspace | Enter | Left | Right
+
+<span class="k">type</span> rng = { lo : int; hi : int }
+<span class="k">type</span> group = { idx : int; rs : rng list <span class="c">(* 先頭が最初の出現 *)</span> }
+<span class="k">type</span> state = { text : string; cur : int; anc : int; groups : group list }</code></pre></figure>
+  <ul>
+    <li>打鍵は6種類のどれかです。<code>Char of char</code> は「文字キー(どの文字かを持つ)」で、残りは何も持ちません。</li>
+    <li><code>Char</code> は札(コンストラクタ)の名前で、同じファイルにある <code>Char.code</code>(標準ライブラリのモジュール)とは別物です。大文字で始まる名前が両方にありますが、文脈で区別されます。</li>
+    <li><code>rng</code> は文章の中の範囲(<code>lo</code> から <code>hi</code> まで)。<code>group</code> は同じ番号のタブストップの集まり(<code>$1</code> が2か所にあれば、2つの範囲)。</li>
+    <li><code>state</code> は、文章 <code>text</code>、カーソル <code>cur</code>、選択の端 <code>anc</code>(<code>cur &lt;&gt; anc</code> なら選択中)、巡る途中のタブストップの群 <code>groups</code>。</li>
+    <li><code>state</code> は書き換えず、打鍵のたびに新しいものを作ります。古い状態が残るので、探索で「ここから別の打鍵を試す」が自然にできます。</li>
+  </ul>
+
+  <h3>(b) 1打鍵を進める — <code>step</code></h3>
+  <figure class="code"><figcaption>core/engine.ml 235〜257 行目</figcaption><pre><code><span class="k">let</span> step rules (d : dict) st (k : key) : state * Snippet.t option =
+  <span class="k">match</span> k <span class="k">with</span>
+  | Char c -&gt; (
+      <span class="k">let</span> st = <span class="k">if</span> has_selection st <span class="k">then</span> edit_sel st <span class="s">""</span> <span class="k">else</span> st <span class="k">in</span>
+      <span class="k">match</span> find_match d st ~typed:(Some c) <span class="k">with</span>
+      | Some (sn, start, caps) -&gt; (expand st sn ~start caps, Some sn)
+      | None -&gt; (insert_char rules st c, None))
+  | Enter -&gt; (edit_sel st <span class="s">"\n"</span>, None)
+  | Backspace -&gt; (delete_back rules st, None)
+  | Left -&gt;
+      <span class="k">let</span> p = <span class="k">if</span> has_selection st <span class="k">then</span> min st.cur st.anc <span class="k">else</span> max 0 (st.cur - 1) <span class="k">in</span>
+      ({ st <span class="k">with</span> cur = p; anc = p }, None)
+  | Right -&gt;
+      <span class="k">let</span> p = <span class="k">if</span> has_selection st <span class="k">then</span> max st.cur st.anc <span class="k">else</span> min (String.length st.text) (st.cur + 1) <span class="k">in</span>
+      ({ st <span class="k">with</span> cur = p; anc = p }, None)
+  | Tab -&gt; (
+      <span class="k">match</span> find_match d st ~typed:None <span class="k">with</span>
+      | Some (sn, start, caps) -&gt; (expand st sn ~start caps, Some sn)
+      | None -&gt; (
+          <span class="k">match</span> st.groups <span class="k">with</span>
+          | _ :: (_ :: _ <span class="k">as</span> rest) -&gt; (select_head { st <span class="k">with</span> groups = rest }, None)
+          | [ _ ] -&gt; (tabout rules { st <span class="k">with</span> groups = [] }, None)
+          | [] -&gt; (tabout rules st, None)))</code></pre></figure>
+  <ul>
+    <li>戻り値の型 <code>state * Snippet.t option</code> は「新しい <code>state</code> と、この打鍵で展開されたスニペット(あれば <code>Some</code>)」のペアです。型は右から読みます(<code>Snippet.t</code> の <code>option</code>)。</li>
+    <li><code>match k with</code> が6つの札を全部扱っています。1つ抜くと網羅されていないという警告になり、dune の開発用ビルドではエラー扱いです。</li>
+    <li><code>Char c -&gt;</code> で札の中身を <code>c</code> に取り出します。選択があれば消し、<code>find_match</code> でトリガーを探し、見つかれば <code>expand</code>(展開)、無ければ <code>insert_char</code>(ただの文字入力)。</li>
+    <li><code>~typed:(Some c)</code> はラベル付き引数(<code>~名前:値</code>)です。</li>
+    <li><code>Tab</code> は、まず Tab 展開できるスニペットを探します。無ければ <code>st.groups</code> の形で3通りに分けます。<code>_ :: (_ :: _ as rest)</code> は「2つ以上」で、先頭を捨てて次の群へ。<code>[ _ ]</code> は「ちょうど1つ」で、巡りを終えて括弧の外へ(<code>tabout</code>)。<code>[]</code> は括弧の外へ出るだけです。</li>
+    <li><code>Char c -&gt; ( ... )</code> と <code>Tab -&gt; ( ... )</code> の括弧は、内側の <code>match</code> を閉じるためのものです(つまずき 3)。</li>
+  </ul>
+
+  <h3>(c) 小さな関数を1行ずつ — <code>shift_pos</code></h3>
+  <p>「文章の <code>[a, b)</code> を、長さ <code>len</code> の文字列に置き換えた」とき、ある位置 <code>p</code> がどこへ動くかを返します。タブストップの範囲を、編集に追従させるための部品です。</p>
+  <figure class="code"><figcaption>core/engine.ml 55〜60 行目</figcaption><pre><code><span class="k">let</span> shift_pos ~a ~b ~len ~right p =
+  <span class="k">if</span> p &lt; a <span class="k">then</span> p
+  <span class="k">else</span> <span class="k">if</span> p &gt; b <span class="k">then</span> p + len - (b - a)
+  <span class="k">else</span> <span class="k">if</span> a = b <span class="k">then</span> <span class="k">if</span> right <span class="k">then</span> p + len <span class="k">else</span> p
+  <span class="k">else</span> <span class="k">if</span> p = a <span class="k">then</span> p
+  <span class="k">else</span> a + len</code></pre></figure>
+  <div class="card scroll">
+    <table>
+      <tr><th>行</th><th>意味</th></tr>
+      <tr><td><code>if p &lt; a then p</code></td><td>編集より前。動かない</td></tr>
+      <tr><td><code>else if p &gt; b then p + len - (b - a)</code></td><td>編集より後ろ。差分(<code>len - (b - a)</code>)だけずれる</td></tr>
+      <tr><td><code>else if a = b then if right then p + len else p</code></td><td>挿入だけ(<code>a = b</code>)で <code>p</code> が挿入点ちょうど。<code>right</code> が真なら挿入文字の後ろ、偽なら前に残る</td></tr>
+      <tr><td><code>else if p = a then p</code></td><td>置き換え範囲の先頭。動かない</td></tr>
+      <tr><td><code>else a + len</code></td><td>置き換え範囲の中や末尾。新しい文字列の末尾へ</td></tr>
+    </table>
+  </div>
+  <p><code>~a ~b ~len ~right</code> はラベル付き引数です。呼ぶ側は <code>shift_pos ~a ~b ~len ~right:true p</code> と書き、変数名がラベルと同じなら <code>~a</code> と省略できます。使われ方が次です。</p>
+  <figure class="code"><figcaption>core/engine.ml 68〜79 行目</figcaption><pre><code><span class="k">let</span> apply_edit st ~a ~b ~s ~owner =
+  <span class="k">let</span> len = String.length s <span class="k">in</span>
+  <span class="k">let</span> n = String.length st.text <span class="k">in</span>
+  <span class="k">let</span> text = String.sub st.text 0 a ^ s ^ String.sub st.text b (n - b) <span class="k">in</span>
+  <span class="k">let</span> groups =
+    List.mapi
+      (<span class="k">fun</span> gi g -&gt;
+        { g <span class="k">with</span> rs = List.mapi (<span class="k">fun</span> ri r -&gt; shift_rng ~a ~b ~len ~owner:(owner = Some (gi, ri)) r) g.rs })
+      st.groups
+  <span class="k">in</span>
+  <span class="k">let</span> sp = shift_pos ~a ~b ~len ~right:true <span class="k">in</span>
+  { text; cur = sp st.cur; anc = sp st.anc; groups }</code></pre></figure>
+  <ul>
+    <li><code>let sp = shift_pos ~a ~b ~len ~right:true in</code> は、最後の引数 <code>p</code> だけ足りない呼び方で、「<code>p</code> を待つ関数」ができます(部分適用)。次の行で <code>sp st.cur</code> のように使います。</li>
+    <li><code>{ g with rs = ... }</code> は更新、最後の <code>{ text; cur = ...; groups }</code> は、フィールドと同じ名前の変数を <code>text</code> のように省略した書き方です。</li>
+    <li><code>String.sub 文字列 開始 長さ</code> の3つ目は終わり位置ではなく長さです。<code>^</code> が文字列の連結。</li>
+  </ul>
+
+  <h3>(d) <code>solver</code> の <code>while</code> はダイクストラ法</h3>
+  <p>空の文章から目標の文字列まで、最少の打鍵で行く道を探します。費用が小さい状態から順に確定させていくので、ダイクストラ法です。費用(打鍵数)が整数なので、優先度つきキューの代わりに「費用ごとの箱」を並べています。</p>
+  <figure class="code"><figcaption>core/solver.ml 90〜114 行目</figcaption><pre><code><span class="k">let</span> solve ?(rules = default_rules) ?(max_cost = 30) ?(max_states = 60_000) (d : Snippet.dict) (target : string) :
+    key list option =
+  <span class="k">let</span> alphabet = List.sort_uniq compare (List.init (String.length target) (String.get target)) <span class="k">in</span>
+  <span class="k">let</span> macros = macros_of d alphabet <span class="k">in</span>
+  <span class="k">let</span> tn = String.length target <span class="k">in</span>
+  <span class="k">let</span> buckets = Array.make (max_cost + 1) [] <span class="k">in</span>
+  <span class="k">let</span> best : (string, int) Hashtbl.t = Hashtbl.create 1024 <span class="k">in</span>
+  <span class="k">let</span> parent : (string, string * key list) Hashtbl.t = Hashtbl.create 1024 <span class="k">in</span>
+  <span class="k">let</span> k0 = key empty <span class="k">in</span>
+  Hashtbl.replace best k0 0;
+  buckets.(0) &lt;- [ empty ];
+  <span class="k">let</span> found = ref None <span class="k">in</span>
+  <span class="k">let</span> visited = ref 0 <span class="k">in</span>
+  <span class="k">let</span> push st cost keys from_key =
+    <span class="k">if</span> cost &lt;= max_cost &amp;&amp; viable target st <span class="k">then</span> <span class="k">begin</span>
+      <span class="k">let</span> k = key st <span class="k">in</span>
+      <span class="k">match</span> Hashtbl.find_opt best k <span class="k">with</span>
+      | Some c <span class="k">when</span> c &lt;= cost -&gt; ()
+      | _ -&gt;
+          Hashtbl.replace best k cost;
+          Hashtbl.replace parent k (from_key, keys);
+          buckets.(cost) &lt;- st :: buckets.(cost)
+    <span class="k">end</span>
+  <span class="k">in</span>
+  <span class="k">let</span> cost_i = ref 0 <span class="k">in</span></code></pre></figure>
+  <figure class="code"><figcaption>core/solver.ml 115〜135 行目</figcaption><pre><code><span class="k">while</span> !found = None &amp;&amp; !cost_i &lt;= max_cost &amp;&amp; !visited &lt; max_states <span class="k">do</span>
+  <span class="k">let</span> b = List.rev buckets.(!cost_i) <span class="k">in</span>
+  buckets.(!cost_i) &lt;- [];
+  List.iter
+    (<span class="k">fun</span> st -&gt;
+      <span class="k">let</span> k = key st <span class="k">in</span>
+      <span class="k">if</span> !found = None &amp;&amp; Hashtbl.find best k = !cost_i <span class="k">then</span> <span class="k">begin</span>
+        incr visited;
+        <span class="k">if</span> st.text = target <span class="k">then</span> found := Some k
+        <span class="k">else</span> <span class="k">begin</span>
+          <span class="k">let</span> c0 = min st.cur st.anc <span class="k">in</span>
+          <span class="c">(* 1打: Tab →(← は探さない) *)</span>
+          List.iter
+            (<span class="k">fun</span> kk -&gt; push (fst (step rules d st kk)) (!cost_i + 1) [ kk ] k)
+            [ Tab; Right ];
+          <span class="c">(* 1打: 目標のいまの文字 *)</span>
+          <span class="k">if</span> c0 &lt; tn <span class="k">then</span> <span class="k">begin</span>
+            <span class="k">let</span> kk = <span class="k">if</span> target.[c0] = <span class="s">'\n'</span> <span class="k">then</span> Enter <span class="k">else</span> Char target.[c0] <span class="k">in</span>
+            push (fst (step rules d st kk)) (!cost_i + 1) [ kk ] k
+          <span class="k">end</span>;
+          <span class="c">(* スニペット1つ分 *)</span></code></pre></figure>
+  <div class="card scroll">
+    <table>
+      <tr><th>名前</th><th>役割</th></tr>
+      <tr><td><code>buckets.(c)</code></td><td>費用 <code>c</code> で着いた状態の箱(<code>Array.make</code> の配列)。<code>cost_i</code> を 0, 1, 2, ... と進めて、小さい順に取り出す</td></tr>
+      <tr><td><code>best</code></td><td>状態の <code>key</code>(文字列)→ いままでの最小費用の <code>Hashtbl</code>(Python の <code>dict</code>)</td></tr>
+      <tr><td><code>parent</code></td><td>どの状態から、どの打鍵で来たか。最後に経路を復元する</td></tr>
+      <tr><td><code>push</code></td><td>安い道が既に分かっていれば捨てる(<code>Some c when c &lt;= cost -&gt; ()</code>)。新しければ <code>best</code> と <code>parent</code> を更新して箱に入れる</td></tr>
+      <tr><td><code>Hashtbl.find best k = !cost_i</code></td><td>古い登録(その後、もっと安く着いた状態)を飛ばす</td></tr>
+      <tr><td><code>push (fst (step rules d st kk)) ...</code></td><td>「もしこの打鍵をしたら」を試す。<code>step</code> が純粋だから、状態を壊さずに何度でも試せる</td></tr>
+    </table>
+  </div>
+  <p>Python 風の擬似コードにすると、骨格はこうです(OCaml ではありません)。</p>
+  <figure class="code"><figcaption>擬似コード(solver.ml の骨格)</figcaption><pre><code>buckets[0] = [empty]
+for cost in 0 .. max_cost:
+    for st in buckets[cost]:
+        if best[key(st)] != cost: continue        # 古い登録
+        if st.text == target: return 経路を復元
+        for (次の状態, 打鍵, 費用) in 次の一手(st):  # Tab / → / 目標の文字 / スニペット1つ分
+            push(次の状態, cost + 費用)</code></pre></figure>
+  <ul>
+    <li>2つ目の抜粋の末尾にある「スニペット1つ分」の続きでは、辞書から作った操作の一覧 <code>macros</code> を1つずつ試し、合うものを同じように <code>push</code> します(費用は、その操作の打鍵数 <code>mc.cost</code>)。</li>
+    <li><code>?(max_cost = 30)</code> は省略できる引数(既定値つき)です。<code>web/app.ml</code> は <code>Solver.solve ~max_states:40_000 dict (target ())</code> と呼びます。</li>
+    <li><code>!found = None</code> は <code>(!found) = None</code> と読みます(<code>!</code> が先に効く)。<code>found := Some k</code> で見つかった経路の終点を記録します。</li>
+    <li>戻り値の型は <code>key list option</code> です。見つからなければ <code>None</code>。</li>
+  </ul>
+
+  <h3>(e) おまけ — 正規表現の一致 <code>m</code></h3>
+  <p>少し難しいので、余裕があるときに。<code>k</code> は「ここまで一致したら、続きを調べる関数」です。</p>
+  <figure class="code"><figcaption>core/regex.ml 190〜201 行目</figcaption><pre><code><span class="k">let</span> <span class="k">rec</span> m node (s : string) i (caps : caps) (k : int -&gt; caps -&gt; bool) : bool =
+  <span class="k">let</span> len = String.length s <span class="k">in</span>
+  <span class="k">match</span> node <span class="k">with</span>
+  | Lit c -&gt; i &lt; len &amp;&amp; s.[i] = c &amp;&amp; k (i + 1) caps
+  | Any -&gt; i &lt; len &amp;&amp; s.[i] &lt;&gt; <span class="s">'\n'</span> &amp;&amp; k (i + 1) caps
+  | Set (neg, rs) -&gt; i &lt; len &amp;&amp; in_ranges s.[i] rs &lt;&gt; neg &amp;&amp; k (i + 1) caps
+  | Seq l -&gt; (
+      <span class="k">match</span> l <span class="k">with</span>
+      | [] -&gt; k i caps
+      | [ x ] -&gt; m x s i caps k
+      | x :: rest -&gt; m x s i caps (<span class="k">fun</span> j c -&gt; m (Seq rest) s j c k))
+  | Alt l -&gt; List.exists (<span class="k">fun</span> x -&gt; m x s i caps k) l</code></pre></figure>
+  <ul>
+    <li><code>Lit c</code> は「文字が合い、かつ続き <code>k</code> も成功する」。<code>&amp;&amp;</code> は左が偽なら右を評価しません。</li>
+    <li><code>Seq</code> は先頭を調べ、残りを「続き」(<code>fun j c -&gt; m (Seq rest) s j c k</code>)として渡します。<code>Alt</code> はどれか1つが通ればよい(<code>List.exists</code>)。</li>
+    <li>戻り値は <code>bool</code> です。失敗すると呼び元に戻り、別の枝を試します(バックトラック)。</li>
+  </ul>
+
+  <h2 id="s5">5. js_of_ocaml</h2>
+  <p>OCaml をコンパイルしたバイトコードを JavaScript に変換するツールです。<code>web/</code> の OCaml が <code>app.bc.js</code> という JS ファイルになり、ブラウザがそのまま動かします。サーバも WebAssembly も要りません。</p>
+  <figure class="code"><figcaption>web/app.ml 3〜8 行目</figcaption><pre><code><span class="k">open</span> Js_of_ocaml
+<span class="k">open</span> Golf_core
+
+<span class="k">let</span> doc = Dom_html.document
+<span class="k">let</span> by_id id = Js.Opt.get (doc##getElementById (Js.string id)) (<span class="k">fun</span> () -&gt; failwith (<span class="s">"no #"</span> ^ id))
+<span class="k">let</span> set_html el s = el##.innerHTML := Js.string s</code></pre></figure>
+  <div class="card scroll">
+    <table>
+      <tr><th>OCaml</th><th>JS で言うと</th><th>意味</th></tr>
+      <tr><td><code>doc##getElementById (Js.string id)</code></td><td><code>document.getElementById(id)</code></td><td><code>##</code> はメソッド呼び出し</td></tr>
+      <tr><td><code>el##.innerHTML := Js.string s</code></td><td><code>el.innerHTML = s</code></td><td><code>##.</code> はプロパティ。<code>:=</code> で代入</td></tr>
+      <tr><td><code>Js.string</code> / <code>Js.to_string</code></td><td>(文字列の変換)</td><td>OCaml の <code>string</code> と JS の文字列は別の型。境目で変換する</td></tr>
+      <tr><td><code>Js.Opt</code> / <code>Js.Optdef</code></td><td><code>null</code> / <code>undefined</code></td><td><code>Js.Opt.get</code>、<code>Js.Optdef.to_option</code> で <code>option</code> などに直す</td></tr>
+      <tr><td><code>Js._true</code> / <code>Js.to_bool</code></td><td><code>true</code> / 真偽の読み取り</td><td>JS の真偽値と OCaml の <code>bool</code> の変換</td></tr>
+      <tr><td><code>Dom_html.handler (fun ev -&gt; ...; Js._true)</code></td><td><code>el.onclick = ev =&gt; { ...; return true }</code></td><td>イベントハンドラを作る</td></tr>
+      <tr><td><code>Js.Unsafe.get</code> / <code>meth_call</code> / <code>inject</code></td><td>型のない JS 呼び出し</td><td>型づけされていない相手(<code>localStorage</code>、<code>katex</code>)に使う抜け道</td></tr>
+    </table>
+  </div>
+  <p><code>##</code> と <code>##.</code> の記法は、<code>web/dune</code> の <code>(preprocess (pps js_of_ocaml-ppx))</code> が処理します。キー入力の入り口(<code>on_key</code>)はこうです。</p>
+  <figure class="code"><figcaption>web/app.ml 269〜286 行目</figcaption><pre><code><span class="k">let</span> on_key (e : Dom_html.keyboardEvent Js.t) =
+  <span class="k">if</span> not (typing_in_form e) <span class="k">then</span> <span class="k">begin</span>
+    <span class="k">let</span> name = <span class="k">match</span> Js.Optdef.to_option e##.key <span class="k">with</span> Some k -&gt; Js.to_string k | None -&gt; <span class="s">""</span> <span class="k">in</span>
+    set_html (by_id <span class="s">"imehint"</span>) (<span class="k">if</span> name = <span class="s">"Process"</span> <span class="k">then</span> <span class="s">"日本語入力がオンです。半角英数に切り替えてください"</span> <span class="k">else</span> <span class="s">""</span>);
+    <span class="k">if</span> name = <span class="s">"Escape"</span> <span class="k">then</span> (Dom.preventDefault e; retry ())
+    <span class="k">else</span> <span class="k">if</span> !finished <span class="k">then</span> <span class="k">begin</span>
+      <span class="k">if</span> name = <span class="s">"Enter"</span> <span class="k">then</span> (Dom.preventDefault e; next_hole ())
+    <span class="k">end</span>
+    <span class="k">else</span>
+      <span class="k">match</span> key_of_event e <span class="k">with</span>
+      | None -&gt; ()
+      | Some k -&gt;
+          Dom.preventDefault e;
+          <span class="k">let</span> st', sn = Engine.step rules dict !st k <span class="k">in</span>
+          st := st';
+          log := (k, sn &lt;&gt; None) :: !log;
+          <span class="k">if</span> st'.text = target () <span class="k">then</span> finish () <span class="k">else</span> render ()
+  <span class="k">end</span></code></pre></figure>
+  <ul>
+    <li><code>e##.key</code> は JS の <code>e.key</code> です。<code>undefined</code> かもしれないので <code>Js.Optdef.to_option</code> で <code>option</code> にして <code>match</code> します。</li>
+    <li><code>Engine.step rules dict !st k</code> を呼び、<code>st := st'</code> で現在の状態を置き換えるだけです。これで画面とエンジンがつながります。</li>
+    <li><code>let st', sn = ...</code> はペアを2つの名前で受ける書き方です。<code>st'</code> のように名前の末尾に <code>'</code> を付けられます。</li>
+  </ul>
+  <p>型のない JS に触る例が <code>localStorage</code> です。</p>
+  <figure class="code"><figcaption>web/app.ml 23〜29 行目</figcaption><pre><code><span class="k">let</span> ls : Js.Unsafe.any = Js.Unsafe.get Dom_html.window (Js.string <span class="s">"localStorage"</span>)
+
+<span class="k">let</span> ls_get k : string option =
+  <span class="k">try</span>
+    <span class="k">let</span> r : Js.js_string Js.t Js.opt = Js.Unsafe.meth_call ls <span class="s">"getItem"</span> [| Js.Unsafe.inject (Js.string k) |] <span class="k">in</span>
+    Option.map Js.to_string (Js.Opt.to_option r)
+  <span class="k">with</span> _ -&gt; None</code></pre></figure>
+  <div class="note">
+    <p><b>設計の要点:</b> <code>Js_of_ocaml</code> を開くのは <code>web/app.ml</code> だけで、<code>core/</code> は DOM を知りません。このおかげで、同じ <code>core/</code> を <code>test/</code> のネイティブ実行(<code>dune test</code>、<code>test/par.ml</code>)でも使えます。ブラウザを起動せずに、エンジンの検査や par の探索ができます。</p>
+  </div>
+
+  <h2 id="s6">6. dune の最小説明</h2>
+  <p>dune は OCaml のビルドツールです。ディレクトリごとに <code>dune</code> ファイルを置き、何を作るかを書きます。</p>
+  <figure class="code"><figcaption>core/dune 1〜3 行目</figcaption><pre><code>(library
+ (name golf_core)
+ (flags (:standard -w +a-4-9-26-27-32..42-44-45-48-70)))</code></pre></figure>
+  <figure class="code"><figcaption>web/dune 1〜7 行目</figcaption><pre><code>(executable
+ (name app)
+ (modes js)
+ (libraries golf_core js_of_ocaml)
+ (preprocess
+  (pps js_of_ocaml-ppx))
+ (flags (:standard -w +a-4-9-26-27-32..42-44-45-48-70)))</code></pre></figure>
+  <div class="card scroll">
+    <table>
+      <tr><th>記述</th><th>意味</th></tr>
+      <tr><td><code>(lang dune 3.0)</code>(<code>dune-project</code>)</td><td>dune の文法のバージョン。プロジェクトの根に1つ</td></tr>
+      <tr><td><code>(library (name golf_core))</code></td><td>そのディレクトリの <code>.ml</code> 全部を、1つのライブラリにまとめる。<code>engine.ml</code> は <code>Engine</code> というモジュールになる(ファイル名の頭を大文字にした名前)。外からは <code>Golf_core.Engine</code>、<code>open Golf_core</code> すれば <code>Engine</code></td></tr>
+      <tr><td><code>(executable (name app) (modes js))</code></td><td>実行ファイル <code>app</code> を作る。<code>modes js</code> は JS として出力する指定で、成果物は <code>app.bc.js</code></td></tr>
+      <tr><td><code>(libraries golf_core js_of_ocaml)</code></td><td>使うライブラリ。モジュール同士の依存の順序は dune が自分で調べる(循環は不可)</td></tr>
+      <tr><td><code>(preprocess (pps js_of_ocaml-ppx))</code></td><td><code>##</code> の記法を OCaml の式に書き換える前処理</td></tr>
+      <tr><td><code>(flags (:standard -w +a-4-9-...))</code></td><td>コンパイラの警告の調整。初めは気にしなくて構いません</td></tr>
+    </table>
+  </div>
+  <figure class="code"><figcaption>run.sh 3〜10 行目</figcaption><pre><code>cd "${0:A:h}"
+eval "$(opam env --switch=76)"
+dune build web/app.bc.js 2&gt;&amp;1 | head -40
+[ -f _build/default/web/app.bc.js ] || { echo "ビルドに失敗しました"; exit 1; }
+cp -f _build/default/web/app.bc.js public/app.js
+chmod u+w public/app.js
+echo "→ http://localhost:8076/  (止めるときは Ctrl-C)"
+exec uv run --no-project ../_devkit/serve.py public --port 8076 --app 76 --no-isolation "$@"</code></pre></figure>
+  <p>手で動かすときのコマンドです(<code>76/</code> のフォルダで)。</p>
+  <figure class="code"><figcaption>コマンド</figcaption><pre><code>eval $(opam env --switch=76)     # このシェルで opam スイッチ 76 を有効にする
+dune build web/app.bc.js         # ブラウザ用の JS を作る(run.sh がやっていること)
+dune test                        # test/test_engine.ml を実行する
+dune exec ./test/par.exe         # 全お題の par をターミナルに出す
+./run.sh --develop               # ビルドして配信(http://localhost:8076/)</code></pre></figure>
+  <ul>
+    <li><b>opam スイッチ</b>は、OCaml 本体とライブラリをひとまとめにした隔離環境です(Python の venv や、node のバージョン管理に近いもの)。このプロジェクトは名前 <code>76</code>(OCaml 5.3.0、dune 3.25、js_of_ocaml 6.5)です。シェルごとに <code>eval $(opam env --switch=76)</code> が要ります。<code>run.sh</code> は冒頭でそれを実行します。</li>
+    <li><code>cd "${0:A:h}"</code> は、スクリプト自身のあるフォルダへ移動する zsh の書き方です。日のフォルダは翌朝に <code>76/</code> から改名されるので、場所を決め打ちしないためです。</li>
+    <li>ビルドの出力は <code>_build/</code> に出ます。生成物なので <code>.gitignore</code> に入っています。</li>
+    <li>ビルドで直接エラーを見るなら <code>dune build 2&gt;&amp;1 | head -40</code> のように先頭だけ読むと十分です(<code>run.sh</code> も同じ形)。</li>
+  </ul>
+
+  <h2 id="s7">7. よくあるつまずき</h2>
+
+  <div class="card trap">
+    <h3>1. 型エラーの読み方</h3>
+    <p>典型は、<code>1 + "a"</code> のとき <code>This constant has type string but an expression was expected of type int</code> と出る形です(これは例で、このプロジェクトのコードではありません)。<b>いちばん上の1件だけ</b>を読みます。下は連鎖して出ているだけのことが多いです。</p>
+    <ul>
+      <li>「期待した型」と「実際の型」の食い違いです。原因は、示された行の少し前にあることがあります。</li>
+      <li><code>Some x</code> で包み忘れ、<code>option</code> を取り出し忘れが多いです。</li>
+      <li><code>int</code> と <code>float</code> は演算子が別です(<code>+</code> と <code>+.</code>)。文字列の連結は <code>^</code> で、<code>+</code> ではありません(<code>"golf76:best:" ^ ...</code>)。</li>
+      <li>エディタの ocaml-lsp で式にカーソルを合わせると、推論された型が見えます。</li>
+    </ul>
+  </div>
+
+  <div class="card trap">
+    <h3>2. <code>;</code> と <code>in</code> の使い分け</h3>
+    <p><code>let x = ... in</code> は「名前を作る」、<code>;</code> は「左を実行して捨て、右へ進む」です。<code>;</code> の左は <code>unit</code>(何も返さない式)でなければなりません。</p>
+    <figure class="code"><figcaption>web/app.ml 273〜276 行目</figcaption><pre><code><span class="k">if</span> name = <span class="s">"Escape"</span> <span class="k">then</span> (Dom.preventDefault e; retry ())
+<span class="k">else</span> <span class="k">if</span> !finished <span class="k">then</span> <span class="k">begin</span>
+  <span class="k">if</span> name = <span class="s">"Enter"</span> <span class="k">then</span> (Dom.preventDefault e; next_hole ())
+<span class="k">end</span></code></pre></figure>
+    <ul>
+      <li><code>if ... then a; b</code> は、<code>b</code> が <code>then</code> の中に入りません(<code>a</code> だけが <code>then</code> の中)。2つ以上を <code>then</code> に入れるなら <code>( ...; ... )</code> か <code>begin ... end</code> で囲みます。上の <code>(Dom.preventDefault e; retry ())</code> がその形です。</li>
+    </ul>
+  </div>
+
+  <div class="card trap">
+    <h3>3. ネストした <code>match</code> には括弧が要る</h3>
+    <p><code>match</code> の中にもう一つ <code>match</code> を書くと、あとに続く <code>|</code> が内側の <code>match</code> に吸われます。内側を <code>( ... )</code> か <code>begin ... end</code> で囲みます。(b) の <code>step</code> で <code>Char c -&gt; (</code> と <code>Tab -&gt; (</code> の括弧がそれでした。<code>regex.ml</code> の <code>m</code> の <code>Seq l -&gt; ( match l with ...</code> も同じです。)</p>
+    <p>括弧を忘れると、型エラーや「この腕は使われない」という警告になって現れます。</p>
+  </div>
+
+  <div class="card trap">
+    <h3>4. <code>let rec ... and ...</code></h3>
+    <ul>
+      <li>自分自身を呼ぶ関数には <code>rec</code> が要ります(忘れると「未定義の値」になる)。</li>
+      <li>互いに呼び合う関数は <code>let rec f ... and g ...</code> でつなぎます(<code>regex.ml</code> の <code>m</code> と <code>at_boundary</code>)。</li>
+      <li>ファイルの中は上から順に読まれます。後ろで定義した関数を、前の関数からは使えません。</li>
+    </ul>
+  </div>
+
+  <div class="card trap">
+    <h3>5. 文字列は不変で、中身はバイト</h3>
+    <ul>
+      <li><code>s.[i]</code> で読めますが、<code>s.[i] &lt;- 'x'</code> では書けません。作り直すか、<code>Buffer</code>(<code>regex.ml</code> の <code>parse_template</code> や <code>app.ml</code> の <code>esc</code> で使用)に足していきます。</li>
+      <li><code>String.length</code> は文字数ではなくバイト数です。日本語は1文字が3バイトになります。<code>app.ml</code> の <code>"\xc2\xa5"</code> は、<code>¥</code> を UTF-8 のバイトで書いたものです。</li>
+    </ul>
+  </div>
+
+  <div class="card trap">
+    <h3>6. <code>[a; b]</code> と <code>[a, b]</code>、<code>=</code> と <code>==</code></h3>
+    <ul>
+      <li>リストの区切りは <code>;</code> です。<code>[1, 2]</code> は「ペアが1つのリスト」になります(<code>solver.ml</code> の <code>[ Tab; Right ]</code>)。</li>
+      <li><code>=</code> は中身の比較、<code>==</code> は同じ実体かの比較です。ほとんどの場面は <code>=</code> です。</li>
+    </ul>
+  </div>
+
+  <h2 id="s8">8. 次に読む順番</h2>
+  <ol>
+    <li><b><code>core/targets.ml</code></b>(18行)。お題のリストです。レコードのリストを <code>let all : t list = [ ... ]</code> で書く形だけ分かれば読めます。</li>
+    <li><b><code>core/snippet.ml</code></b>(169行)。スニペットの型(<code>raw</code> が辞書の1行、<code>t</code> がコンパイル済み)と、<code>build_dict</code> で辞書にする流れ。<code>parse_template</code> は <code>ref</code> と <code>while</code> の勉強にもなります。</li>
+    <li><b><code>core/engine.ml</code></b>(282行)。この読み物の (a) (b) (c) の続きです。<code>step</code> から呼ばれる <code>find_match</code>、<code>expand</code>、<code>edit_sel</code> へ降りていきます。</li>
+    <li><b><code>core/solver.ml</code></b>(171行)。(d) の <code>solve</code> から読み、<code>macros_of</code>(辞書から「トリガーを打って Tab」の操作を作る)へ。</li>
+  </ol>
+  <div class="note">
+    <p><b>読み方のコツ:</b></p>
+    <ul>
+      <li>型の定義(<code>type ...</code>)を先に読みます。次に関数の頭(名前と引数、戻り値の型)だけを拾うと、全体の構造が見えます。</li>
+      <li>使い方は <code>test/test_engine.ml</code> が一番早いです(<code>typed "mk//"</code> で何が出るか、が並んでいます)。</li>
+      <li>辞書の中身(<code>core/defs_default.ml</code>)は生成物なので、読まなくて構いません。</li>
+    </ul>
+  </div>
+
+  <p class="small">コードの抜粋は、実際のファイルの行範囲から機械的に取っています。図の下の行番号は、この HTML を書いた時点のものです。ファイルが書き換わると、ずれることがあります。</p>
+</main>
+</body>
+</html>
