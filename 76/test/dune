@@ -1,0 +1,8 @@
+(test
+ (name test_engine)
+ (modules test_engine)
+ (libraries golf_core))
+(executables
+ (names dump par trace par1)
+ (modules dump par trace par1)
+ (libraries golf_core))

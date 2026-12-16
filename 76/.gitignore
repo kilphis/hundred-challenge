@@ -1,0 +1,5 @@
+_build/
+*.bc.js
+public/app.js
+feedback/
+shots/

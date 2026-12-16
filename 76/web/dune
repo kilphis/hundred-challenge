@@ -1,0 +1,7 @@
+(executable
+ (name app)
+ (modes js)
+ (libraries golf_core js_of_ocaml)
+ (preprocess
+  (pps js_of_ocaml-ppx))
+ (flags (:standard -w +a-4-9-26-27-32..42-44-45-48-70)))
