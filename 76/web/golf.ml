@@ -176,6 +176,7 @@ let on_key (e : Dom_html.keyboardEvent Js.t) =
       | None -> ()
       | Some k ->
           Dom.preventDefault e;
+          Sound.play "ui_type";
           let st', sn = Engine.step rules dict !st k in
           set_flash ~before:!st.text ~after:st'.text (sn <> None);
           st := st';
