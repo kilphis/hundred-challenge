@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>day77 長い式を打つ ─ 画面の構図 4案</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<style>
+  :root{--bg:#12121a;--panel:#1c1c28;--panel2:#252536;--paper:#f4efe4;--ink:#24242e;--fg:#e4e4ee;--dim:#7d82a0;--acc:#7aa2f7;--ok:#9ece6a;--warn:#e0af68;--bad:#f7768e}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 "Hiragino Sans",system-ui,sans-serif;padding:28px 32px 80px;max-width:1180px;margin-inline:auto}
+  h1{font-size:24px;margin:0 0 6px;color:var(--acc)}
+  h2{font-size:19px;margin:44px 0 6px}
+  h2 b{display:inline-block;width:34px;height:34px;line-height:34px;text-align:center;border-radius:8px;background:var(--panel2);color:var(--acc);font-family:Menlo,monospace;margin-right:10px}
+  p{margin:6px 0;color:var(--dim)} p.on{color:var(--fg)}
+  .lead{color:var(--fg);max-width:880px}
+  .note{background:var(--panel);border-radius:10px;padding:12px 16px;margin:14px 0;color:var(--fg)}
+  .note b{color:var(--warn)}
+  /* ウィンドウの模型(実物は 1120x840 の窓) */
+  .win{background:var(--bg);border:1px solid #2c2c40;border-radius:14px;padding:16px 18px;margin:12px 0;min-height:360px;position:relative;overflow:hidden}
+  .bar{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+  .bar .t{color:var(--acc);font-size:16px;flex:1}
+  .pill{background:var(--panel2);border-radius:9px;padding:3px 11px;font-size:12px;color:var(--dim)}
+  .pill b{font:600 17px Menlo,monospace;color:var(--fg);margin-left:6px}
+  .pill b.ok{color:var(--ok)}
+  .keys{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+  .k{min-width:30px;height:34px;padding:0 8px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font:16px Menlo,monospace;background:var(--panel2);color:var(--dim)}
+  .k.done{background:#27381f;color:var(--ok)} .k.now{background:#2a3d78;color:#fff;box-shadow:0 0 0 2px var(--acc),0 0 18px #7aa2f799}
+  .k.mv{color:var(--warn)}
+  .cap{font-size:12px;color:var(--dim);margin:8px 0 3px}
+  .paper{background:var(--paper);color:var(--ink);border-radius:12px;padding:16px 22px}
+  .glow{text-shadow:0 0 14px #7aa2f7}
+  .fade{opacity:.35}
+  .combo{position:absolute;inset:0;pointer-events:none;border-radius:14px;box-shadow:inset 0 0 60px 6px #9ece6a33}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:900px){.row{grid-template-columns:1fr}}
+  ul{margin:6px 0 6px 20px;padding:0;color:var(--fg)} li{margin:2px 0}
+  li.no{color:var(--dim)}
+  .pro::before{content:"◎ ";color:var(--ok)} .con::before{content:"△ ";color:var(--bad)}
+  .gpui{background:#1d2436;border-left:3px solid var(--acc);border-radius:6px;padding:8px 14px;margin:8px 0;color:var(--fg)}
+  code{font-family:Menlo,monospace;background:var(--panel2);padding:1px 6px;border-radius:4px;font-size:13px}
+  .minimap{height:10px;border-radius:5px;background:var(--panel2);position:relative;margin:6px 0 2px}
+  .minimap i{position:absolute;left:0;top:0;bottom:0;width:58%;border-radius:5px;background:linear-gradient(90deg,#3d5a99,var(--acc))}
+  .minimap u{position:absolute;left:58%;top:-3px;width:3px;height:16px;background:#fff;border-radius:2px}
+  .tape{white-space:nowrap;overflow:hidden;position:relative}
+  .caret{position:absolute;left:38%;top:0;bottom:0;width:2px;background:var(--acc);box-shadow:0 0 10px var(--acc)}
+  .ring{width:64px;height:64px;border-radius:50%;background:conic-gradient(var(--ok) 0 58%,var(--panel2) 58% 100%);display:grid;place-items:center}
+  .ring span{width:50px;height:50px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font:600 14px Menlo,monospace}
+</style>
+</head>
+<body>
+<h1>day77 ─ 長い式を打つ(d)の画面、4つの構図</h1>
+<p class="lead">サブテーマ「GPUI だから、長い数式を打つのを楽しむ」の見た目の案です(2026-12-16)。どれも<b>静止画の模型</b>(実物は GPUI の窓で、打つたびに動く)。1つ選んでもらってから実装に入ります。数式の組版はここだけ KaTeX を使っていて、実物は自前のレンダラなので字形は少し違います。</p>
+<div class="note"><b>共通のお題(模型用)</b> 1行の長い式 = フーリエ級数(約 85 打)。板書型 C だけは、3行にまたがる式の導出(ガウス積分)。どの案でも、打つキー(下のキーキャップ)は1打ずつ判定し、違えばミス(入らない)。いまの a・b・c は変えません。</div>
+
+<!-- ============ A ============ -->
+<h2><b>A</b>黒板ズーム ─ 全体が1枚に収まり続ける</h2>
+<p class="on">式は常に窓の真ん中に大きく。伸びるほどカメラが引いていって(拡大率が下がる)、最後は全体が1枚に収まる。長くなる=画面が変化していく楽しさ。</p>
+<div class="win">
+  <div class="bar"><span class="t">d 長い式 ─ フーリエ級数</span><span class="pill">拡大 <b>62%</b></span><span class="pill">打鍵/分<b>212</b></span><span class="pill">正確さ<b class="ok">99%</b></span><span class="pill">コンボ<b>31</b></span></div>
+  <div class="paper" style="margin-top:34px;text-align:center;font-size:25px;white-space:nowrap;overflow:hidden"><span class="m" data-tex="{\color{#24242e} f(x)=\frac{a_0}{2}+\sum_{n=1}^{\infty}\bigl(a_n\cos nx+}{\color{#c3bdb0} b_n\sin nx\bigr),\quad a_n=\frac{1}{\pi}\int_{-\pi}^{\pi}f(x)\cos nx\,dx}"></span></div>
+  <p class="cap" style="text-align:center">濃い所=打った所 / 薄い所=これから打つ(薄い所は出さず、打った所だけ増える案も選べる)</p>
+  <div style="margin-top:20px"><div class="cap">打つキー(あと 38 打)</div>
+  <div class="keys"><span class="k done">a</span><span class="k done">n</span><span class="k done">c</span><span class="k done">o</span><span class="k done">s</span><span class="k done">␣</span><span class="k now">n</span><span class="k">x</span><span class="k">+</span><span class="k">b</span><span class="k">_</span><span class="k">n</span><span class="k">s</span><span class="k">i</span><span class="k">n</span><span class="k mv">→</span><span class="k">,</span></div></div>
+  <div class="combo"></div>
+</div>
+<div class="row"><ul><li class="pro">式の全体がいつも見える。完成形のイメージを持ったまま打てる</li><li class="pro">一番作りが簡単(既存の紙の枠を拡大縮小するだけ)</li></ul>
+<ul><li class="con">長くなるほど字が小さくなる(100 打を超えると読みにくい)</li><li class="con">「進んでいる」感は拡大率の数字でしか伝わらない</li></ul></div>
+<div class="gpui"><b>GPUI で効く所</b> 拡大率の変化をなめらかに補間(60fps)。打った記号がポンと出る 0.2 秒のアニメ。コンボで窓の縁が緑に光る(上の縁)。</div>
+
+<!-- ============ B ============ -->
+<h2><b>B</b>ランナー ─ キャレット固定で式が流れていく</h2>
+<p class="on">打つ位置(青い縦線)は画面の 4 割の所に固定。打つたびに式が左へ流れ、打った所は暗く遠ざかり、右からこれから打つ所が近づく。どれだけ長くても字の大きさは変わらない。上の細い帯が全体の地図。</p>
+<div class="win">
+  <div class="bar"><span class="t">d 長い式 ─ フーリエ級数</span><span class="pill">打鍵/分<b>212</b></span><span class="pill">正確さ<b class="ok">99%</b></span><span class="pill">コンボ<b>31</b></span></div>
+  <div class="cap">全体の地図(58% 進んだ)</div><div class="minimap"><i></i><u></u></div>
+  <div class="tape" style="margin-top:26px;font-size:46px;height:150px;background:var(--panel);border-radius:12px;padding:20px 0 0 0">
+    <div style="position:absolute;right:62%;top:20px;opacity:.38;white-space:nowrap"><span class="m" data-tex="f(x)=\frac{a_0}{2}+\sum_{n=1}^{\infty}\bigl(a_n\cos nx"></span></div>
+    <div style="position:absolute;left:38%;top:20px"><span class="m" data-tex="{\color{#7aa2f7}+}\;{\color{#5a5f80} b_n\sin nx\bigr),\quad a_n=\frac{1}{\pi}\int_{-\pi}^{\pi}f(x)\cos nx\,dx}"></span></div>
+    <div class="caret"></div>
+  </div>
+  <div style="margin-top:30px"><div class="cap">打つキー</div>
+  <div class="keys"><span class="k done">c</span><span class="k done">o</span><span class="k done">s</span><span class="k done">␣</span><span class="k done">n</span><span class="k done">x</span><span class="k now" style="min-width:44px;height:44px;font-size:22px">+</span><span class="k">b</span><span class="k">_</span><span class="k">n</span><span class="k">s</span><span class="k">i</span><span class="k">n</span></div></div>
+</div>
+<div class="row"><ul><li class="pro">何百打でも字の大きさが同じ。「流れに乗る」感じが出る(リズムの c と地続き)</li><li class="pro">1行の長い式にいちばん向く</li></ul>
+<ul><li class="con">全体の形が見えない(地図の帯で補うが、式としては読めない)</li><li class="con">複数行の式(連立・導出)には向かない</li></ul></div>
+<div class="gpui"><b>GPUI で効く所</b> 横スクロールのなめらかな補間、遠ざかる所の透明度のグラデーション、キャレットのにじみ。GPU 描画なので長い式でも重くならない。</div>
+
+<!-- ============ C ============ -->
+<h2><b>C</b>板書 ─ 行が積み上がり、前の行は上へ薄れる</h2>
+<p class="on">式の導出(3〜6 行)を、板書のように 1 行ずつ打つ。打っている行だけ大きく、終わった行は上へ小さく薄く積み上がる。最後は全部の行が並んだ「1枚の板書」が完成する。</p>
+<div class="win" style="min-height:470px">
+  <div class="bar"><span class="t">d 長い式 ─ ガウス積分の導出</span><span class="pill">行<b>2/3</b></span><span class="pill">打鍵/分<b>212</b></span><span class="pill">コンボ<b>31</b></span></div>
+  <div class="paper" style="padding:12px 22px;font-size:20px;opacity:.55"><span class="m" data-tex="I^2=\int_{-\infty}^{\infty}e^{-x^2}dx\int_{-\infty}^{\infty}e^{-y^2}dy=\iint_{\mathbb{R}^2}e^{-(x^2+y^2)}\,dx\,dy"></span></div>
+  <div class="paper" style="margin-top:12px;padding:20px 22px;font-size:36px;outline:3px solid var(--acc);box-shadow:0 0 26px #7aa2f755"><span class="m" data-tex="{\color{#24242e}=\int_{0}^{2\pi}\int_{0}^{\infty}e^{-r^2}\,r\,dr\,}{\color{#c3bdb0}d\theta}"></span></div>
+  <div class="paper" style="margin-top:12px;padding:12px 22px;font-size:26px;opacity:.18"><span class="m" data-tex="=\pi"></span></div>
+  <div style="margin-top:18px"><div class="cap">打つキー</div>
+  <div class="keys"><span class="k done">@</span><span class="k done">i</span><span class="k done">n</span><span class="k done">t</span><span class="k mv">TAB</span><span class="k done">r</span><span class="k now">d</span><span class="k">r</span><span class="k">d</span><span class="k">t</span><span class="k">h</span><span class="k">e</span><span class="k">t</span><span class="k">a</span></div></div>
+</div>
+<div class="row"><ul><li class="pro">長い式を「行ごとの小さな達成」に割れる。途中で息が入る</li><li class="pro">複数行・導出・連立式に自然。数学ノートの見た目に近い</li><li class="pro">完成が絵として残る(板書が1枚できる)</li></ul>
+<ul><li class="con">1行だけの超長い式には向かない(行の中で折り返しが要る)</li><li class="con">お題を「行に分けた導出」として用意する手間がある</li></ul></div>
+<div class="gpui"><b>GPUI で効く所</b> 行が積み上がる縦のスライドと縮小、確定した行が 0.3 秒だけ光ってから薄れる。最後に全体がふっと引いて「板書が完成」。</div>
+
+<!-- ============ D ============ -->
+<h2><b>D</b>なぞり書き ─ 完成形のゴーストを、打つほど濃くしていく</h2>
+<p class="on">最初から完成形が薄く見えていて、打った所から濃く(色が付いて)なっていく。進み具合は円で表示。「写経」に近く、いま何を作っているかが常に分かる。</p>
+<div class="win">
+  <div class="bar"><span class="t">d 長い式 ─ フーリエ級数</span><div class="ring" style="margin-left:auto"><span>58%</span></div><span class="pill">打鍵/分<b>212</b></span><span class="pill">コンボ<b>31</b></span></div>
+  <div style="background:#0c0c13;border-radius:12px;padding:30px 20px;text-align:center;font-size:27px;white-space:nowrap;overflow:hidden;margin-top:20px"><span class="m" data-tex="{\color{#9ece6a}f(x)=\frac{a_0}{2}+\sum_{n=1}^{\infty}\bigl(}{\color{#fff}a_n\cos nx+}{\color{#34364d} b_n\sin nx\bigr),\quad a_n=\frac{1}{\pi}\int_{-\pi}^{\pi}f(x)\cos nx\,dx}"></span></div>
+  <p class="cap" style="text-align:center">緑=打ち終えた / 白=いま打っている所 / 暗い=これから</p>
+  <div style="margin-top:30px"><div class="cap">打つキー</div>
+  <div class="keys"><span class="k done">c</span><span class="k done">o</span><span class="k done">s</span><span class="k done">␣</span><span class="k done">n</span><span class="k now">x</span><span class="k">+</span><span class="k">b</span><span class="k">_</span><span class="k">n</span><span class="k">s</span><span class="k">i</span><span class="k">n</span></div></div>
+</div>
+<div class="row"><ul><li class="pro">答えが常に見えている安心感。長い式でも迷子にならない</li><li class="pro">色が変わっていくだけで「組み上がっていく」が分かる</li></ul>
+<ul><li class="con">完成形が最初に見えるので、完成の驚きは弱い(「ごほうび」より「写経」)</li><li class="con">長い式は A と同じく字が小さくなる(2行に折り返せば緩和)</li></ul></div>
+<div class="gpui"><b>GPUI で効く所</b> 打った所へ色が広がるアニメ(波のように)、円の進みの補間、完成の瞬間にゴーストが一斉に点灯。</div>
+
+<h2>どれにも付けられる「ごほうび」(組み合わせは自由)</h2>
+<ul>
+  <li><b>ポップ</b> ─ 打った記号が 0.2 秒だけ大きく光って定位置に収まる</li>
+  <li><b>コンボのオーラ</b> ─ コンボが伸びるほど窓の縁がじわっと緑に光る(ミスで消える)</li>
+  <li><b>額装</b> ─ 打ち終えた式が中央へ大きくゆっくり拡大し、紙が光る。打鍵/分・正確さ・ランクが下に出る</li>
+  <li><b>化ける瞬間の演出</b> ─ 誘爆(辞書が勝手に展開)が起きた所だけ赤く弾ける(b の試し打ちと共通)</li>
+</ul>
+
+<script>
+  function go(){document.querySelectorAll('.m').forEach(e=>{try{katex.render(e.dataset.tex,e,{throwOnError:false,displayMode:false})}catch(x){e.textContent=e.dataset.tex}})}
+  window.addEventListener('load',go);
+</script>
+</body>
+</html>

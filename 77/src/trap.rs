@@ -2,13 +2,14 @@
 //! 画面の「打つキー」を1打ずつ打ち切るタイピング。素直に打つと何に化けるかは赤で先に見せる。
 use crate::defs::TRAPS;
 use crate::dict::Dict;
+use crate::editor::norm;
 use crate::guide::{cap, rank, Guide, Hit, Score};
 use crate::hint::{explain, Step};
 use crate::keys;
 use crate::page::Flow;
 use crate::rng::Rng;
 use crate::style::*;
-use crate::typer::{map_key, Typer};
+use crate::typer::{map_key, Lab, Typer};
 use crate::ui::*;
 use gpui::{div, prelude::*, px, AnyElement, KeyDownEvent};
 use std::{rc::Rc, time::Instant};
@@ -35,6 +36,9 @@ pub struct TrapGame {
     hint: bool,
     steps: Vec<Vec<Step>>,
     greedy: Vec<String>,
+    /// 試し打ち(Ctrl+T)。入っている間は採点せず、時計も止める
+    lab: Option<Lab>,
+    lab_since: Option<Instant>,
 }
 
 impl TrapGame {
@@ -56,6 +60,8 @@ impl TrapGame {
             hint: true,
             steps: TRAPS.iter().map(|t| explain(dict, t.dodge)).collect(),
             greedy: TRAPS.iter().map(|t| keys::run(dict, t.greedy).text()).collect(),
+            lab: None,
+            lab_since: None,
         }
     }
     fn restart(&mut self) {
@@ -67,7 +73,8 @@ impl TrapGame {
         self.idx >= self.order.len()
     }
     fn round_secs(&self) -> f32 {
-        self.t_round.map_or(0.0, |t| t.elapsed().as_secs_f32())
+        // 試し打ちの間は時計を止める
+        self.t_round.map_or(0.0, |t| self.lab_since.unwrap_or_else(Instant::now).duration_since(t).as_secs_f32())
     }
     /// ここまでの合計時間(終わったラウンド+いまのラウンド)
     fn secs(&self) -> f32 {
@@ -82,10 +89,36 @@ impl TrapGame {
         self.cleared = true;
     }
 
+    /// 試し打ちの出入り。入るたびに空から。出るとき、中にいた分だけ時計を戻す。
+    fn toggle_lab(&mut self) {
+        if self.lab.take().is_some() {
+            if let (Some(t), Some(s)) = (self.t_round, self.lab_since.take()) {
+                self.t_round = Some(t + s.elapsed());
+            }
+            self.lab_since = None;
+        } else {
+            self.lab = Some(Lab::new(&self.dict));
+            self.lab_since = Some(Instant::now());
+        }
+    }
+
     pub fn key(&mut self, ev: &KeyDownEvent) -> Flow {
         let ks = &ev.keystroke;
         if ks.modifiers.control && ks.key == "h" {
             self.hint = !self.hint; // 解説の表示・非表示
+            return Flow::Stay;
+        }
+        if ks.modifiers.control && ks.key == "t" && !self.finished() {
+            self.toggle_lab();
+            return Flow::Stay;
+        }
+        if let Some(lab) = &mut self.lab {
+            // 試し打ち中: どのキーも入る。Esc で本番に戻る
+            if ks.key == "escape" {
+                self.toggle_lab();
+            } else if let Some(k) = map_key(ks) {
+                lab.press(k);
+            }
             return Flow::Stay;
         }
         match ks.key.as_str() {
@@ -147,7 +180,11 @@ impl TrapGame {
         for p in perf(&self.score, self.secs()) {
             head = head.child(p);
         }
-        let body = if self.finished() { self.result() } else { self.play() };
+        let body = match (&self.lab, self.finished()) {
+            (_, true) => self.result(),
+            (Some(lab), _) => self.lab_view(lab),
+            _ => self.play(),
+        };
         div().flex().flex_col().gap(px(14.0)).size_full().p(px(22.0)).child(head).child(body).into_any_element()
     }
 
@@ -193,9 +230,9 @@ impl TrapGame {
                         }))
                         .child(small(format!("罠の正体: {}", t.why), FG)),
                 )
-                .child(help("Enter=次の問題   Esc=メニュー"));
+                .child(help("Enter=次の問題   Ctrl+T=試し打ち   Esc=メニュー"));
         } else {
-            col = col.child(help("青いキーのとおりに打つ(違うキーは入らずミス)  Enter=とばす  Ctrl+H=解説の表示/非表示  Esc=メニュー"));
+            col = col.child(help("青いキーのとおりに打つ(違うキーは入らずミス)  Enter=とばす  Ctrl+T=試し打ち  Ctrl+H=解説の表示/非表示  Esc=メニュー"));
         }
         if self.hint {
             let active = (!self.cleared).then_some(self.guide.pos);
@@ -204,6 +241,35 @@ impl TrapGame {
         } else {
             col.into_any_element()
         }
+    }
+
+    /// 試し打ちの画面: 素直に打って化けるところと、その先を見る。
+    fn lab_view(&self, lab: &Lab) -> AnyElement {
+        let t = &TRAPS[self.order[self.idx]];
+        let same = norm(&lab.typer.ed.text()) == norm(t.target);
+        let mut log = div().flex().flex_col().gap(px(4.0)).px(px(14.0)).py(px(10.0)).rounded(px(8.0)).bg(c(0x2a1c24)).min_h(px(92.0));
+        if lab.log.is_empty() {
+            log = log.child(small("まだ何も起きていない。まず素直に打ってみる(上の「素直に打つなら」のとおり)", DIM));
+        }
+        for l in lab.log.iter().rev().take(6).rev() {
+            log = log.child(div().text_size(px(16.0)).text_color(c(WARN)).child(l.clone()));
+        }
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(8.0))
+            .child(div().text_size(px(18.0)).text_color(c(WARN)).child("試し打ち ─ 何を打ってもよい(採点なし・時計も止まっている)"))
+            .child(small("お題(これを組み上げるのが本番)", DIM))
+            .child(paper(32.0, t.target, 70.0))
+            .child(small(format!("素直に打つなら: {}     罠: {}", t.greedy, t.why), BAD))
+            .child(small("打ったもの(打つそばから組み上がる)", DIM))
+            .child(div().px(px(14.0)).py(px(12.0)).rounded(px(8.0)).bg(c(PANEL)).min_h(px(54.0)).child(source_line(&lab.typer.ed, 24.0)))
+            .child(paper(40.0, &lab.typer.ed.text(), 96.0))
+            .child(small(if same { "お題と同じ式になった" } else { "お題とは違う式 ─ 辞書が何をしたかは下の記録" }, if same { OK } else { BAD }))
+            .child(small("起きたこと(辞書が展開した記録)", DIM))
+            .child(log)
+            .child(help("Ctrl+Z / Backspace で戻せる   Esc か Ctrl+T で本番に戻る(ミス・時間には響かない)"))
+            .into_any_element()
     }
 
     fn result(&self) -> AnyElement {

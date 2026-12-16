@@ -40,13 +40,20 @@ fn main() {
     let handle = cx
         .open_offscreen_window(size(px(1120.), px(840.)), |window, app| app.new(|cx| App::new(dict.clone(), start, window, cx)))
         .unwrap();
-    // `<Hint>` は Ctrl+H(解説の表示/非表示)
-    for (i, seg) in script.split("<Hint>").enumerate() {
+    // `<Hint>` は Ctrl+H(解説の表示/非表示)、`<Lab>` は Ctrl+T(試し打ちの出入り)
+    let mut rest = script.as_str();
+    let mut ctrl: Option<&str> = None;
+    loop {
+        let cut = ["<Hint>", "<Lab>"].iter().filter_map(|t| rest.find(t).map(|i| (i, *t))).min();
+        let (seg, next) = match cut {
+            Some((i, t)) => (&rest[..i], Some((t, &rest[i + t.len()..]))),
+            None => (rest, None),
+        };
         let mut evs: Vec<KeyDownEvent> = Vec::new();
-        if i > 0 {
+        if let Some(k) = ctrl {
             let mut m = Modifiers::default();
             m.control = true;
-            evs.push(KeyDownEvent { keystroke: Keystroke { modifiers: m, key: "h".into(), key_char: None }, is_held: false, prefer_character_input: false });
+            evs.push(KeyDownEvent { keystroke: Keystroke { modifiers: m, key: k.into(), key_char: None }, is_held: false, prefer_character_input: false });
         }
         evs.extend(keys::parse(seg).into_iter().map(|k| KeyDownEvent { keystroke: stroke(k), is_held: false, prefer_character_input: false }));
         for ev in evs {
@@ -56,6 +63,13 @@ fn main() {
                     cx.notify();
                 })
                 .unwrap();
+        }
+        match next {
+            Some((t, r)) => {
+                ctrl = Some(if t == "<Hint>" { "h" } else { "t" });
+                rest = r;
+            }
+            None => break,
         }
     }
     if secs > 0.0 {
