@@ -1,7 +1,8 @@
-//! b: 誘爆よけ。辞書が勝手に展開して式が化ける罠を、打つ順番やカーソルの位置で避けて、お題を打ち切る。
+//! b: 誘爆よけ。辞書が勝手に展開して式が化ける罠を、決まった打ち順(カーソルを動かす・分けて打つ)で避けながら、
+//! 画面の「打つキー」を1打ずつ打ち切るタイピング。素直に打つと何に化けるかは赤で先に見せる。
 use crate::defs::TRAPS;
 use crate::dict::Dict;
-use crate::editor::norm;
+use crate::guide::{cap, rank, Guide, Hit, Score};
 use crate::hint::{explain, Step};
 use crate::keys;
 use crate::page::Flow;
@@ -14,8 +15,7 @@ use std::{rc::Rc, time::Instant};
 
 struct Round {
     ti: usize,
-    bursts: u32,
-    undos: u32,
+    miss: u32,
     keys: u32,
     secs: f32,
     gave_up: bool,
@@ -26,6 +26,9 @@ pub struct TrapGame {
     order: Vec<usize>,
     idx: usize,
     typer: Typer,
+    guide: Guide,
+    score: Score,
+    round_miss: u32,
     results: Vec<Round>,
     cleared: bool,
     t_round: Option<Instant>,
@@ -38,11 +41,15 @@ impl TrapGame {
     pub fn new(dict: &Rc<Dict>) -> TrapGame {
         let mut order: Vec<usize> = (0..TRAPS.len()).collect();
         Rng::new().shuffle(&mut order);
+        let guide = Guide::new(TRAPS[order[0]].dodge);
         TrapGame {
             dict: dict.clone(),
             order,
             idx: 0,
             typer: Typer::new(dict),
+            guide,
+            score: Score::default(),
+            round_miss: 0,
             results: Vec::new(),
             cleared: false,
             t_round: None,
@@ -59,17 +66,26 @@ impl TrapGame {
     fn finished(&self) -> bool {
         self.idx >= self.order.len()
     }
+    fn round_secs(&self) -> f32 {
+        self.t_round.map_or(0.0, |t| t.elapsed().as_secs_f32())
+    }
+    /// ここまでの合計時間(終わったラウンド+いまのラウンド)
+    fn secs(&self) -> f32 {
+        self.results.iter().map(|r| r.secs).sum::<f32>() + if self.cleared { 0.0 } else { self.round_secs() }
+    }
     fn close_round(&mut self, gave_up: bool) {
-        let secs = self.t_round.map_or(0.0, |t| t.elapsed().as_secs_f32());
-        let (b, u, k) = (self.typer.bursts, self.typer.undos, self.typer.keys);
-        self.results.push(Round { ti: self.order[self.idx], bursts: b, undos: u, keys: k, secs, gave_up });
+        let secs = self.round_secs();
+        self.results.push(Round { ti: self.order[self.idx], miss: self.round_miss, keys: self.typer.keys, secs, gave_up });
+        if gave_up {
+            self.score.combo = 0;
+        }
         self.cleared = true;
     }
 
     pub fn key(&mut self, ev: &KeyDownEvent) -> Flow {
         let ks = &ev.keystroke;
         if ks.modifiers.control && ks.key == "h" {
-            self.hint = !self.hint; // お手本の表示・非表示
+            self.hint = !self.hint; // 解説の表示・非表示
             return Flow::Stay;
         }
         match ks.key.as_str() {
@@ -80,11 +96,14 @@ impl TrapGame {
                 } else if self.cleared {
                     self.idx += 1;
                     self.cleared = false;
+                    self.round_miss = 0;
                     self.typer.reset();
-                    self.typer.flash = None;
                     self.t_round = None;
+                    if !self.finished() {
+                        self.guide = Guide::new(TRAPS[self.order[self.idx]].dodge);
+                    }
                 } else if self.t_round.is_some() {
-                    self.close_round(true); // あきらめ(お手本が出る)
+                    self.close_round(true); // とばす
                 }
                 return Flow::Stay;
             }
@@ -99,51 +118,62 @@ impl TrapGame {
         }
         if let Some(k) = map_key(ks) {
             self.t_round.get_or_insert_with(Instant::now);
-            let target = TRAPS[self.order[self.idx]].target;
-            self.typer.press(k, Some(target));
-            if norm(&self.typer.ed.text()) == norm(target) {
-                self.close_round(false);
+            match self.guide.press(k) {
+                Hit::Miss => {
+                    self.score.miss();
+                    self.round_miss += 1;
+                }
+                h => {
+                    self.score.hit();
+                    self.typer.press(k, None);
+                    if h == Hit::Done {
+                        self.close_round(false);
+                    }
+                }
             }
         }
         Flow::Stay
     }
 
     pub fn view(&self) -> AnyElement {
-        let total: u32 = self.results.iter().map(|r| r.bursts).sum();
-        let head = div()
+        let mut head = div()
             .flex()
             .flex_row()
             .items_center()
             .gap(px(10.0))
             .child(div().text_size(px(20.0)).text_color(c(ACCENT)).child(format!("b  誘爆よけ ─ 問 {}/{}", (self.idx + 1).min(self.order.len()), self.order.len())))
             .child(div().flex_1())
-            .child(pill("誘爆(今回)", self.typer.bursts.to_string(), if self.typer.bursts > 0 { BAD } else { OK }))
-            .child(pill("誘爆(合計)", (total + self.typer.bursts).to_string(), if total > 0 { WARN } else { FG }))
-            .child(pill("打鍵", self.typer.keys.to_string(), FG));
+            .child(pill("ミス", self.score.miss.to_string(), if self.score.miss > 0 { WARN } else { OK }));
+        for p in perf(&self.score, self.secs()) {
+            head = head.child(p);
+        }
         let body = if self.finished() { self.result() } else { self.play() };
         div().flex().flex_col().gap(px(14.0)).size_full().p(px(22.0)).child(head).child(body).into_any_element()
     }
 
     fn play(&self) -> AnyElement {
-        let t = &TRAPS[self.order[self.idx]];
+        let ti = self.order[self.idx];
+        let t = &TRAPS[ti];
         let mut col = div()
             .flex()
             .flex_col()
             .gap(px(8.0))
-            .child(small("お題 ─ この式を打ち上げる。辞書が勝手に展開して化けたら『誘爆』(お題から外れた展開)", DIM))
+            .child(small("お題(この式を組み上げる)", DIM))
             .child(paper(40.0, t.target, 96.0))
-            .child(div().font_family(MONO).text_size(px(18.0)).text_color(c(FG)).child(t.target.to_string()))
-            .child(small("あなた", DIM))
+            .child(div().px(px(12.0)).py(px(8.0)).rounded(px(8.0)).bg(c(0x2a1c24)).flex().flex_col().gap(px(2.0))
+                .child(small(format!("罠: {}", t.why), FG))
+                .child(small(format!("素直に打つと → {}   (だから、打ち順を変える)", self.greedy[ti]), BAD)))
+            .child(small(format!("打つキー ─ 青いキーを打つ({}/{})   黄色=カーソルを動かすキー", self.guide.pos, self.guide.keys.len()), DIM))
+            .child(key_line(&self.guide, 24.0));
+        if let (Some(w), Some(n)) = (self.guide.wrong, self.guide.next()) {
+            col = col.child(div().text_size(px(15.0)).text_color(c(BAD)).child(format!("ミス: {} を打った → {} を打つ", cap(w), cap(n))));
+        }
+        col = col
+            .child(small("あなた(打つそばから組み上がる)", DIM))
             .child(div().px(px(14.0)).py(px(12.0)).rounded(px(8.0)).bg(c(PANEL)).min_h(px(54.0)).child(source_line(&self.typer.ed, 24.0)))
             .child(paper(40.0, &self.typer.ed.text(), 96.0));
-        if let Some((msg, at)) = &self.typer.flash {
-            if at.elapsed().as_secs_f32() < 3.0 {
-                col = col.child(div().px(px(14.0)).py(px(8.0)).rounded(px(8.0)).bg(c(0x3a1f28)).text_color(c(BAD)).text_size(px(18.0)).child(msg.clone()));
-            }
-        }
         if self.cleared {
             let r = self.results.last().unwrap();
-            let guide = keys::parse(t.dodge).len();
             col = col
                 .child(
                     div()
@@ -154,24 +184,22 @@ impl TrapGame {
                         .py(px(10.0))
                         .rounded(px(8.0))
                         .bg(c(PANEL2))
-                        .child(div().text_size(px(20.0)).text_color(c(if r.gave_up { BAD } else if r.bursts == 0 { OK } else { WARN })).child(if r.gave_up {
-                            "あきらめ".to_string()
-                        } else if r.bursts == 0 && r.undos == 0 {
-                            format!("クリア!  誘爆なし・やり直しなし  {}", fmt_time(r.secs))
+                        .child(div().text_size(px(20.0)).text_color(c(if r.gave_up || r.miss > 0 { WARN } else { OK })).child(if r.gave_up {
+                            "とばした".to_string()
+                        } else if r.miss == 0 {
+                            format!("クリア!  ノーミス  {}", fmt_time(r.secs))
                         } else {
-                            format!("クリア  誘爆 {}  やり直し {}  {}", r.bursts, r.undos, fmt_time(r.secs))
+                            format!("クリア  ミス {}  {}", r.miss, fmt_time(r.secs))
                         }))
-                        .child(small(format!("罠の正体: {}", t.why), FG))
-                        .child(small(format!("避け方の一例({guide}打): {}", t.dodge), DIM)),
+                        .child(small(format!("罠の正体: {}", t.why), FG)),
                 )
                 .child(help("Enter=次の問題   Esc=メニュー"));
         } else {
-            col = col.child(help("Tab=展開・次の穴  ⌘Z=やり直し  ←→=カーソル  Enter=あきらめる  Ctrl+H=お手本の表示/非表示  Esc=メニュー"));
+            col = col.child(help("青いキーのとおりに打つ(違うキーは入らずミス)  Enter=とばす  Ctrl+H=解説の表示/非表示  Esc=メニュー"));
         }
         if self.hint {
-            let ti = self.order[self.idx];
-            let extra = vec![small(format!("罠の正体: {}", t.why), FG), small(format!("素直に打つと → {}", self.greedy[ti]), BAD)];
-            let panel = hint_panel(format!("お手本 ─ 誘爆を避ける打ち方の一例({}打)", keys::parse(t.dodge).len()), extra, &self.steps[ti]);
+            let active = (!self.cleared).then_some(self.guide.pos);
+            let panel = hint_panel(format!("打ち方の解説({}打。いまの行が光る)", self.guide.keys.len()), vec![], &self.steps[ti], active);
             div().flex().flex_row().items_start().gap(px(20.0)).child(col.w(px(600.0)).flex_none()).child(div().flex_1().child(panel)).into_any_element()
         } else {
             col.into_any_element()
@@ -179,12 +207,20 @@ impl TrapGame {
     }
 
     fn result(&self) -> AnyElement {
-        let bursts: u32 = self.results.iter().map(|r| r.bursts).sum();
-        let undos: u32 = self.results.iter().map(|r| r.undos).sum();
         let gave: usize = self.results.iter().filter(|r| r.gave_up).count();
-        let rank = if bursts == 0 && undos == 0 && gave == 0 { "S" } else if bursts <= 2 && gave == 0 { "A" } else if bursts <= 5 { "B" } else { "C" };
+        let secs = self.secs();
+        let (acc, kpm) = (self.score.accuracy(), self.score.kpm(secs));
         let mut col = div().flex().flex_col().gap(px(6.0)).child(
-            div().text_size(px(26.0)).text_color(c(OK)).child(format!("全問おしまい  ランク {rank}   誘爆 {bursts}  やり直し {undos}  あきらめ {gave}")),
+            div().text_size(px(26.0)).text_color(c(OK)).child(format!(
+                "全問おしまい  ランク {}   {}   {:.0} 打鍵/分   正確さ {:.0}%   ミス {}   とばした {}   最大コンボ {}",
+                rank(acc, kpm),
+                fmt_time(secs),
+                kpm,
+                acc,
+                self.score.miss,
+                gave,
+                self.score.best
+            )),
         );
         for r in &self.results {
             let t = &TRAPS[r.ti];
@@ -196,8 +232,8 @@ impl TrapGame {
                     .gap(px(12.0))
                     .child(div().w(px(420.0)).child(paper(22.0, t.target, 40.0)))
                     .child(small(
-                        format!("誘爆 {}  やり直し {}  打鍵 {}  {}{}", r.bursts, r.undos, r.keys, fmt_time(r.secs), if r.gave_up { "  あきらめ" } else { "" }),
-                        if r.bursts == 0 && !r.gave_up { OK } else { WARN },
+                        format!("ミス {}  {}打  {}{}", r.miss, r.keys, fmt_time(r.secs), if r.gave_up { "  とばした" } else { "" }),
+                        if r.miss == 0 && !r.gave_up { OK } else { WARN },
                     )),
             );
         }

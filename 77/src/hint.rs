@@ -1,6 +1,7 @@
-//! お手本の分解: 打鍵の台本を「打つキー → 何が出るか」の行にする(打っている最中に見せる用)。
+//! 打ち方の解説: 打鍵の台本を「打つキー → 何が出るか」の行にする(打っている最中に、いまの行を光らせて見せる)。
 use crate::dict::{parse_template, Dict};
-use crate::editor::{Editor, Ev, Key};
+use crate::editor::{Editor, Ev};
+use crate::guide::cap;
 use crate::keys;
 use std::rc::Rc;
 
@@ -12,20 +13,8 @@ pub struct Step {
     pub label: String,
     /// 展開で出てきたもの(無ければ空)
     pub out: String,
-}
-
-fn cap(k: Key) -> String {
-    match k {
-        Key::Char(' ') => "␣".into(),
-        Key::Char(c) => c.to_string(),
-        Key::Tab => "⇥".into(),
-        Key::Back => "⌫".into(),
-        Key::Left => "←".into(),
-        Key::Right => "→".into(),
-        Key::Home => "Home".into(),
-        Key::End => "End".into(),
-        Key::Undo => "⌘Z".into(),
-    }
+    /// この行が受け持つキーの数(いま打っている行を光らせるために使う)
+    pub n: usize,
 }
 
 /// `$0` などの穴の記号を除いて、1行で見せる形にする。
@@ -50,16 +39,17 @@ pub fn explain(dict: &Rc<Dict>, script: &str) -> Vec<Step> {
             if label == "次の穴へ" && chunk.len() == 1 {
                 if let Some(last) = steps.last_mut().filter(|l| l.label == "次の穴へ") {
                     last.keys.push_str(" ⇥"); // 続けて Tab を押すところはまとめる
+                    last.n += 1;
                     chunk.clear();
                     continue;
                 }
             }
-            steps.push(Step { keys: chunk.join(" "), label: label.into(), out });
+            steps.push(Step { keys: chunk.join(" "), label: label.into(), out, n: chunk.len() });
             chunk.clear();
         }
     }
     if !chunk.is_empty() {
-        steps.push(Step { keys: chunk.join(" "), label: "そのまま打つ".into(), out: String::new() });
+        steps.push(Step { keys: chunk.join(" "), label: "そのまま打つ".into(), out: String::new(), n: chunk.len() });
     }
     steps
 }

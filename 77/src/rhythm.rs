@@ -1,7 +1,8 @@
-//! c: リズム。拍に合わせて右から式が流れてくる。判定線に届く前に打ち終える。
+//! c: リズム。拍に合わせて右から式が流れてくる。判定線に届く前に、画面の「打つキー」を打ち終える。
+//! 流れる速さは「そのお題のキー数を、いまのレベルの速さで打てる時間」から決める(長い式ほどゆっくり流れる)。
 use crate::defs::{all_items, Item};
 use crate::dict::Dict;
-use crate::editor::{norm, Key};
+use crate::guide::{cap, rank, Guide, Hit, Score};
 use crate::hint::Step;
 use crate::page::Flow;
 use crate::rng::Rng;
@@ -19,6 +20,11 @@ const START_X: f32 = 960.0;
 struct Note {
     target: String,
     model_keys: usize,
+    guide: Guide,
+    /// 流れる速さ(px/秒)
+    speed: f32,
+    /// この式でのミスタイプ(あると PERFECT にならない)
+    miss: u32,
     x: f32,
     slot: usize,
     done_at: Option<f32>,
@@ -34,6 +40,8 @@ pub struct RhythmGame {
     now: f32,
     notes: Vec<Note>,
     typer: Typer,
+    /// 打鍵の成績(速さ・正確さ)
+    typing: Score,
     score: u32,
     combo: u32,
     best: u32,
@@ -58,6 +66,7 @@ impl RhythmGame {
             now: 0.0,
             notes: Vec::new(),
             typer: Typer::new(dict),
+            typing: Score::default(),
             score: 0,
             combo: 0,
             best: 0,
@@ -74,8 +83,13 @@ impl RhythmGame {
     fn level(&self) -> u32 {
         (self.cleared / 4).min(12)
     }
-    fn speed(&self) -> f32 {
-        62.0 + 9.0 * self.level() as f32
+    /// このレベルで想定する打つ速さ(キー/秒)。レベル0で毎分約100打、12で約330打
+    fn kps(&self) -> f32 {
+        1.7 + 0.3 * self.level() as f32
+    }
+    /// 流れてくる式の、届くまでの余裕(秒)= 固定の3秒 + キー数を想定の速さで打つ時間
+    fn budget(&self, keys: usize) -> f32 {
+        3.0 + keys as f32 / self.kps()
     }
     fn beat(&self) -> f32 {
         60.0 / (96.0 + 6.0 * self.level() as f32)
@@ -98,16 +112,19 @@ impl RhythmGame {
             return;
         }
         if t >= self.next_spawn {
-            let max_len = 8 + 3 * self.level() as usize;
+            let max_len = 8 + 2 * self.level() as usize;
             let cands: Vec<usize> = (0..self.pool.len()).filter(|&i| self.pool[i].model_keys <= max_len).collect();
             let it = &self.pool[cands[self.rng.below(cands.len())]];
-            self.notes.push(Note { target: it.target.clone(), model_keys: it.model_keys, x: START_X, slot: self.spawned % 3, done_at: None, verdict: "", steps: it.steps.clone() });
+            let n = it.model_keys;
+            let speed = (START_X - JUDGE_X) / self.budget(n);
+            self.notes.push(Note { target: it.target.clone(), model_keys: n, guide: Guide::new(it.model), speed, miss: 0, x: START_X, slot: self.spawned % 3, done_at: None, verdict: "", steps: it.steps.clone() });
             self.spawned += 1;
-            self.next_spawn = t + 4.0 * self.beat();
+            // 次の式は、これを想定の速さで打ち終えて少し間を置いたあとの拍に出す
+            let gap = 1.0 + n as f32 / self.kps();
+            self.next_spawn = t + (gap / self.beat()).ceil() * self.beat();
         }
-        let v = self.speed();
         for n in self.notes.iter_mut().filter(|n| n.done_at.is_none()) {
-            n.x -= v * dt;
+            n.x -= n.speed * dt;
         }
         self.notes.retain(|n| n.done_at.is_none_or(|d| t - d < 0.6));
         while let Some(i) = self.notes.iter().position(|n| n.done_at.is_none() && n.x <= JUDGE_X) {
@@ -115,7 +132,7 @@ impl RhythmGame {
             self.notes.remove(i);
             self.lives -= 1;
             self.combo = 0;
-            self.msg = Some(("MISS", t, BAD));
+            self.msg = Some(("逃した", t, BAD));
             if was_active {
                 self.typer.reset();
             }
@@ -128,7 +145,7 @@ impl RhythmGame {
     pub fn key(&mut self, ev: &KeyDownEvent) -> Flow {
         let ks = &ev.keystroke;
         if ks.modifiers.control && ks.key == "h" {
-            self.hint = !self.hint; // お手本の表示・非表示
+            self.hint = !self.hint; // 解説の表示・非表示
             return Flow::Stay;
         }
         match ks.key.as_str() {
@@ -145,21 +162,33 @@ impl RhythmGame {
             return Flow::Stay;
         }
         if let (Some(k), Some(i)) = (map_key(ks), self.active()) {
-            if self.typer.ed.text().is_empty() && matches!(k, Key::Char(')' | ']' | '}')) {
-                return Flow::Stay; // 前の式の閉じ括弧が余って次の式に入らないように
-            }
-            self.typer.press(k, None);
-            if norm(&self.typer.ed.text()) == norm(&self.notes[i].target) {
-                let frac = ((self.notes[i].x - JUDGE_X) / (START_X - JUDGE_X)).clamp(0.0, 1.0);
-                let (verdict, bonus, col) = if frac >= 0.55 { ("PERFECT", 100, OK) } else if frac >= 0.3 { ("GREAT", 50, ACCENT) } else { ("GOOD", 10, WARN) };
-                self.combo += 1;
-                self.best = self.best.max(self.combo);
-                self.score += 100 + 12 * self.notes[i].model_keys as u32 + bonus + 5 * self.combo;
-                self.cleared += 1;
-                self.notes[i].done_at = Some(self.now);
-                self.notes[i].verdict = verdict;
-                self.msg = Some((verdict, self.now, col));
-                self.typer.reset();
+            match self.notes[i].guide.press(k) {
+                Hit::Miss => {
+                    self.typing.miss();
+                    self.notes[i].miss += 1;
+                    self.combo = 0;
+                    self.msg = Some(("ミスタイプ", self.now, WARN));
+                }
+                h => {
+                    self.typing.hit();
+                    self.typer.press(k, None);
+                    if h == Hit::Done {
+                        let n = &self.notes[i];
+                        let frac = ((n.x - JUDGE_X) / (START_X - JUDGE_X)).clamp(0.0, 1.0);
+                        let (mut verdict, mut bonus, mut col) = if frac >= 0.45 { ("PERFECT", 100, OK) } else if frac >= 0.25 { ("GREAT", 50, ACCENT) } else { ("GOOD", 10, WARN) };
+                        if n.miss > 0 && verdict == "PERFECT" {
+                            (verdict, bonus, col) = ("GREAT", 50, ACCENT); // ミスタイプがあると PERFECT にならない
+                        }
+                        self.combo += 1;
+                        self.best = self.best.max(self.combo);
+                        self.score += 100 + 12 * n.model_keys as u32 + bonus + 5 * self.combo;
+                        self.cleared += 1;
+                        self.notes[i].done_at = Some(self.now);
+                        self.notes[i].verdict = verdict;
+                        self.msg = Some((verdict, self.now, col));
+                        self.typer.reset();
+                    }
+                }
             }
         }
         Flow::Stay
@@ -175,6 +204,8 @@ impl RhythmGame {
             .child(div().flex_1())
             .child(pill("SCORE", self.score.to_string(), FG))
             .child(pill("COMBO", self.combo.to_string(), if self.combo >= 5 { OK } else { FG }))
+            .child(pill("打鍵/分", format!("{:.0}", self.typing.kpm(self.now)), FG))
+            .child(pill("正確さ", format!("{:.0}%", self.typing.accuracy()), if self.typing.accuracy() >= 95.0 { OK } else { WARN }))
             .child(pill("LIFE", "♥".repeat(self.lives.max(0) as usize), BAD))
             .child(pill("LEVEL", self.level().to_string(), WARN));
         let beat = self.beat();
@@ -200,20 +231,37 @@ impl RhythmGame {
         if self.over {
             col = col
                 .child(div().text_size(px(30.0)).text_color(c(BAD)).child("GAME OVER"))
-                .child(small(format!("スコア {}   式 {} 個   最大コンボ {}   到達レベル {}", self.score, self.cleared, self.best, self.level()), FG))
+                .child(small(
+                    format!(
+                        "ランク {}   スコア {}   式 {} 個   最大コンボ {}   到達レベル {}   {:.0} 打鍵/分   正確さ {:.0}%   ミスタイプ {}",
+                        rank(self.typing.accuracy(), self.typing.kpm(self.now)),
+                        self.score,
+                        self.cleared,
+                        self.best,
+                        self.level(),
+                        self.typing.kpm(self.now),
+                        self.typing.accuracy(),
+                        self.typing.miss
+                    ),
+                    FG,
+                ))
                 .child(help("R=もう一度   Esc=メニュー"));
         } else {
             let mut left = div().flex().flex_col().gap(px(10.0));
             if let Some(i) = active {
-                left = left.child(div().font_family(MONO).text_size(px(16.0)).text_color(c(DIM)).child(format!("いま打つ: {}", self.notes[i].target.trim())));
+                let g = &self.notes[i].guide;
+                left = left.child(small(format!("打つキー ─ 青いキーを打つ({}/{})   黄色=カーソルを動かすキー", g.pos, g.keys.len()), DIM)).child(key_line(g, 22.0));
+                if let (Some(w), Some(n)) = (g.wrong, g.next()) {
+                    left = left.child(div().text_size(px(15.0)).text_color(c(BAD)).child(format!("ミス: {} を打った → {} を打つ", cap(w), cap(n))));
+                }
             }
             left = left
                 .child(div().px(px(14.0)).py(px(12.0)).rounded(px(8.0)).bg(c(PANEL)).min_h(px(54.0)).child(source_line(&self.typer.ed, 22.0)))
-                .child(help("判定線(青)に左端が届く前に打ち終える。早いほど高得点。Tab=展開・次の穴  ⌘Z=やり直し  Ctrl+H=お手本の表示/非表示  Esc=メニュー"));
+                .child(help("判定線(青)に左端が届く前に打ち終える。早く・ノーミスで打つほど高得点。違うキーは入らずミスタイプ。Ctrl+H=解説の表示/非表示  Esc=メニュー"));
             match active.filter(|_| self.hint) {
                 Some(i) => {
                     let n = &self.notes[i];
-                    let panel = hint_panel(format!("お手本(いま打つ式)─ 一例です"), vec![], &n.steps);
+                    let panel = hint_panel("打ち方の解説(いまの行が光る)".to_string(), vec![], &n.steps, Some(n.guide.pos));
                     col = col.child(div().flex().flex_row().items_start().gap(px(20.0)).child(left.w(px(500.0)).flex_none()).child(div().flex_1().child(panel)));
                 }
                 None => col = col.child(left),

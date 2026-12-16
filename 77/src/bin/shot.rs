@@ -40,7 +40,7 @@ fn main() {
     let handle = cx
         .open_offscreen_window(size(px(1120.), px(840.)), |window, app| app.new(|cx| App::new(dict.clone(), start, window, cx)))
         .unwrap();
-    // `<Hint>` は Ctrl+H(お手本の表示/非表示)
+    // `<Hint>` は Ctrl+H(解説の表示/非表示)
     for (i, seg) in script.split("<Hint>").enumerate() {
         let mut evs: Vec<KeyDownEvent> = Vec::new();
         if i > 0 {

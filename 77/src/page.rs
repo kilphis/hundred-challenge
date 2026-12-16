@@ -1,7 +1,8 @@
-//! a: ページ埋め(写経・板書スピード)。式の列を上から順に打って、1ページを完成させる。
+//! a: ページ埋め(写経・板書スピード)。画面の「打つキー」を1打ずつ打って、式の列を上から順に組み上げ、1ページを完成させる。
 use crate::defs::{make_items, Item, PAGES};
 use crate::dict::Dict;
-use crate::editor::{norm, Key};
+use crate::guide::{cap, rank, Guide, Hit, Score};
+use crate::keys;
 use crate::style::*;
 use crate::typer::{map_key, Typer};
 use crate::ui::*;
@@ -15,10 +16,9 @@ pub enum Flow {
 
 struct Done {
     target: String,
-    keys: u32,
-    undos: u32,
     model: &'static str,
-    model_keys: usize,
+    keys: u32,
+    miss: u32,
     skipped: bool,
 }
 
@@ -28,6 +28,9 @@ pub struct PageGame {
     items: Vec<Item>,
     line: usize,
     typer: Typer,
+    guide: Guide,
+    score: Score,
+    line_miss: u32,
     done: Vec<Done>,
     t0: Option<Instant>,
     t_end: Option<f32>,
@@ -43,6 +46,9 @@ impl PageGame {
             items: make_items(dict, PAGES[page].lines),
             line: 0,
             typer: Typer::new(dict),
+            guide: Guide::new(PAGES[page].lines[0]),
+            score: Score::default(),
+            line_miss: 0,
             done: Vec::new(),
             t0: None,
             t_end: None,
@@ -57,18 +63,24 @@ impl PageGame {
     }
     fn finish_line(&mut self, skipped: bool) {
         let it = &self.items[self.line];
-        self.done.push(Done { target: it.target.clone(), keys: self.typer.keys, undos: self.typer.undos, model: it.model, model_keys: it.model_keys, skipped });
+        self.done.push(Done { target: it.target.clone(), model: it.model, keys: self.typer.keys, miss: self.line_miss, skipped });
+        if skipped {
+            self.score.combo = 0;
+        }
         self.line += 1;
+        self.line_miss = 0;
         self.typer.reset();
         if self.finished() {
             self.t_end = self.t0.map(|t| t.elapsed().as_secs_f32());
+        } else {
+            self.guide = Guide::new(self.items[self.line].model);
         }
     }
 
     pub fn key(&mut self, ev: &KeyDownEvent) -> Flow {
         let ks = &ev.keystroke;
         if ks.modifiers.control && ks.key == "h" {
-            self.hint = !self.hint; // お手本の表示・非表示
+            self.hint = !self.hint; // 解説の表示・非表示
             return Flow::Stay;
         }
         match ks.key.as_str() {
@@ -95,22 +107,26 @@ impl PageGame {
             return Flow::Stay;
         }
         if let Some(k) = map_key(ks) {
-            // 前の行が `P(A and B` で完成して、あとから打った `)` が次の行の頭に入らないように読み捨てる
-            if self.typer.ed.text().is_empty() && matches!(k, Key::Char(')' | ']' | '}')) {
-                return Flow::Stay;
-            }
             self.t0.get_or_insert_with(Instant::now);
-            self.typer.press(k, None);
-            if norm(&self.typer.ed.text()) == norm(&self.items[self.line].target) {
-                self.finish_line(false);
+            match self.guide.press(k) {
+                Hit::Miss => {
+                    self.score.miss();
+                    self.line_miss += 1;
+                }
+                h => {
+                    self.score.hit();
+                    self.typer.press(k, None);
+                    if h == Hit::Done {
+                        self.finish_line(false);
+                    }
+                }
             }
         }
         Flow::Stay
     }
 
     pub fn view(&self) -> AnyElement {
-        let total_keys: u32 = self.done.iter().map(|d| d.keys).sum::<u32>() + self.typer.keys;
-        let head = div()
+        let mut head = div()
             .flex()
             .flex_row()
             .items_center()
@@ -118,8 +134,10 @@ impl PageGame {
             .child(div().text_size(px(20.0)).text_color(c(ACCENT)).child(format!("a  ページ埋め ─ {} ({}/{})", PAGES[self.page].title, self.page + 1, PAGES.len())))
             .child(div().flex_1())
             .child(pill("行", format!("{}/{}", self.line.min(self.items.len()), self.items.len()), FG))
-            .child(pill("時間", fmt_time(self.secs()), FG))
-            .child(pill("打鍵", total_keys.to_string(), FG));
+            .child(pill("時間", fmt_time(self.secs()), FG));
+        for p in perf(&self.score, self.secs()) {
+            head = head.child(p);
+        }
         let body = if self.finished() { self.result() } else { self.play() };
         div().flex().flex_col().gap(px(14.0)).size_full().p(px(22.0)).child(head).child(body).into_any_element()
     }
@@ -131,26 +149,31 @@ impl PageGame {
         let skip = self.done.len().saturating_sub(keep);
         let mut done = div().flex().flex_col().gap(px(8.0));
         for d in &self.done[skip..] {
-            let meta = if d.skipped { "あきらめ".to_string() } else { format!("{}打", d.keys) };
+            let meta = if d.skipped { "とばした".to_string() } else if d.miss == 0 { format!("{}打 ノーミス", d.keys) } else { format!("{}打 ミス{}", d.keys, d.miss) };
             done = done.child(
                 div().flex().flex_row().items_center().gap(px(12.0)).child(div().flex_1().child(paper(24.0, &d.target, 40.0))).child(
-                    div().w(px(90.0)).text_size(px(13.0)).text_color(c(if d.skipped { BAD } else { OK })).child(meta),
+                    div().w(px(130.0)).text_size(px(13.0)).text_color(c(if d.skipped || d.miss > 0 { WARN } else { OK })).child(meta),
                 ),
             );
         }
-        let left = div()
+        let mut left = div()
             .flex()
             .flex_col()
             .gap(px(8.0))
-            .child(small("お題", DIM))
+            .child(small("お題(この式を組み上げる)", DIM))
             .child(paper(sz, &it.target, 84.0))
-            .child(div().font_family(MONO).text_size(px(15.0)).text_color(c(DIM)).child(it.target.trim().to_string()))
-            .child(small("あなた", DIM))
+            .child(small(format!("打つキー ─ 青いキーを打つ({}/{})", self.guide.pos, self.guide.keys.len()), DIM))
+            .child(key_line(&self.guide, 22.0));
+        if let (Some(w), Some(n)) = (self.guide.wrong, self.guide.next()) {
+            left = left.child(div().text_size(px(15.0)).text_color(c(BAD)).child(format!("ミス: {} を打った → {} を打つ", cap(w), cap(n))));
+        }
+        let left = left
+            .child(small("あなた(打つそばから組み上がる)", DIM))
             .child(div().px(px(14.0)).py(px(12.0)).rounded(px(8.0)).bg(c(PANEL)).min_h(px(54.0)).child(source_line(&self.typer.ed, 22.0)))
             .child(paper(sz, &self.typer.ed.text(), 84.0))
-            .child(help("Tab=展開・次の穴  ⌘Z=やり直し  Enter=あきらめる  Ctrl+H=お手本の表示/非表示  Esc=メニュー"));
+            .child(help("青いキーのとおりに打つ(違うキーは入らずミス)  Enter=とばす  Ctrl+H=解説の表示/非表示  Esc=メニュー"));
         let main = if self.hint {
-            let panel = hint_panel(format!("お手本 {}打 ─ 一例です(もっと短い打ち方もあります)", it.model_keys), vec![], &it.steps);
+            let panel = hint_panel("打ち方の解説(いまの行が光る)".to_string(), vec![], &it.steps, Some(self.guide.pos));
             div().flex().flex_row().items_start().gap(px(20.0)).child(left.w(px(600.0)).flex_none()).child(div().flex_1().child(panel))
         } else {
             div().flex().flex_col().child(left)
@@ -159,26 +182,35 @@ impl PageGame {
     }
 
     fn result(&self) -> AnyElement {
-        let mine: u32 = self.done.iter().map(|d| d.keys).sum();
-        let model: usize = self.done.iter().map(|d| d.model_keys).sum();
+        let secs = self.secs();
+        let acc = self.score.accuracy();
+        let kpm = self.score.kpm(secs);
         let mut col = div().flex().flex_col().gap(px(6.0)).child(
-            div().text_size(px(24.0)).text_color(c(OK)).child(format!("ページ完成  {}  打鍵 {mine}(お手本 {model})", fmt_time(self.secs()))),
+            div().text_size(px(24.0)).text_color(c(OK)).child(format!(
+                "ページ完成  ランク {}   {}   {:.0} 打鍵/分   正確さ {:.0}%   ミス {}   最大コンボ {}",
+                rank(acc, kpm),
+                fmt_time(secs),
+                kpm,
+                acc,
+                self.score.miss,
+                self.score.best
+            )),
         );
         for d in &self.done {
+            let line = keys::parse(d.model).into_iter().map(cap).collect::<Vec<_>>().join(" ");
             col = col.child(
                 div().flex().flex_row().items_center().gap(px(12.0)).child(div().w(px(430.0)).child(paper(22.0, &d.target, 40.0))).child(
                     div()
                         .flex()
                         .flex_col()
                         .child(small(
-                            format!("あなた {}打{}{}   お手本 {}打", d.keys, if d.undos > 0 { format!("(やり直し{})", d.undos) } else { String::new() }, if d.skipped { "  あきらめ" } else { "" }, d.model_keys),
-                            if d.skipped { BAD } else { FG },
+                            format!("{}打  ミス {}{}", d.keys, d.miss, if d.skipped { "  とばした" } else { "" }),
+                            if d.skipped || d.miss > 0 { WARN } else { OK },
                         ))
-                        .child(div().font_family(MONO).text_size(px(12.0)).text_color(c(DIM)).child(d.model.to_string())),
+                        .child(div().font_family(MONO).text_size(px(12.0)).text_color(c(DIM)).child(line)),
                 ),
             );
         }
-        col.child(help("Enter=次のページ   R=もう一度   Esc=メニュー(お手本の表示は Ctrl+H で引き継ぎ)   ※お手本は1つの例です。もっと短い打ち方もあります"))
-            .into_any_element()
+        col.child(help("Enter=次のページ   R=もう一度   Esc=メニュー(解説の表示は Ctrl+H で引き継ぎ)")).into_any_element()
     }
 }

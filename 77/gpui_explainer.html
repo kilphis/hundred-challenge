@@ -120,7 +120,7 @@
 <tr><td><code>dict.rs</code> <code>editor.rs</code> <code>fraction.rs</code> <code>keys.rs</code> <code>defs.rs</code></td><td>辞書・エンジン(展開・タブストップ・自動分数・⌘Z)・お題。<code>--sim</code> と <code>cargo test</code> で窓なしに確かめられる</td><td><span class="tag ok">しない</span></td></tr>
 <tr><td><code>tex.rs</code> <code>symbols.rs</code></td><td>LaTeX の一部を木に読む・記号表</td><td><span class="tag ok">しない</span></td></tr>
 <tr><td><code>texview.rs</code></td><td>木を <code>div</code> の箱(分数は縦の flex に線、根号、添字は小さい列)に組む</td><td><span class="tag">する</span></td></tr>
-<tr><td><code>page.rs</code> <code>trap.rs</code> <code>rhythm.rs</code> <code>app.rs</code> <code>ui.rs</code> <code>style.rs</code> <code>typer.rs</code></td><td>3つの遊び方と画面の部品</td><td><span class="tag">する</span></td></tr>
+<tr><td><code>page.rs</code> <code>trap.rs</code> <code>rhythm.rs</code> <code>app.rs</code> <code>ui.rs</code> <code>style.rs</code> <code>typer.rs</code> <code>guide.rs</code>(打つキー列の判定。窓に依存しない)</td><td>3つの遊び方と画面の部品</td><td><span class="tag">する</span></td></tr>
 </table>
 <p>状態機械(エンジン)を gpui から切り離したので、窓なしでテストできました。gpui が API 変更で壊れても、エンジンは無傷です。</p>
 

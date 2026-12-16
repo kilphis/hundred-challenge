@@ -5,6 +5,7 @@ pub mod defs;
 pub mod dict;
 pub mod editor;
 pub mod fraction;
+pub mod guide;
 pub mod hint;
 pub mod keys;
 pub mod page;
