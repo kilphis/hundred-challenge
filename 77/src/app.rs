@@ -8,6 +8,7 @@ use crate::ui::help;
 use gpui::{div, prelude::*, px, AnyElement, Context, FocusHandle, KeyDownEvent, Window};
 use std::rc::Rc;
 
+#[derive(Debug, PartialEq)]
 pub enum Start {
     Menu,
     A(usize),

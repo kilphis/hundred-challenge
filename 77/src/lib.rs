@@ -1,5 +1,6 @@
 //! snipflow ─ Latex Suite 互換のスニペットで式を打つ(Rust + GPUI)
 pub mod app;
+pub mod cli;
 pub mod defs;
 pub mod dict;
 pub mod editor;
