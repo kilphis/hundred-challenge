@@ -1,0 +1,25 @@
+[package]
+name = "snipflow"
+version = "0.1.0"
+edition = "2021"
+default-run = "snipflow"
+
+[features]
+# 窓を出さずに画面を撮る道具(src/bin/shot.rs)。普段の cargo run には影響しない
+shot = ["gpui/test-support", "gpui_platform/test-support"]
+
+[[bin]]
+name = "snipflow"
+path = "src/main.rs"
+
+[[bin]]
+name = "shot"
+path = "src/bin/shot.rs"
+required-features = ["shot"]
+
+[dependencies]
+gpui = "0.3.0"
+gpui_platform = { version = "0.3.0", features = ["font-kit"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+fancy-regex = "0.14"
