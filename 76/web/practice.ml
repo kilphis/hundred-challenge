@@ -23,6 +23,7 @@ let phase = ref Playing
 let msg = ref ""
 let model : Engine.key array ref = ref [||]
 let used : (int * Snippet.t) list ref = ref [] (* お手本の何打目でどのスニペットが展開するか *)
+let just : int option ref = ref None (* いま打ち終えたお手本のキー(その1回の描画だけ「押し込まれる」演出を付ける) *)
 
 let cur_ex () = lessons.(!lesson)
 let done_key i = "golf76:ex:" ^ lessons.(i).Exercises.text
@@ -41,7 +42,7 @@ let compute_model () =
   used := List.rev !u
 
 let reset_round () =
-  flash := None; st := Engine.empty; pos := 0; mistakes := 0; step_miss := 0; hinted := false; t0 := None; phase := Playing; msg := "";
+  just := None; flash := None; st := Engine.empty; pos := 0; mistakes := 0; step_miss := 0; hinted := false; t0 := None; phase := Playing; msg := "";
   (by_id "pnext")##.hidden := Js._true
 
 let rec render () =
@@ -67,7 +68,7 @@ let rec render () =
       (Array.mapi
          (fun i k ->
            let shown = !round <= 2 || i < !pos || (i = !pos && reveal_cur ()) in
-           let cls = if i < !pos then "done" else if i = !pos && reveal_cur () && !phase = Playing then "cur" else "" in
+           let cls = if i < !pos then (if !just = Some i then "done press" else "done") else if i = !pos && reveal_cur () && !phase = Playing then "cur" else "" in
            key_chip ~cls (if shown then Engine.key_label k else "·"))
          !model)
   in
@@ -98,6 +99,7 @@ let rec render () =
                   (esc (String.concat "⏎" (String.split_on_char '\n' sn.Snippet.raw.replacement)))
             | None -> key_chip (Engine.key_label !model.(i)))));
   set_html (by_id "pmsg") !msg;
+  just := None;
   katex_render (by_id "ppreview") (math_of !st.text);
   (* レッスン一覧と合計 *)
   let nav = Buffer.create 256 and cleared = ref 0 in
@@ -164,6 +166,7 @@ let on_key (e : Dom_html.keyboardEvent Js.t) =
                 let st', sn = Engine.step rules dict !st k in
                 set_flash ~before:!st.text ~after:st'.text (sn <> None);
                 st := st';
+                just := Some !pos;
                 incr pos;
                 step_miss := 0;
                 hinted := false;

@@ -86,7 +86,16 @@ nav#holes button,nav#lessons button,nav.modes button,button.btn,.k{--edge:var(--
 .k{box-shadow:0 2px 0 var(--edge);margin-bottom:2px}
 #pkeys .k{box-shadow:0 3px 0 var(--edge);margin-bottom:3px}
 nav#holes button.cur,nav#lessons button.cur,nav.modes button.cur,button.btn.primary,.k.cur,.pars .k.on{--edge:var(--accent-deep)}
-.k.done{--edge:var(--keydone-edge);box-shadow:0 1px 0 var(--edge);transform:translateY(2px)}
+.k.done,#pkeys .k.done{--edge:var(--keydone-edge);box-shadow:0 1px 0 var(--edge);transform:translateY(2px)}
+/* 打てたお手本のキーが「押し込まれる」(2026-12-16): 橙で浮いた状態 → ふちが消えるまで深く沈む → 緑で少し戻って沈んだまま。
+   最後の状態は上の .k.done と同じにして、終わっても跳ねない。付け外しは web/practice.ml の `just`。 */
+@keyframes press{
+  0%{transform:translateY(0);box-shadow:0 3px 0 var(--accent-deep);background:var(--accent);border-color:var(--accent-deep);color:var(--on)}
+  35%{transform:translateY(3px);box-shadow:0 0 0 var(--accent-deep);background:var(--accent);border-color:var(--accent-deep);color:var(--on)}
+  100%{transform:translateY(2px);box-shadow:0 1px 0 var(--keydone-edge);background:var(--keydone);border-color:var(--keydone-line);color:var(--good)}
+}
+.k.done.press{animation:press .24s cubic-bezier(.3,.7,.4,1) 1}
+@media(prefers-reduced-motion:reduce){.k.done.press{animation:none}}
 nav#holes button:active,nav#lessons button:active,nav.modes button:active,button.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--edge)}
 .card{box-shadow:0 1px 0 #fff inset}
 /* ---- 構図 E(2026-12-16 ユーザー決定。比較は mockup.html / mockup_e.html) ----
