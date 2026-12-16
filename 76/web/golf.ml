@@ -34,14 +34,19 @@ let render_nav () =
   Array.iteri
     (fun i _ ->
       let cls = (if i = !hole then "cur " else "") ^ if ls_int (best_key i) <> None then "done" else "" in
-      Buffer.add_string b (Printf.sprintf "<button data-i=\"%d\" class=\"%s\">%d</button>" i (String.trim cls) (i + 1)))
+      Buffer.add_string b
+        (Printf.sprintf "<button data-i=\"%d\" class=\"%s\">%d %s</button>" i (String.trim cls) (i + 1) (esc holes.(i).Targets.title)))
     holes;
   set_html (by_id "holes") (Buffer.contents b)
 
 let render () =
   let t = target () in
   let h = holes.(!hole) in
-  set_html (by_id "holelabel") (Printf.sprintf "HOLE %d / %d — %s" (!hole + 1) (Array.length holes) (esc h.Targets.title));
+  set_html (by_id "gno") (Printf.sprintf "ホール %d / %d" (!hole + 1) (Array.length holes));
+  set_html (by_id "gname") (esc h.Targets.title);
+  set_html (by_id "gdots")
+    (dots_html ~n:(Array.length holes) ~cur:!hole ~is_done:(fun i -> ls_int (best_key i) <> None));
+  set_html (by_id "graw") (esc !st.text);
   katex_render (by_id "tex") (math_of t);
   let p = if !finished then String.length t else lcp !st.text t in
   set_html (by_id "raw")
@@ -123,6 +128,7 @@ let finish () =
 let load_hole i =
   incr replay_gen;
   hole := (i + Array.length holes) mod Array.length holes;
+  flash := None;
   st := Engine.empty;
   log := [];
   finished := false;
@@ -134,12 +140,13 @@ let retry () = load_hole !hole
 
 let init_buttons () =
   (* ボタンはイベント委譲 *)
+  bind_where ~list_btn:"glist" ~pop:"holes" ~prev:"gprev" ~next:"gnext" ~goto:load_hole ~cur:(fun () -> !hole);
   (by_id "holes")##.onclick :=
     Dom_html.handler (fun ev ->
         (match Js.Opt.to_option ev##.target with
          | Some t -> (
              match Js.Opt.to_option (t##getAttribute (Js.string "data-i")) with
-             | Some s -> load_hole (int_of_string (Js.to_string s))
+             | Some s -> set_hidden "holes" true; load_hole (int_of_string (Js.to_string s))
              | None -> ())
          | None -> ());
         Js._false);
@@ -170,6 +177,7 @@ let on_key (e : Dom_html.keyboardEvent Js.t) =
       | Some k ->
           Dom.preventDefault e;
           let st', sn = Engine.step rules dict !st k in
+          set_flash ~before:!st.text ~after:st'.text (sn <> None);
           st := st';
           log := (k, sn <> None) :: !log;
           if st'.text = target () then finish () else render ()

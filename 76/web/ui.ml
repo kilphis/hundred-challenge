@@ -60,6 +60,19 @@ let lcp a b =
   while !i < n && a.[!i] = b.[!i] do incr i done;
   !i
 
+(* 直前の打鍵でスニペットが展開したとき、増えた文字の範囲 [lo, hi)。editor_html が光らせる。 *)
+let flash : (int * int) option ref = ref None
+
+let diff_range a b =
+  let la = String.length a and lb = String.length b in
+  let lo = lcp a b in
+  let suf = ref 0 in
+  while !suf < la - lo && !suf < lb - lo && a.[la - 1 - !suf] = b.[lb - 1 - !suf] do incr suf done;
+  (lo, lb - !suf)
+
+let set_flash ~before ~after expanded =
+  flash := if expanded && before <> after then Some (diff_range before after) else None
+
 (* ---- 描画 ---- *)
 let editor_html (st : Engine.state) =
   let n = String.length st.text in
@@ -82,7 +95,8 @@ let editor_html (st : Engine.state) =
     if i = st.cur then Buffer.add_string buf "<span class=\"caret\"></span>";
     if i < n then begin
       let c = esc (String.make 1 st.text.[i]) in
-      let cls = (if a <= i && i < b then "sel " else "") ^ if in_stop.(i) then "stop" else "" in
+      let fl = match !flash with Some (lo, hi) -> lo <= i && i < hi | None -> false in
+      let cls = (if a <= i && i < b then "sel " else "") ^ (if in_stop.(i) then "stop " else "") ^ if fl then "flash" else "" in
       if cls = "" then Buffer.add_string buf c
       else Buffer.add_string buf (Printf.sprintf "<span class=\"%s\">%s</span>" (String.trim cls) c)
     end
@@ -117,3 +131,22 @@ let typing_in_form (e : Dom_html.keyboardEvent Js.t) =
       tag = "textarea" || tag = "input"
   | None -> false
 
+
+(* ---- 「いまどこか」の1行と一覧(練習・ゴルフ共通) ---- *)
+let dots_html ~n ~cur ~is_done =
+  String.concat ""
+    (List.init n (fun i -> Printf.sprintf "<i class=\"%s\"></i>" (if i = cur then "cur" else if is_done i then "done" else "")))
+
+let toggle_hidden id =
+  let el = by_id id in
+  let cur : bool Js.t = Js.Unsafe.get el (Js.string "hidden") in
+  el##.hidden := Js.bool (not (Js.to_bool cur))
+
+let set_hidden id b = (by_id id)##.hidden := Js.bool b
+
+(* 一覧ボタン(開閉)と ‹ › の結び付け *)
+let bind_where ~list_btn ~pop ~prev ~next ~goto ~cur =
+  let on id f = (by_id id)##.onclick := Dom_html.handler (fun _ -> f (); Js._false) in
+  on list_btn (fun () -> toggle_hidden pop);
+  on prev (fun () -> goto (cur () - 1));
+  on next (fun () -> goto (cur () + 1))

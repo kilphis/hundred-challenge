@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>day76 UI mockup — 合成案 E</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<style>
+/* 配色は public/index.html の「キーキャップ」と同じ(固定)。変わるのは構図だけ。 */
+:root{
+  --bg:#e9e5db; --panel:#f8f6f0; --panel2:#efece3; --line:#cfc9ba; --line2:#ded9ca; --ink:#2b2a26; --dim:#625f55;
+  --accent:#c2410c; --accent-deep:#8f2f08; --on:#fff; --good:#2b7a3d; --bad:#c0321f; --caret:#c2410c;
+  --field:#e4ecd0; --field-ink:#26301b; --field-line:#b6c19b; --ring:rgba(194,65,12,.2);
+  --keytop:#fff; --keyline:#b9b3a2; --keyedge:#a79f8b; --keydone:#e6f0e0; --keydone-line:#9bb894; --keydone-edge:#8aa684;
+  --flash:rgba(194,65,12,.38);
+  --mono:ui-monospace,"JetBrains Mono","SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:#d8d3c6;color:var(--ink);font:15px/1.6 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+/* ---- 説明まわり ---- */
+.top,.opt,.sum{max-width:1100px;margin:0 auto;padding:0 24px}
+.top{padding-top:26px} .top h1{margin:0 0 6px;font-size:22px} .top p{margin:4px 0;color:var(--dim);font-size:14px}
+.top ul{margin:6px 0;padding-left:20px;color:var(--dim);font-size:14px}
+.pick{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.pick a{color:var(--accent-deep);background:var(--keytop);border:1px solid var(--keyline);box-shadow:0 2px 0 var(--keyedge);border-radius:7px;padding:2px 12px;text-decoration:none;font-size:14px}
+.opt{margin-top:34px} .opt h2{margin:0;font-size:18px} .opt h2 b{color:var(--accent);font-family:var(--mono);margin-right:8px}
+.why{color:var(--dim);font-size:13.5px;margin:3px 0 10px} .why em{color:var(--ink);font-style:normal;font-weight:600}
+.frame{border-radius:14px;overflow:hidden;border:1px solid var(--line);box-shadow:0 8px 30px rgba(60,50,30,.18);background:var(--bg)}
+.fb{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.fb label{font-size:12.5px;color:var(--dim);display:block;margin-bottom:3px}
+.fb textarea,.sum textarea{width:100%;font:inherit;font-size:14px;background:var(--panel);color:var(--ink);border:1px solid var(--keyline);border-radius:8px;padding:8px 10px;resize:vertical;min-height:60px}
+.fb textarea:focus,.sum textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--ring)}
+.sum{margin:40px auto 70px} .sum h2{margin:0 0 4px;font-size:18px}
+.sum textarea.out{font-family:var(--mono);font-size:13px;min-height:220px;background:#fffdf6}
+.btn{font:inherit;background:var(--keytop);color:var(--ink);border:1px solid var(--keyline);border-radius:9px;padding:6px 14px;cursor:pointer;box-shadow:0 3px 0 var(--keyedge)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--keyedge)}
+.btn.primary{background:var(--accent);color:var(--on);border-color:var(--accent-deep);box-shadow:0 3px 0 var(--accent-deep);font-weight:600}
+
+/* ---- アプリの部品(4案で共通。置き場所だけが違う) ---- */
+.app{padding:0 0 18px;color:var(--ink)}
+.app button.key,.k{font:inherit;font-family:var(--mono);font-size:13px;background:var(--keytop);color:var(--dim);border:1px solid var(--keyline);border-radius:7px;padding:3px 10px;box-shadow:0 3px 0 var(--keyedge);display:inline-block;line-height:1.5}
+.app button.key.cur{background:var(--accent);color:var(--on);border-color:var(--accent-deep);box-shadow:0 3px 0 var(--accent-deep)}
+.app button.key.done{color:var(--good)}
+.hd{display:flex;align-items:baseline;gap:14px;padding:12px 22px;border-bottom:1px solid var(--line)}
+.hd h3{margin:0;font-size:18px;letter-spacing:.04em} .hd .total{margin-left:auto;font:13px var(--mono);color:var(--dim)}
+.holes{display:flex;gap:6px;flex-wrap:wrap;padding:12px 22px}
+.pad{padding:0 22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 20px;box-shadow:0 1px 0 #fff inset}
+.lab{color:var(--dim);font-size:12px;letter-spacing:.08em;margin-bottom:4px;display:flex;justify-content:space-between}
+.lab .ok{color:var(--dim)}
+.tex{min-height:62px;display:flex;align-items:center;font-size:1.5em}
+.raw{font:15px var(--mono);color:var(--dim);word-break:break-all}
+.editor{font:20px var(--mono);min-height:56px;padding:12px 14px;background:var(--field);color:var(--field-ink);border:1px solid var(--accent);box-shadow:inset 0 2px 5px rgba(60,70,30,.22),0 0 0 3px var(--ring);border-radius:6px}
+.live{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--accent);margin-bottom:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px var(--accent)}
+.caret{display:inline-block;width:2px;height:1.15em;background:var(--caret);vertical-align:text-bottom;margin:0 -1px;animation:blink 1.05s steps(1) infinite}
+@keyframes blink{50%{opacity:0}} @keyframes glow{0%{background:var(--flash)}100%{background:transparent}}
+.flash{animation:glow 1.8s ease-out infinite;border-radius:3px}
+.klog{display:flex;flex-wrap:wrap;gap:6px;font:13px var(--mono);align-items:center}
+.klog .k{color:var(--ink);font-weight:600;padding:0 8px} .klog .k.sn{border-color:var(--accent);color:var(--accent)}
+.klog .k small{color:var(--dim);font-weight:400;margin-left:6px;font-size:11.5px}
+.count{font:30px/1 var(--mono);color:var(--accent)} .count small{font-size:13px;color:var(--dim);margin-left:3px}
+.best{font:13px var(--mono);color:var(--dim)}
+.hint{color:var(--dim);font-size:12px}
+.hint kbd{font-family:var(--mono);border:1px solid var(--keyline);border-radius:5px;padding:0 5px;background:var(--keytop);box-shadow:0 2px 0 var(--keyedge)}
+.dictbtn{font-size:13px;color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:4px 12px;background:var(--panel);display:inline-block}
+
+/* ---- 合成案 E ---- */
+.E .where{display:flex;align-items:center;gap:10px;padding:10px 22px;font-size:14px}
+.E .where .name{font-weight:600} .E .where .no{font:13px var(--mono);color:var(--dim)}
+.E .where .dots{display:flex;gap:4px;margin-left:6px} .E .where .dots i{width:12px;height:12px;border-radius:4px;border:1px solid var(--keyline);background:var(--keytop);box-shadow:0 2px 0 var(--keyedge)}
+.E .where .dots i.done{background:var(--keydone);border-color:var(--keydone-line)} .E .where .dots i.cur{background:var(--accent);border-color:var(--accent-deep)}
+.E .where .list{margin-left:auto}
+.E .cols{display:grid;grid-template-columns:1fr 210px;gap:18px;padding:0 22px}
+.E .main{display:grid;gap:12px;align-content:start}
+.E .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.E .margin{border-left:2px dashed var(--line);padding-left:16px}
+.E .margin .klog{flex-direction:column;align-items:flex-start;gap:8px;margin-top:6px}
+.E .margin .lab{margin-top:14px} .E .margin .lab:first-child{margin-top:0}
+.E .bars{display:flex;gap:5px;margin:4px 0 2px} .E .bars span{width:36px;height:6px;border-radius:3px;background:var(--line)} .E .bars .fin{background:var(--good)} .E .bars .on{background:var(--accent)}
+.E .keys{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:6px 0 4px}
+.E .keys .k{font-size:16px;padding:4px 12px 3px;border-radius:8px;box-shadow:0 3px 0 var(--keyedge);color:var(--ink);font-weight:600}
+.E .keys .k.done{border-color:var(--keydone-line);background:var(--keydone);color:var(--good);font-weight:500;box-shadow:0 1px 0 var(--keydone-edge);transform:translateY(2px)}
+.E .keys .k.cur{background:var(--accent);color:var(--on);border-color:var(--accent-deep);box-shadow:0 3px 0 var(--accent-deep);font-weight:700}
+.E .note{font-size:13.5px;color:var(--dim)}
+.E .msg{font-size:13.5px;color:var(--bad);margin-top:6px}
+.E .btns{display:flex;gap:10px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>day76 UI mockup — 合成案 E</h1>
+  <p>あなたの感想から作りました。<b>1つの構図を、「学ぶ」画面(練習)と「見ない」画面(ゴルフ)の2つに当てて</b>並べています。</p>
+  <ul>
+    <li><b>土台は案1</b>(「一番シンプル」): お題(左)と今の結果(右)を横に並べ、入力は下に置く。</li>
+    <li><b>打鍵ログと打数は右の余白</b>(案2の「ログは右が見やすい」)。</li>
+    <li><b>「いまどの問題か」は1行だけ</b>(案3の「何を解いているか分かれば面白い」)。左の柱は「うるさい」ので入れず、題名・番号・進みの印を1本の行にした。一覧は右の「一覧 ▾」で開く。</li>
+    <li><b>入力枠は案1の大きさのまま</b>(案4は「大きすぎる」)。</li>
+    <li>全体メモの「学ぶ UI と見ない UI は別」: <b>同じ骨組みで、練習は「お手本のキー」の行が増え、ゴルフには無い</b>。練習が主、ゴルフは「見ないで打つ」ための場、という位置づけにしました(いまの起動直後が練習なのと同じ)。</li>
+  </ul>
+  <div class="pick"><a href="#e1">E-練習(学ぶ)</a><a href="#e2">E-ゴルフ(見ない)</a><a href="#sum">まとめ</a></div>
+</div>
+
+<section class="opt" id="e1"><h2><b>E-1</b>練習(学ぶ) — お手本のキーが見える</h2>
+  <div class="why">お手本の打鍵が<em>キーキャップで並び</em>、打ち終えたキーは沈み、次の1打だけ橙。ミスは文章に入らず赤字で知らせる。右の余白にラウンド・ミス・打鍵ログ。</div>
+  <div class="frame"><div class="app E" data-s="practice"></div></div>
+</section>
+<section class="opt" id="e2"><h2><b>E-2</b>ゴルフ(見ない) — お手本なし</h2>
+  <div class="why">同じ骨組みから「お手本の行」と「ラウンド」を除いたもの。par は答えなので出さない(結果画面でだけ)。</div>
+  <div class="frame"><div class="app E" data-s="golf"></div></div>
+  <div class="fb"><div><label>好きな部分</label><textarea data-k="E-like"></textarea></div><div><label>嫌いな部分・直したい所</label><textarea data-k="E-dislike"></textarea></div></div>
+</section>
+
+<section class="sum" id="sum">
+  <h2>まとめ(コピー用)</h2>
+  <p style="margin:0 0 8px;color:var(--dim);font-size:14px">E への感想が自動で集まります。足したいことは全体メモへ。</p>
+  <textarea data-k="E-memo" style="min-height:70px;margin-bottom:10px"></textarea>
+  <textarea class="out" id="out" readonly></textarea>
+  <div style="display:flex;gap:10px;margin-top:10px;align-items:center"><button class="btn primary" id="copy">全部コピー</button><span id="copied" style="color:var(--good);font-size:13px"></span></div>
+</section>
+
+<script>
+const tex=(t,cls='')=>`<span class="${cls}" data-tex="${t.replace(/"/g,'&quot;')}">${t}</span>`;
+const T='\\frac{a}{b}+\\sqrt{x}', R='\\frac{a}{b}';
+const modes=on=>`<button class="key ${on=='p'?'cur':''}">練習</button><button class="key ${on=='g'?'cur':''}">ゴルフ</button>`;
+const dots=n=>Array.from({length:10},(_,i)=>`<i class="${i<2?'done':i==2?'cur':''}"></i>`).join('');
+const header=m=>`<div class="hd"><h3>打鍵ゴルフ</h3><nav style="display:flex;gap:6px">${modes(m)}</nav><span class="total">合計ベスト 41 打</span></div>`;
+const where=(kind,name)=>`<div class="where"><button class="key">‹</button><span class="no">${kind} 3 / ${kind=='ホール'?10:13}</span><span class="name">${name}</span><button class="key">›</button><span class="dots">${dots()}</span><span class="list"><span class="dictbtn">一覧 ▾</span></span></div>`;
+const live='<div class="live"><span class="dot"></span>入力受付中(ページのどこでも打てます)</div>';
+const ed=`<div class="editor">$<span class="flash">\\frac{</span>a<span class="flash">}{</span>b<span class="flash">}</span>$<span class="caret"></span>+\\sqrt{x}</div>`;
+const pair=`<div class="pair"><div class="card"><div class="lab"><span>お題</span></div><div class="tex">${tex(T)}</div><div class="raw">$\\frac{a}{b}+\\sqrt{x}$</div></div>
+ <div class="card"><div class="lab"><span>いまの結果</span><span class="ok">まだ途中</span></div><div class="tex">${tex(R,'flash')}</div><div class="raw">$\\frac{a}{b}$</div></div></div>`;
+const hint='<div class="hint"><kbd>Esc</kbd> やり直し ・ <kbd>Tab</kbd> 展開/次の穴 ・ 半角英数で打つ</div>';
+const logs=`<span class="k sn">mk<small>⇒ $ $</small></span><span class="k sn">//<small>⇒ \\frac{ }{ }</small></span><span class="k">a</span><span class="k">Tab</span><span class="k">b</span><span class="k">Tab</span>`;
+const S={
+practice:()=>`${header('p')}${where('レッスン','// で分数')}
+ <div class="cols"><div class="main">${pair}
+  <div class="card"><div class="lab"><span>お手本(この順に打ちます)</span></div>
+   <div class="keys"><span class="k done">m</span><span class="k done">k</span><span class="k done">/</span><span class="k done">/</span><span class="k done">a</span><span class="k cur">Tab</span><span class="k">b</span><span class="k">Tab</span></div>
+   <div class="note">// で分数の枠ができます。a を入れたら Tab で分母へ。</div></div>
+  <div class="card">${live}${ed}<div class="msg">「s」は違います。次は Tab です(この1打、2回目)</div>
+   <div class="btns"><button class="btn">次の1打を見る</button><button class="btn">やり直し <small>(Esc)</small></button></div>${hint}</div></div>
+  <div class="margin"><div class="lab">ラウンド 2 / 3</div><div class="bars"><span class="fin"></span><span class="on"></span><span></span></div><div class="best">次の1打は出しません</div>
+   <div class="lab">ミス</div><span class="count" style="color:var(--bad)">2</span>
+   <div class="lab">打鍵ログ</div><div class="klog">${logs}</div></div></div>`,
+golf:()=>`${header('g')}${where('ホール','分数+根号')}
+ <div class="cols"><div class="main">${pair}
+  <div class="card">${live}${ed}${hint}</div><div><span class="dictbtn">▸ 辞書を見る</span></div></div>
+  <div class="margin"><div class="lab">打数</div><span class="count">6<small>打</small></span><div class="best" style="margin-top:6px">自分のベスト —</div>
+   <div class="lab">打鍵ログ</div><div class="klog">${logs}</div></div></div>`
+};
+document.querySelectorAll('[data-s]').forEach(e=>{e.innerHTML=S[e.dataset.s]()});
+window.addEventListener('load',()=>{if(window.katex)document.querySelectorAll('[data-tex]').forEach(e=>{try{e.innerHTML=katex.renderToString(e.dataset.tex,{throwOnError:false})}catch(_){}})});
+const tas=[...document.querySelectorAll('textarea[data-k]')],out=document.getElementById('out');
+function sum(){const g=k=>(tas.find(t=>t.dataset.k===k)||{value:''}).value.trim();
+ out.value=`【day76 合成案 E への感想】\n\n好き: ${g('E-like')||'(空)'}\n嫌い・直したい所: ${g('E-dislike')||'(空)'}\n\n全体メモ: ${g('E-memo')||'(空)'}\n`}
+tas.forEach(t=>{t.value=localStorage.getItem('golf76_lay_'+t.dataset.k)||'';t.addEventListener('input',()=>{localStorage.setItem('golf76_lay_'+t.dataset.k,t.value);sum()})});sum();
+document.getElementById('copy').onclick=async()=>{try{await navigator.clipboard.writeText(out.value)}catch(_){out.removeAttribute('readonly');out.select();document.execCommand('copy');out.setAttribute('readonly','')}
+ const c=document.getElementById('copied');c.textContent='コピーしました';setTimeout(()=>c.textContent='',2000)};
+</script>
+</body>
+</html>

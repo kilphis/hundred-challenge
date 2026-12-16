@@ -41,15 +41,21 @@ let compute_model () =
   used := List.rev !u
 
 let reset_round () =
-  st := Engine.empty; pos := 0; mistakes := 0; step_miss := 0; hinted := false; t0 := None; phase := Playing; msg := "";
+  flash := None; st := Engine.empty; pos := 0; mistakes := 0; step_miss := 0; hinted := false; t0 := None; phase := Playing; msg := "";
   (by_id "pnext")##.hidden := Js._true
 
 let rec render () =
   let ex = cur_ex () in
   let n = Array.length !model in
+  set_html (by_id "pno") (Printf.sprintf "レッスン %d / %d" (!lesson + 1) (Array.length lessons));
+  set_html (by_id "pname") (esc ex.Exercises.title);
+  set_html (by_id "pbars")
+    (String.concat ""
+       (List.init 3 (fun i ->
+            Printf.sprintf "<span class=\"%s\"></span>" (if i + 1 < !round then "fin" else if i + 1 = !round then "on" else ""))));
   set_html (by_id "plabel")
-    (Printf.sprintf "レッスン %d / %d — %s ・ ラウンド %d / 3(%s)" (!lesson + 1) (Array.length lessons) (esc ex.Exercises.title) !round
-       (match !round with 1 -> "お手本を見ながら" | 2 -> "お手本を見るだけ(次の1打は出ません)" | _ -> "お手本なし"));
+    (Printf.sprintf "ラウンド %d / 3 ・ %s" !round
+       (match !round with 1 -> "お手本を見ながら" | 2 -> "次の1打は出しません" | _ -> "お手本なし"));
   katex_render (by_id "ptex") (math_of ex.Exercises.text);
   let p = lcp !st.text ex.Exercises.text in
   let t = ex.Exercises.text in
@@ -79,7 +85,18 @@ let rec render () =
                 (i + 1))
             !used));
   set_html (by_id "peditor") (editor_html !st);
-  set_html (by_id "pcount") (Printf.sprintf "%d / %d 打 ・ ミス %d" !pos n !mistakes);
+  set_html (by_id "pcount") (Printf.sprintf "%d / %d 打" !pos n);
+  set_html (by_id "pmiss") (string_of_int !mistakes);
+  set_html (by_id "presraw") (esc !st.text);
+  (* 打鍵ログ: 打てたお手本の打鍵。スニペットが展開した打鍵には「⇒ 展開後」を付ける *)
+  set_html (by_id "plog")
+    (String.concat ""
+       (List.init !pos (fun i ->
+            match List.assoc_opt i !used with
+            | Some sn ->
+                Printf.sprintf "<span class=\"k sn\">%s<small>⇒ %s</small></span>" (esc (Engine.key_label !model.(i)))
+                  (esc (String.concat "⏎" (String.split_on_char '\n' sn.Snippet.raw.replacement)))
+            | None -> key_chip (Engine.key_label !model.(i)))));
   set_html (by_id "pmsg") !msg;
   katex_render (by_id "ppreview") (math_of !st.text);
   (* レッスン一覧と合計 *)
@@ -89,9 +106,11 @@ let rec render () =
       let d = ls_get (done_key i) <> None in
       if d then incr cleared;
       let cls = (if i = !lesson then "cur " else "") ^ if d then "done" else "" in
-      Buffer.add_string nav (Printf.sprintf "<button data-i=\"%d\" class=\"%s\">%d</button>" i (String.trim cls) (i + 1)))
+      Buffer.add_string nav
+        (Printf.sprintf "<button data-i=\"%d\" class=\"%s\">%d %s</button>" i (String.trim cls) (i + 1) (esc lessons.(i).Exercises.title)))
     lessons;
   set_html (by_id "lessons") (Buffer.contents nav);
+  set_html (by_id "pdots") (dots_html ~n:(Array.length lessons) ~cur:!lesson ~is_done:(fun i -> ls_get (done_key i) <> None));
   set_html (by_id "total") (Printf.sprintf "練習 %d / %d クリア" !cleared (Array.length lessons))
 
 let load_lesson i =
@@ -142,7 +161,9 @@ let on_key (e : Dom_html.keyboardEvent Js.t) =
               Dom.preventDefault e;
               if !t0 = None then t0 := Some (now ());
               if k = !model.(!pos) then begin
-                st := fst (Engine.step rules dict !st k);
+                let st', sn = Engine.step rules dict !st k in
+                set_flash ~before:!st.text ~after:st'.text (sn <> None);
+                st := st';
                 incr pos;
                 step_miss := 0;
                 hinted := false;
@@ -161,12 +182,13 @@ let on_key (e : Dom_html.keyboardEvent Js.t) =
   end
 
 let init () =
+  bind_where ~list_btn:"plist" ~pop:"lessons" ~prev:"pprev" ~next:"pnextl" ~goto:load_lesson ~cur:(fun () -> !lesson);
   (by_id "lessons")##.onclick :=
     Dom_html.handler (fun ev ->
         (match Js.Opt.to_option ev##.target with
          | Some t -> (
              match Js.Opt.to_option (t##getAttribute (Js.string "data-i")) with
-             | Some s -> load_lesson (int_of_string (Js.to_string s))
+             | Some s -> set_hidden "lessons" true; load_lesson (int_of_string (Js.to_string s))
              | None -> ())
          | None -> ());
         Js._false);
