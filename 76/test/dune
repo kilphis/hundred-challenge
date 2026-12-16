@@ -6,3 +6,7 @@
  (names dump par trace par1)
  (modules dump par trace par1)
  (libraries golf_core))
+(test
+ (name test_variants)
+ (modules test_variants)
+ (libraries golf_core))
