@@ -39,7 +39,7 @@
 <main>
 
 <h1>GPUI の入口</h1>
-<div class="sub">77日目(Rust + GPUI)で打鍵アプリを作って分かったこと。コードは <code>77/src/</code> の実物から抜いてあります(2026-12-16、gpui 0.3.0)。</div>
+<div class="sub">77日目(Rust + GPUI)で打鍵アプリを作って分かったこと。コードは <code>src/</code> の実物から抜いてあります(2026-12-16、gpui 0.3.0)。</div>
 
 <h2>1. GPUI とは</h2>
 <p>Zed エディタを動かしている Rust の UI 基盤です。ブラウザの DOM を使わず、Metal(macOS)で直接描きます。書き方は「状態を持つ struct から、毎回、要素の木を組み直す」という React に近い形で、見た目は Tailwind のようなメソッドの連鎖で指定します。</p>
@@ -92,7 +92,7 @@
             .<span class="f">child</span>(body)
     }
 }</code></pre>
-<div class="file">77/src/app.rs:116</div>
+<div class="file">src/app.rs:116</div>
 
 <p><b>窓のキー → エンジンのキー</b>(<code>key</code> は「どのキーか」、<code>key_char</code> は「何の文字が出るか」。Shift を押した <code>@</code> は key が <code>2</code>、key_char が <code>@</code>)</p>
 <pre><code><span class="k">match</span> ks.key.<span class="f">as_str</span>() {
@@ -100,7 +100,7 @@
     _ =&gt; {}
 }
 <span class="k">let</span> s = ks.key_char.<span class="f">as_deref</span>()?;                 <span class="c">// 打った文字そのもの</span></code></pre>
-<div class="file">77/src/typer.rs:8</div>
+<div class="file">src/typer.rs:8</div>
 
 <p><b>起動</b>(0.3 では <code>gpui_platform</code> から入る)</p>
 <pre><code><span class="k">use</span> gpui_platform::application;
@@ -112,7 +112,7 @@
         .<span class="f">detach_and_log_err</span>(cx);                       <span class="c">// open_window は Task を返す</span>
     cx.<span class="f">activate</span>(<span class="k">true</span>);
 });</code></pre>
-<div class="file">77/src/main.rs:85</div>
+<div class="file">src/main.rs:85</div>
 
 <h2>4. このアプリの地図</h2>
 <table>

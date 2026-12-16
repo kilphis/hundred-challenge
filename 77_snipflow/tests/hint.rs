@@ -21,7 +21,7 @@ fn consecutive_tabs_are_merged() {
     let s = explain(&d(), "dint<Tab><Tab>xsr<Tab><Tab>");
     assert_eq!(s[0].keys, "d i n t");
     assert!(s[0].out.contains("\\int_{0}^{1}"), "{:?}", s[0].out);
-    assert_eq!(s[1].keys, "⇥ ⇥");
+    assert_eq!(s[1].keys, "TAB TAB");
     assert_eq!(s[1].label, "次の穴へ");
 }
 

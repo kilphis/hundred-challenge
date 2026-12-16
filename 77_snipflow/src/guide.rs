@@ -105,7 +105,7 @@ pub fn cap(k: Key) -> String {
     match k {
         Key::Char(' ') => "␣".into(),
         Key::Char(c) => c.to_string(),
-        Key::Tab => "⇥".into(),
+        Key::Tab => "TAB".into(),
         Key::Back => "⌫".into(),
         Key::Left => "←".into(),
         Key::Right => "→".into(),

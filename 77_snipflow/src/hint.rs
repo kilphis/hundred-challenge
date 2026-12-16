@@ -38,7 +38,7 @@ pub fn explain(dict: &Rc<Dict>, script: &str) -> Vec<Step> {
             };
             if label == "次の穴へ" && chunk.len() == 1 {
                 if let Some(last) = steps.last_mut().filter(|l| l.label == "次の穴へ") {
-                    last.keys.push_str(" ⇥"); // 続けて Tab を押すところはまとめる
+                    last.keys.push_str(" TAB"); // 続けて Tab を押すところはまとめる
                     last.n += 1;
                     chunk.clear();
                     continue;

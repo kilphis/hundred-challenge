@@ -84,3 +84,5 @@ tags: [100日チャレンジ]
 > - [x] Day 73 [[70_hundred_challenge/73_x_gate/okimochi|73_x_gate]] — X ゲート(x.com の入口に、ジト目の娘のいるゲートページを挟む。目的と時間を答えると入れる。Chrome・Firefox の拡張。Gleam → JS)
 > - [x] Day 74 [[70_hundred_challenge/74_shirayuki/okimochi|74_shirayuki]] — しらゆきを歩かせる(ドット絵の少女を骨と IK で歩かせる。Godot 4.7)
 > - [x] Day 75 [[70_hundred_challenge/75_kaggle_cmi/okimochi|75_kaggle_cmi]] — Kaggle に挑む(手首センサの波形から動作を判別する CMI。共立の医学・スポーツデータの本を読みながら。R + qmd)
+> - [x] Day 76 [[70_hundred_challenge/76_keystroke_golf/okimochi|76_keystroke_golf]] — 打鍵ゴルフ(Latex Suite 風のスニペットの辞書で、お題の式を最少打鍵で打つ。OCaml + js_of_ocaml)
+> - [x] Day 77 [[70_hundred_challenge/77_snipflow/okimochi|77_snipflow]] — snipflow(Latex Suite 風スニペットで式を打つタイピング。ページ埋め・誘爆よけ・リズム。Rust + GPUI)

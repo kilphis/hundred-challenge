@@ -79,6 +79,8 @@
 | 73 | X ゲート(x.com の入口に、ジト目の娘のいるゲートページを挟む。目的と時間を答えると入れる。Chrome・Firefox の拡張。Gleam → JS)| `cd 73_x_gate && ./build.sh` → `dist/chrome` を拡張として読み込む |
 | 74 | しらゆきを歩かせる(ドット絵の少女を骨と IK で歩かせる。Godot 4.7)| `cd 74_shirayuki && ./run.sh` |
 | 75 | Kaggle に挑む(手首センサの波形から動作を判別する CMI。共立の医学・スポーツデータの本を読みながら。R + qmd)| `cd 75_kaggle_cmi && ./submit.sh`(提出。データは `data/` に取得してから) |
+| 76 | 打鍵ゴルフ(Latex Suite 風のスニペットの辞書で、お題の式を最少打鍵で打つ。OCaml + js_of_ocaml)| `cd 76_keystroke_golf && ./run.sh --open` |
+| 77 | snipflow(Latex Suite 風スニペットで式を打つタイピング。ページ埋め・誘爆よけ・リズム。Rust + GPUI)| `cd 77_snipflow && ./run.sh a`(`b`・`c` も) |
 
 ブラウザで動く日は表のリンクから遊べる(GitHub Pages)。
 
