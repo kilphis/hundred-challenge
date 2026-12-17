@@ -81,6 +81,8 @@
 | 75 | Kaggle に挑む(手首センサの波形から動作を判別する CMI。共立の医学・スポーツデータの本を読みながら。R + qmd)| `cd 75_kaggle_cmi && ./submit.sh`(提出。データは `data/` に取得してから) |
 | 76 | 打鍵ゴルフ(Latex Suite 風のスニペットの辞書で、お題の式を最少打鍵で打つ。OCaml + js_of_ocaml)| `cd 76_keystroke_golf && ./run.sh --open` |
 | 77 | snipflow(Latex Suite 風スニペットで式を打つタイピング。ページ埋め・誘爆よけ・リズム。Rust + GPUI)| `cd 77_snipflow && ./run.sh a`(`b`・`c` も) |
+| 78 | レシート冷蔵庫(レシートの写真から品目と金額を読み取り、写真と見比べて確認する。Swift + SwiftUI + Vision)| `cd 78_receipt_fridge && ./run.sh` |
+| 79 | バタフライ演算クイズ(FFT のバタフライ図と行列の積を対応させる。素の JS)| [`79_butterfly/index.html`](https://kilphis.github.io/hundred-challenge/79_butterfly/index.html) |
 
 ブラウザで動く日は表のリンクから遊べる(GitHub Pages)。
 

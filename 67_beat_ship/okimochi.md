@@ -9,4 +9,5 @@
 - 
 - 雑記:
 
- Claude 側の壁: [[70_hundred_challenge/67_beat_ship/2026-12-09_Claudeの技術的障壁|Claudeの技術的障壁]]
+ Claude 側の壁: [[clokimochi|Claudeの技術的障壁]]
+ 

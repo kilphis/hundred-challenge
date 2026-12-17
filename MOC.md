@@ -86,3 +86,6 @@ tags: [100日チャレンジ]
 > - [x] Day 75 [[70_hundred_challenge/75_kaggle_cmi/okimochi|75_kaggle_cmi]] — Kaggle に挑む(手首センサの波形から動作を判別する CMI。共立の医学・スポーツデータの本を読みながら。R + qmd)
 > - [x] Day 76 [[70_hundred_challenge/76_keystroke_golf/okimochi|76_keystroke_golf]] — 打鍵ゴルフ(Latex Suite 風のスニペットの辞書で、お題の式を最少打鍵で打つ。OCaml + js_of_ocaml)
 > - [x] Day 77 [[70_hundred_challenge/77_snipflow/okimochi|77_snipflow]] — snipflow(Latex Suite 風スニペットで式を打つタイピング。ページ埋め・誘爆よけ・リズム。Rust + GPUI)
+> - [x] Day 78 [[70_hundred_challenge/78_receipt_fridge/okimochi|78_receipt_fridge]] — レシート冷蔵庫(レシートの写真から品目と金額を読み取り、写真と見比べて確認する。Swift + SwiftUI + Vision)
+> - [x] Day 79 [[70_hundred_challenge/79_butterfly/okimochi|79_butterfly]] — バタフライ演算クイズ(FFT のバタフライ図と行列の積を対応させる。素の JS)
+> - [ ] Day 80 [[70_hundred_challenge/80/okimochi|80]] — 80

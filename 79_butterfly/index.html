@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>バタフライ演算 — 図と行列の積を対応させる</title>
+<style>
+  :root{
+    --bg:#1f2a26; --panel:#26332e; --paper:#2b3a34; --grid:#3b4d45; --axis:#9fb1a8;
+    --chalk:#f1f0e8; --text:#e8e6dc; --mute:#8fa198; --ok:#9fd8b0; --ng:#f08a6c; --frame:#8a6b4a;
+    /* 段の色。ok(緑)・ng(橙)と混ざらない3色 */
+    --s1:#6fb7ff; --s2:#e9d78a; --s3:#c9a2f2;
+    --font:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+    --chalkf:"Chalkboard SE","Chalkboard",Chalkduster,"Hiragino Maru Gothic ProN",sans-serif;
+    --serif:"Times New Roman","STIX Two Text","Hiragino Mincho ProN",serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.7;
+    background-image:radial-gradient(ellipse at 30% 0%, #2a3a33 0%, transparent 60%),radial-gradient(ellipse at 90% 100%, #24302b 0%, transparent 55%);}
+  main{max-width:1000px;margin:0 auto;padding:22px 18px 70px}
+  header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+  h1{font-family:var(--chalkf);font-weight:normal;font-size:25px;margin:0;color:var(--chalk);letter-spacing:.02em}
+  .tabs{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+  .tabs button{font:15px var(--font);color:var(--text);background:transparent;border:1.5px solid var(--grid);border-radius:999px;padding:5px 16px;cursor:pointer}
+  .tabs button.on{border-color:var(--chalk);color:var(--chalk);background:rgba(255,255,255,.07)}
+  .tabs .badge{font-size:12px;color:var(--mute);margin-left:6px}
+  b.c1,.c1{color:var(--s1)} b.c2,.c2{color:var(--s2)} b.c3,.c3{color:var(--s3)}
+  .st1{--c:var(--s1)} .st2{--c:var(--s2)} .st3{--c:var(--s3)}
+
+  .rules{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 14px}
+  .rule{background:rgba(0,0,0,.14);border:1px solid var(--grid);border-radius:8px;padding:8px 12px;font-size:14px;line-height:1.6}
+  .rule h3{margin:0 0 2px;font:16px var(--chalkf);color:var(--chalk)}
+  .oneline{font-size:14px;color:var(--mute);margin:0 0 12px}
+  .oneline b{color:var(--chalk);font-weight:normal}
+  @media(max-width:760px){.rules{grid-template-columns:1fr}}
+
+  .pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .pills button{font:14px var(--font);color:var(--text);background:transparent;border:1.5px solid var(--grid);border-radius:8px;padding:4px 12px;cursor:pointer}
+  .pills button.on{border-color:var(--chalk);color:var(--chalk);background:rgba(255,255,255,.07)}
+  .pills button .ck{color:var(--ok);margin-left:4px}
+
+  .board{background:var(--paper);border:10px solid var(--frame);border-radius:6px;padding:16px 20px 20px;
+    box-shadow:inset 0 0 60px rgba(0,0,0,.35), 0 10px 30px rgba(0,0,0,.35)}
+  .note{font-size:13.5px;color:var(--mute);margin:0 0 6px}
+  .qline{font-size:16px;margin:0 0 6px}
+  .qline b{font-weight:normal}
+
+  /* ---------- 図(SVG) ---------- */
+  .dg{width:100%;height:auto;display:block;max-width:820px;margin:0 auto}
+  .dg text{font-family:var(--serif)}
+  .dg .xl{font-size:24px;font-style:italic;fill:var(--chalk)}
+  .dg .cap{font:13px var(--font);fill:var(--c);opacity:.95}
+  .dg .edge line{stroke:var(--c);stroke-width:2.4;stroke-linecap:round}
+  .dg .edge polygon{fill:var(--c)}
+  .dg .edge .lab{fill:var(--chalk);font-size:16px}
+  .dg .edge .wW{fill:var(--chalk);font-size:20px;font-style:italic}
+  .dg .edge .wS{fill:var(--chalk);font-size:12px;font-style:normal}
+  .dg .node circle.n{fill:var(--paper);stroke:var(--chalk);stroke-width:2}
+  .dg .node circle.hit{fill:transparent}
+  .dg .node.hl circle.n{fill:var(--chalk)}
+  .dg .val{font:600 15px var(--font);fill:var(--chalk);paint-order:stroke;stroke:var(--paper);stroke-width:5px;stroke-linejoin:round}
+  .dg .val.v1{fill:var(--s1)} .dg .val.v2{fill:var(--s2)} .dg .val.v3{fill:var(--s3)}
+  .dg .val.pop{animation:valpop .35s ease-out}
+  @keyframes valpop{0%{transform:translateY(8px) scale(.7);opacity:0}60%{transform:translateY(-3px) scale(1.12);opacity:1}100%{transform:none}}
+  .dg.focus .st:not(.on) .edge{opacity:.16}
+  .dg.has-hl .edge:not(.hl){opacity:.1}
+  .dg .edge.hl line{stroke-width:4.2}
+  .dg .edge.hl2 line{stroke-width:6.5}
+  .dg .nodeclick .node{cursor:pointer}
+  .dg .fx{fill:var(--c);stroke:var(--chalk);stroke-width:1.5}
+  /* ゴースト = 自分が書いた行列から起こした線 */
+  .dg .ghost line{stroke:#fff;stroke-width:2.6;stroke-dasharray:7 6;opacity:.95}
+  .dg .ghost polygon{fill:#fff}
+  .dg .ghost .lab,.dg .ghost .wW,.dg .ghost .wS{fill:#ffc27a}
+  .dg .ghost.good line{stroke:var(--ok)} .dg .ghost.good polygon{fill:var(--ok)}
+  .dg .ghost.bad line{stroke:var(--ng)} .dg .ghost.bad polygon{fill:var(--ng)}
+  .dg .node.pulse circle.n{animation:npulse .9s ease-in-out 2}
+  @keyframes npulse{50%{fill:var(--chalk)}}
+
+  /* ---------- 式(行列の積) ---------- */
+  .eqwrap{overflow-x:auto;padding-bottom:4px}
+  .eq{display:flex;align-items:flex-start;gap:12px;font-family:var(--serif);width:max-content;margin:0 auto}
+  .eq .eqs{align-self:center;font-size:26px;color:var(--mute);margin-top:10px}
+  .part{display:flex;flex-direction:column;align-items:center}
+  .chip{font:12px var(--font);height:20px;white-space:nowrap;color:var(--c,var(--mute))}
+  .mat{--c:var(--chalk);display:grid;grid-template-columns:repeat(4,var(--cw,44px));grid-auto-rows:var(--ch,34px);
+    padding:4px 10px;position:relative;border-radius:6px;transition:box-shadow .25s}
+  .mat::before,.mat::after{content:"";position:absolute;top:0;bottom:0;width:7px;border:2px solid var(--c);transition:border-color .25s}
+  .mat::before{left:0;border-right:none;border-radius:6px 0 0 6px}
+  .mat::after{right:0;border-left:none;border-radius:0 6px 6px 0}
+  .c{display:flex;justify-content:center;align-items:center;font-size:20px;color:var(--text);cursor:default}
+  .c.z{color:#6f8279}
+  .c.r2{border-bottom:1px solid #54685e} .c.c2{border-right:1px solid #54685e}
+  .c.rowhl{background:rgba(255,255,255,.13)}
+  .c.cellhl{outline:2px solid var(--chalk);outline-offset:-2px;border-radius:4px}
+  .mat.now{box-shadow:0 0 0 2px var(--c),0 0 18px rgba(255,255,255,.1);background:rgba(255,255,255,.04)}
+  .mat.pulse{animation:mpulse .9s ease-out}
+  @keyframes mpulse{0%{box-shadow:0 0 0 0 var(--c)}40%{box-shadow:0 0 0 4px var(--c),0 0 26px var(--c)}100%{box-shadow:0 0 0 0 transparent}}
+  .ss{display:inline-flex;flex-direction:column;font-size:.62em;line-height:1.05;vertical-align:middle;margin-left:1px;font-style:normal}
+  .ss span{display:block}
+  .Wm{font-style:italic}
+  .vec{display:flex;flex-direction:column;padding:4px 8px;position:relative;font-style:italic;margin-top:20px}
+  .vec .v{height:var(--ch,34px);display:grid;place-items:center;font-size:19px;padding:0 6px;white-space:nowrap}
+  .vec::before,.vec::after{content:"";position:absolute;top:0;bottom:0;width:6px;border:2px solid var(--chalk)}
+  .vec::before{left:0;border-right:none;border-radius:6px 0 0 6px}
+  .vec::after{right:0;border-left:none;border-radius:0 6px 6px 0}
+  .eq.small{--cw:32px;--ch:26px;gap:8px}
+  .eq.small .c{font-size:16px} .eq.small .vec .v{font-size:15px;padding:0 3px} .eq.small .vec{margin-top:0}
+  .eq.small .eqs{font-size:20px;margin-top:0}
+  .eq.small .mat{padding:4px 8px}
+  .rev .mat.st1{--c:var(--s1)} .rev .mat.st2{--c:var(--s2)} .rev .mat.st3{--c:var(--s3)}
+
+  .calc{margin-top:10px;padding:8px 14px;border-left:3px solid var(--axis);background:rgba(0,0,0,.14);font-size:15px;min-height:3.4em}
+  .calc p{margin:2px 0}
+  .calc .mute{color:var(--mute)}
+  .chk{margin-top:8px;font-size:14.5px}
+  .chk .ok{color:var(--ok)} .chk .ng{color:var(--ng)}
+  .ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0 10px}
+  .ctl .xin{display:flex;gap:4px;align-items:center;margin-left:auto;font:italic 17px var(--serif)}
+  .ctl input{width:3.6em;font:16px var(--serif);color:var(--chalk);background:rgba(0,0,0,.2);border:1.5px solid var(--grid);border-radius:6px;padding:2px 4px;text-align:center}
+  .stp{font-size:14px;color:var(--mute)}
+  button.b{font:15px var(--font);color:var(--chalk);background:transparent;border:1.5px solid var(--axis);border-radius:8px;padding:6px 16px;cursor:pointer}
+  button.b:hover{background:rgba(255,255,255,.06)}
+  button.b.main{border-color:var(--chalk);font-size:16px;padding:7px 22px}
+  button.b:disabled{opacity:.35;cursor:default}
+  kbd{font:12px var(--chalkf);color:var(--chalk);border:1px solid var(--axis);border-radius:4px;padding:0 5px;margin:0 1px}
+
+  /* ---------- 組み立てる ---------- */
+  .split{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start;margin-top:10px}
+  .bgrid{display:grid;grid-template-columns:34px repeat(4,62px);gap:5px;align-items:center}
+  .bgrid .ch,.bgrid .rh{color:var(--mute);font:13px var(--font);text-align:center}
+  .bc{height:54px;font:23px var(--serif);color:var(--chalk);background:rgba(0,0,0,.2);border:1.5px solid var(--grid);border-radius:8px;cursor:pointer;padding:0;
+    transition:transform .06s}
+  .bc.z{color:#6f8279}
+  .bc.sel{border-color:var(--chalk);box-shadow:0 0 0 2px rgba(241,240,232,.22)}
+  .bc.rowhl{background:rgba(255,255,255,.12)}
+  .bc.good{border-color:var(--ok);background:rgba(159,216,176,.14)}
+  .bc.bad{border-color:var(--ng);background:rgba(240,138,108,.17);animation:shake .4s}
+  .bc.pop{animation:keypop .14s}
+  @keyframes keypop{0%{transform:translateY(0)}40%{transform:translateY(4px) scale(.94)}100%{transform:none}}
+  .axisnote{font-size:12.5px;color:var(--mute);margin:6px 0 0;max-width:340px;line-height:1.55}
+  .pal{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .pal button{font:17px var(--serif);min-width:46px;height:38px;padding:0 8px;color:#26322d;background:#e8e4d6;border:none;border-radius:6px;cursor:pointer;
+    box-shadow:0 5px 0 #8f8a78, inset 0 -2px 0 rgba(0,0,0,.12)}
+  .pal button:active{transform:translateY(4px);box-shadow:0 1px 0 #8f8a78}
+  .side .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .fb{margin-top:12px;font-size:16px;min-height:1.7em}
+  .fb p{margin:4px 0}
+  .fb.ng,.fb .ng{color:var(--ng)} .fb.ok,.fb .ok{color:var(--ok)}
+  .fb .mute{color:var(--mute)}
+  .shake{animation:shake .4s}
+  @keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+  .vrow{font-family:var(--serif);font-size:17px;margin:4px 0}
+
+  /* ---------- 式を選ぶ ---------- */
+  .opts{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+  .opt{display:flex;align-items:center;gap:14px;text-align:left;color:var(--text);background:rgba(0,0,0,.14);border:1.5px solid var(--grid);border-radius:10px;
+    padding:10px 14px;cursor:pointer;overflow-x:auto;font-family:var(--font)}
+  .opt:hover{border-color:var(--axis);background:rgba(255,255,255,.05)}
+  .opt .no{font:20px var(--chalkf);color:var(--chalk);flex:none}
+  .opt.right{border-color:var(--ok);background:rgba(159,216,176,.1)}
+  .opt.wrong{border-color:var(--ng);background:rgba(240,138,108,.1);animation:shake .4s}
+  .opt.locked{cursor:default}
+  .opt.locked:hover{background:rgba(0,0,0,.14);border-color:var(--grid)}
+  .opt.right:hover{border-color:var(--ok);background:rgba(159,216,176,.1)}
+  .opt.wrong:hover{border-color:var(--ng);background:rgba(240,138,108,.1)}
+  .stamp{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) rotate(-12deg) scale(.2);opacity:0;pointer-events:none;
+    font-family:var(--chalkf);font-size:96px;color:var(--ok);border:7px solid var(--ok);border-radius:18px;padding:0 34px;z-index:10;
+    text-shadow:0 0 18px rgba(159,216,176,.35)}
+  .stamp.go{animation:stamp 1.2s ease-out forwards}
+  @keyframes stamp{0%{opacity:0;transform:translate(-50%,-50%) rotate(-30deg) scale(2.2)}
+    25%{opacity:1;transform:translate(-50%,-50%) rotate(-12deg) scale(1)}
+    75%{opacity:1;transform:translate(-50%,-50%) rotate(-12deg) scale(1)}
+    100%{opacity:0;transform:translate(-50%,-50%) rotate(-12deg) scale(1.05)}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>バタフライ演算 ― 図と行列の積を対応させる</h1>
+    <nav class="tabs" id="tabs"></nav>
+  </header>
+  <div id="view"></div>
+</main>
+<div class="stamp" id="stamp">OK</div>
+
+<!-- ============ 計算(DOM を使わない部分。node でもテストできる) ============ -->
+<script id="logic">
+'use strict';
+// 行列のマスは文字列: '0' '1' '-1' 'W0'(=W₄⁰) 'W1'(=W₄¹)。W₄ = e^{-j2π/4} = -j
+const ENTRY={'0':[0,0],'1':[1,0],'-1':[-1,0],'W0':[1,0],'W1':[0,-1]};
+const cadd=(a,b)=>[a[0]+b[0],a[1]+b[1]];
+const cmul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]];
+const same=(a,b)=>ENTRY[a][0]===ENTRY[b][0]&&ENTRY[a][1]===ENTRY[b][1];   // 数として等しいか(W₄⁰ と 1 は同じ)
+const close=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<1e-9;
+const sameArr=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+function num(v){const a=Math.abs(v);return Number.isInteger(a)?String(a):String(+a.toFixed(3));}
+function cfmt(z){
+  const r=Math.round(z[0]*1e6)/1e6, i=Math.round(z[1]*1e6)/1e6;
+  const sg=v=>v<0?'−':'', im=v=>(Math.abs(v)===1?'':num(v))+'j';
+  if(i===0) return sg(r)+num(r);
+  if(r===0) return sg(i)+im(i);
+  return sg(r)+num(r)+(i<0?'−':'+')+im(i);
+}
+const mk=rows=>rows.map(r=>r.map(String));
+// 3種類の行列(すべて 4×4)
+const ADJ =mk([[1,1,0,0],[1,-1,0,0],[0,0,1,1],[0,0,1,-1]]);     // diag(Ŵ₂, Ŵ₂): 隣どうしを足し引き
+const TW  =mk([[1,0,0,0],[0,1,0,0],[0,0,'W0',0],[0,0,0,'W1']]); // diag(I₂, Λ₂): 下の2本に W₄⁰, W₄¹
+const DIST=mk([[1,0,1,0],[0,1,0,1],[1,0,-1,0],[0,1,0,-1]]);     // [[I₂,I₂],[I₂,−I₂]]: 2つ離れを足し引き
+const NAT=[0,1,2,3], REV=[0,2,1,3];
+// stages[0] が図の左端の段(=最初に掛かる行列)
+const NETS={
+  A:{id:'A',name:'教科書の図 (6.10)',     stages:[DIST,TW,ADJ],inL:NAT,outL:REV,
+     note:'x は上から x[0]〜x[3]。出力は上から X[0], X[2], X[1], X[3] の順(ビット反転順)に出てくる。'},
+  B:{id:'B',name:'Moodle の図',           stages:[ADJ,TW,DIST],inL:NAT,outL:NAT,
+     note:'Moodle 小テストの図。左端は上から x[0]〜x[3]、右端は上から X[0]〜X[3] とそのまま。'},
+  C:{id:'C',name:'Moodle の図(入力を並べ替え)',stages:[ADJ,TW,DIST],inL:REV,outL:NAT,
+     note:'Moodle の図と同じ線のつなぎ方。左端だけ x[0], x[2], x[1], x[3] の順に並べ替えてある。'},
+};
+const kindOf=M=>M===ADJ?'adj':M===TW?'tw':'dist';
+const stageOf=(net,M)=>net.stages.indexOf(M)+1;
+const DESC={adj:'隣どうし(上から1と2番目、3と4番目)を足し引きする段',
+            tw:'線はまっすぐ。下の2本に W₄⁰・W₄¹ を掛ける段',
+            dist:'2つ離れたもの(1と3番目、2と4番目)を足し引きする段'};
+const SHORT={adj:'隣どうし',tw:'W を掛ける',dist:'2つ離れ'};
+
+function applyM(M,v){return M.map(row=>row.reduce((acc,e,j)=>cadd(acc,cmul(ENTRY[e],v[j])),[0,0]));}
+// 図に x を流す。戻り値 = 4列ぶんの値 [入力, ①のあと, ②のあと, ③のあと]
+function run(net,x){
+  const cols=[net.inL.map(k=>[x[k],0])];
+  net.stages.forEach(M=>cols.push(applyM(M,cols[cols.length-1])));
+  return cols;
+}
+function dft(x){
+  return [0,1,2,3].map(k=>x.reduce((acc,xn,n)=>{const a=2*Math.PI*k*n/4;return cadd(acc,[xn*Math.cos(a),-xn*Math.sin(a)]);},[0,0]));
+}
+// 式: mats は左から右の並び順。stage = その行列が図の何段目か
+function buildEq(net,o){
+  const order=o.rev?[1,2,3]:[3,2,1];
+  return {mats:order.map(s=>({M:net.stages[s-1],stage:s})),inL:o.inL,outL:o.outL};
+}
+// 式に x を入れる(右の行列から順に掛ける)。戻り値 {k: X[k]の値}
+function evalEq(eq,x){
+  let v=eq.inL.map(k=>[x[k],0]);
+  for(let p=eq.mats.length-1;p>=0;p--) v=applyM(eq.mats[p].M,v);
+  const r={}; eq.outL.forEach((k,i)=>{r[k]=v[i];}); return r;
+}
+function evalNet(net,x){const c=run(net,x)[3],r={};net.outL.forEach((k,i)=>{r[k]=c[i];});return r;}
+// Moodle 形式: 図 → 式を3つから選ぶ。間違いの選択肢は「順番が逆」「入力の並び」「出力の並び」の組み合わせ
+function genQuestion(rng=Math.random,netId){
+  const ids=['A','B','C'], net=NETS[netId||ids[Math.floor(rng()*3)]];
+  const correct={eq:buildEq(net,{rev:false,inL:net.inL,outL:net.outL}),aspects:[]};
+  const pool=[];
+  for(const rev of [false,true])for(const inL of [NAT,REV])for(const outL of [NAT,REV]){
+    const asp=[]; if(rev)asp.push('order'); if(!sameArr(inL,net.inL))asp.push('in'); if(!sameArr(outL,net.outL))asp.push('out');
+    if(!asp.length)continue;
+    pool.push({eq:buildEq(net,{rev,inL,outL}),aspects:asp,w:asp.length===1?3:asp.length===2?1.5:.6});
+  }
+  const chosen=[];
+  for(let n=0;n<2;n++){
+    let r=rng()*pool.reduce((a,c)=>a+c.w,0),k=0;
+    for(;k<pool.length;k++){r-=pool[k].w;if(r<=0)break;}
+    chosen.push(pool.splice(Math.min(k,pool.length-1),1)[0]);
+  }
+  const opts=[correct,...chosen];
+  for(let i=opts.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[opts[i],opts[j]]=[opts[j],opts[i]];}
+  return {net,opts,answer:opts.indexOf(correct)};
+}
+</script>
+
+<!-- ============ 画面 ============ -->
+<script id="ui">
+'use strict';
+const $=(s,el=document)=>el.querySelector(s);
+const $$=(s,el=document)=>[...el.querySelectorAll(s)];
+const NSVG='http://www.w3.org/2000/svg';
+function S(tag,attrs,parent){const e=document.createElementNS(NSVG,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+const G={cx:[190,360,530,700],ry:[46,126,206,286],R:9};
+const STN={1:'①',2:'②',3:'③'};
+const CHIP={1:'① 最初に掛かる',2:'② 2番目に掛かる',3:'③ 最後に掛かる'};
+const POS=['一番右','真ん中','一番左'];
+
+/* ---------- 記録 ---------- */
+const PK='dsp-butterfly-v1';
+let prog={built:{},pick:{ok:0,n:0}};
+try{prog=Object.assign(prog,JSON.parse(localStorage.getItem(PK)||'{}'));}catch(e){}
+const save=()=>{try{localStorage.setItem(PK,JSON.stringify(prog));}catch(e){}};
+
+/* ---------- 手ごたえ(メカニカルキー: カチッ→トッ) ---------- */
+let _ac; const ac=()=>_ac||(_ac=new (window.AudioContext||window.webkitAudioContext)());
+function hit(t,vol,type,freq){const a=ac(),n=a.sampleRate*.03,b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
+  const s=a.createBufferSource();s.buffer=b;const f=a.createBiquadFilter();f.type=type;f.frequency.value=freq;
+  const g=a.createGain();g.gain.value=vol;s.connect(f).connect(g).connect(a.destination);s.start(t);}
+function body(t,f0,f1,vol,dur){const a=ac(),o=a.createOscillator();o.type='sine';o.frequency.setValueAtTime(f0,t);
+  o.frequency.exponentialRampToValueAtTime(f1,t+dur);const g=a.createGain();g.gain.setValueAtTime(vol,t);
+  g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+.02);}
+function tock(kind='key'){
+  try{const t=ac().currentTime;
+    if(kind==='key'){hit(t,.3,'highpass',4500);body(t+.011,260,150,.45,.06);}
+    else if(kind==='step'){hit(t,.25,'highpass',4000);body(t+.01,330,200,.4,.08);}
+    else if(kind==='ok'){body(t,520,520,.25,.12);body(t+.11,780,780,.25,.2);}
+    else if(kind==='ng'){hit(t,.2,'highpass',3000);body(t+.01,120,60,.6,.14);}
+  }catch(e){}
+  if(navigator.vibrate)navigator.vibrate(kind==='ng'?20:8);
+}
+function stamp(){const s=$('#stamp');s.classList.remove('go');void s.offsetWidth;s.classList.add('go');}
+
+/* ---------- 部品 ---------- */
+const entryHTML=e=>e==='0'?'0':e==='1'?'1':e==='-1'?'−1':`<span class="Wm">W</span><span class="ss"><span>${e[1]}</span><span>4</span></span>`;
+const entryTxt=e=>e==='0'?'0':e==='1'?'1':e==='-1'?'−1':'W₄'+(e[1]==='0'?'⁰':'¹');
+const termStr=e=>e==='-1'?'(−1)':entryTxt(e);
+const valParen=z=>{const s=cfmt(z);return(s.startsWith('−')||/.[+−]/.test(s))?`(${s})`:s;};
+const lab=(ch,L)=>L.map(k=>`${ch}[${k}]`).join(', ');
+
+function matHTML(M,stage){
+  let c='';
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++){const e=M[i][j];
+    c+=`<span class="c${e==='0'?' z':''}${i===1?' r2':''}${j===1?' c2':''}" data-i="${i}" data-j="${j}">${entryHTML(e)}</span>`;}
+  return `<div class="mat st${stage}" data-s="${stage}">${c}</div>`;
+}
+const vecHTML=(ch,L)=>`<div class="vec">${L.map(k=>`<span class="v">${ch}[${k}]</span>`).join('')}</div>`;
+function eqHTML(eq,o={}){
+  const parts=eq.mats.map(m=>`<div class="part">${o.chips?`<div class="chip st${m.stage}">${CHIP[m.stage]}</div>`:''}${matHTML(m.M,m.stage)}</div>`).join('');
+  return `<div class="eq${o.small?' small':''}">${vecHTML('X',eq.outL)}<div class="eqs">=</div>${parts}${vecHTML('x',eq.inL)}</div>`;
+}
+
+/* ---------- 図 ---------- */
+function drawEdge(parent,s,i,j,w,cls=''){
+  const g=S('g',{class:'edge '+cls},parent);g.dataset.s=s;g.dataset.i=i;g.dataset.j=j;
+  const x1=G.cx[s-1],y1=G.ry[j],x2=G.cx[s],y2=G.ry[i],dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,nx=-uy,ny=ux;
+  S('line',{x1:x1+ux*G.R,y1:y1+uy*G.R,x2:x2-ux*G.R,y2:y2-uy*G.R},g);
+  const px=x1+dx*.6,py=y1+dy*.6;
+  S('polygon',{points:`${px+ux*7},${py+uy*7} ${px-ux*6+nx*4.8},${py-uy*6+ny*4.8} ${px-ux*6-nx*4.8},${py-uy*6-ny*4.8}`},g);
+  if(w==='-1'){S('text',{class:'lab',x:x1+dx*.8,y:y1+dy*.8+20,'text-anchor':'middle'},g).textContent='−1';}
+  else if(w[0]==='W'){
+    const gg=S('g',{transform:`translate(${x1+dx*.5-12},${y1+dy*.5-14})`},g);
+    S('text',{class:'wW'},gg).textContent='W';
+    S('text',{class:'wS',x:16,y:-7},gg).textContent=w[1];
+    S('text',{class:'wS',x:16,y:5},gg).textContent='4';
+  }
+  return g;
+}
+function drawNet(host,net,o={}){
+  host.innerHTML='';
+  const svg=S('svg',{viewBox:'0 0 820 330',class:'dg',role:'img'},host);
+  if(o.focus)svg.classList.add('focus');
+  const gE=S('g',{},svg),gG=S('g',{},svg),gN=S('g',{},svg),gF=S('g',{},svg);
+  const edges={},nodes={};
+  const cap={1:'① 最初の段',2:'② 真ん中の段',3:'③ 最後の段'};
+  for(let s=1;s<=3;s++){
+    S('text',{class:`cap st${s}`,x:(G.cx[s-1]+G.cx[s])/2,y:16,'text-anchor':'middle'},gE).textContent=cap[s];
+    const gs=S('g',{class:`st st${s}`+(o.focus===s?' on':'')},gE),M=net.stages[s-1];
+    for(let i=0;i<4;i++)for(let j=0;j<4;j++)if(M[i][j]!=='0')edges[`${s}-${i}-${j}`]=drawEdge(gs,s,i,j,M[i][j]);
+  }
+  for(let i=0;i<4;i++){
+    S('text',{class:'xl',x:G.cx[0]-26,y:G.ry[i]+8,'text-anchor':'end'},gN).textContent=`x[${net.inL[i]}]`;
+    S('text',{class:'xl',x:G.cx[3]+26,y:G.ry[i]+8},gN).textContent=`X[${net.outL[i]}]`;
+  }
+  for(let c=0;c<4;c++)for(let i=0;i<4;i++){
+    const g=S('g',{class:'node'},gN);g.dataset.c=c;g.dataset.i=i;
+    S('circle',{class:'hit',cx:G.cx[c],cy:G.ry[i],r:21},g);
+    S('circle',{class:'n',cx:G.cx[c],cy:G.ry[i],r:G.R},g);
+    const v=S('text',{class:'val',x:G.cx[c],y:G.ry[i]-17,'text-anchor':'middle'},g);
+    nodes[c+'-'+i]={g,v};
+  }
+  const api={svg,edges,nodes,net};
+  api.setVal=(c,i,z)=>{const t=nodes[c+'-'+i].v;t.textContent=cfmt(z);t.setAttribute('class','val v'+c);void t.getBoundingClientRect();t.classList.add('pop');};
+  api.clearVals=()=>Object.values(nodes).forEach(n=>{n.v.textContent='';});
+  api.showCols=(cols,upto)=>{api.clearVals();for(let c=0;c<=upto;c++)cols[c].forEach((z,i)=>{const t=nodes[c+'-'+i].v;t.textContent=cfmt(z);t.setAttribute('class','val v'+c);});};
+  api.clearHl=()=>{svg.classList.remove('has-hl');$$('.hl,.hl2',svg).forEach(e=>e.classList.remove('hl','hl2'));};
+  api.hl=(s,i,j)=>{api.clearHl();svg.classList.add('has-hl');
+    for(let jj=0;jj<4;jj++){const e=edges[`${s}-${i}-${jj}`];if(e){e.classList.add('hl');nodes[(s-1)+'-'+jj].g.classList.add('hl');}}
+    nodes[s+'-'+i].g.classList.add('hl');
+    if(j!=null&&edges[`${s}-${i}-${j}`])edges[`${s}-${i}-${j}`].classList.add('hl2');};
+  api.ghost=(s,Mu,J)=>{gG.innerHTML='';
+    for(let i=0;i<4;i++)for(let j=0;j<4;j++){const e=Mu[i][j];if(e==='0')continue;
+      drawEdge(gG,s,i,j,e,'ghost'+(J?(J[i][j]?' good':' bad'):''));}};
+  // 線の上を点が走る(その段で行われる計算を見せる)
+  api.flow=(s,ms=800)=>new Promise(res=>{
+    const parts=[];
+    for(const k in edges){if(!k.startsWith(s+'-'))continue;const[,i,j]=k.split('-').map(Number);
+      parts.push({c:S('circle',{r:5.5,class:`fx st${s}`},gF),x1:G.cx[s-1],y1:G.ry[j],x2:G.cx[s],y2:G.ry[i]});}
+    const t0=performance.now();
+    (function f(now){const t=Math.min(1,(now-t0)/ms),e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+      parts.forEach(p=>{p.c.setAttribute('cx',p.x1+(p.x2-p.x1)*e);p.c.setAttribute('cy',p.y1+(p.y2-p.y1)*e);});
+      if(t<1)requestAnimationFrame(f);else{parts.forEach(p=>p.c.remove());res();}})(t0);
+  });
+  return api;
+}
+
+/* ---------- 画面の切り替え ---------- */
+let keyFn=null;
+window.addEventListener('keydown',ev=>{
+  if(ev.metaKey||ev.ctrlKey||ev.altKey)return;
+  if(ev.target.matches&&ev.target.matches('input'))return;
+  if(keyFn&&keyFn(ev))ev.preventDefault();
+});
+// ボタンを押してもフォーカスを奪わない(スペースキーで二重に反応しないように)
+document.addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault();});
+
+const TABS=[['explore','読み解く'],['build','組み立てる'],['pick','式を選ぶ']];
+function route(){
+  const[tab,...args]=(location.hash.slice(1)||'explore').split(':');
+  const t=TABS.find(x=>x[0]===tab)?tab:'explore';
+  $('#tabs').innerHTML=TABS.map(([id,nm])=>{
+    const bd=id==='build'?`${Object.keys(prog.built).length}/3`:id==='pick'?(prog.pick.n?`${prog.pick.ok}/${prog.pick.n}`:''):'';
+    return `<button data-t="${id}" class="${id===t?'on':''}">${nm}${bd?`<span class="badge">${bd}</span>`:''}</button>`;}).join('');
+  keyFn=null;
+  const root=$('#view');root.innerHTML='';
+  ({explore:viewExplore,build:viewBuild,pick:viewPick})[t](root,args);
+}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)location.hash='#'+b.dataset.t;});   // → hashchange で route()
+window.addEventListener('hashchange',route);
+
+/* =====================================================================
+   1. 読み解く: 図と式を並べて、ノードや行にさわると対応する側が光る
+   ===================================================================== */
+const E={net:'A',x:[1,2,3,4],step:0,sel:null};
+function viewExplore(root,args){
+  if(args[0]!==undefined&&args[0]!=='')E.step=+args[0];
+  if(args[1]){const[s,i]=args[1].split('-').map(Number);E.sel={s,i};}
+  root.innerHTML=`
+    <div class="rules">
+      <div class="rule"><h3>① 1つの段 ＝ 1個の行列</h3>同じ色の線のかたまりが、そのまま 1個の 4×4 行列になる。</div>
+      <div class="rule"><h3>② 1本の線 ＝ 1個のマス</h3>第<i>i</i>行・第<i>j</i>列 ＝ 左の列の上から<i>j</i>番目 → 右の列の上から<i>i</i>番目 の線の重み。線が無ければ 0。重み 1 は図に何も書かない。</div>
+      <div class="rule"><h3>③ 掛ける順番は逆</h3>式は<b>右の行列から先に</b>掛かる。だから図の左端の段(①)が、式の右端の行列。</div>
+    </div>
+    <div class="pills" id="pills"></div>
+    <section class="board">
+      <p class="note" id="netnote"></p>
+      <div id="dg"></div>
+      <div class="ctl">
+        <button class="b" id="bPrev">◀ 戻る</button>
+        <button class="b main" id="bNext">▶ 数を流す</button>
+        <button class="b" id="bReset">⏮ 最初から</button>
+        <span class="stp" id="stp"></span>
+        <span class="xin">x =
+          ${E.x.map((v,k)=>`<input type="number" step="1" data-k="${k}" value="${v}" aria-label="x[${k}]">`).join('')}</span>
+      </div>
+      <div class="eqwrap" id="eq"></div>
+      <div class="calc" id="calc"></div>
+      <div class="chk" id="chk"></div>
+    </section>
+    <p class="oneline">操作: 図のノード(○)・式のマスに<b>ポインタを乗せる／タップ</b>すると、対応する行と線が光る。<kbd>→</kbd> 次の段へ、<kbd>←</kbd> 戻る。</p>`;
+  const dgHost=$('#dg',root),eqHost=$('#eq',root),calc=$('#calc',root),chk=$('#chk',root);
+  let dg,hov=null,busy=false;
+  const net=()=>NETS[E.net];
+  const cols=()=>run(net(),E.x);
+  const HINT='<p class="mute">図のノード(○)か、式の行列のマスにさわってみる。</p>';
+
+  function pills(){
+    $('#pills',root).innerHTML=Object.values(NETS).map(n=>`<button data-n="${n.id}" class="${n.id===E.net?'on':''}">${n.name}</button>`).join('');
+  }
+  function mount(){
+    hov=null;pills();$('#netnote',root).textContent=net().note;
+    dg=drawNet(dgHost,net());dg.svg.classList.add('nodeclick');
+    dg.svg.addEventListener('pointerover',ev=>{const n=ev.target.closest('.node');if(!n||+n.dataset.c<1)return;hov={s:+n.dataset.c,i:+n.dataset.i};paint();});
+    dg.svg.addEventListener('pointerout',ev=>{if(ev.target.closest('.node')){hov=null;paint();}});
+    dg.svg.addEventListener('click',ev=>{const n=ev.target.closest('.node');if(!n||+n.dataset.c<1)return;
+      const t={s:+n.dataset.c,i:+n.dataset.i};E.sel=(E.sel&&E.sel.s===t.s&&E.sel.i===t.i)?null:t;paint();});
+    eqHost.innerHTML=eqHTML(buildEq(net(),{rev:false,inL:net().inL,outL:net().outL}),{chips:true});
+    eqHost.onpointerover=ev=>{const c=ev.target.closest('.c');if(!c)return;hov={s:+c.closest('.mat').dataset.s,i:+c.dataset.i,j:+c.dataset.j};paint();};
+    eqHost.onpointerout=ev=>{if(ev.target.closest('.c')){hov=null;paint();}};
+    eqHost.onclick=ev=>{const c=ev.target.closest('.c');if(!c)return;
+      const t={s:+c.closest('.mat').dataset.s,i:+c.dataset.i};E.sel=(E.sel&&E.sel.s===t.s&&E.sel.i===t.i)?null:t;paint();};
+    vals();paint();
+  }
+  function calcHTML(t){
+    const n=net(),M=n.stages[t.s-1],row=M[t.i],terms=row.map((e,j)=>[e,j]).filter(([e])=>e!=='0');
+    const out=[];
+    out.push(`<p><b class="c${t.s}">${STN[t.s]}</b> の行列の <b>第${t.i+1}行</b> = ( ${row.map(entryTxt).join(', ')} ) ＝ 右の列の上から${t.i+1}番目のノード${t.s===3?`(= X[${n.outL[t.i]}])`:''}に入ってくる線の重み。</p>`);
+    out.push(`<p>0 でないマスは ${terms.length} 個 → 線が ${terms.length} 本。出発点は左の列の ${terms.map(([,j])=>`上から${j+1}番目`).join('・')}${t.j!=null?` 　(さわっているマスは 第${t.j+1}列 = 左の上から${t.j+1}番目から来る線)`:''}。</p>`);
+    if(E.step>=t.s){const c=cols();
+      out.push(`<p>値: ${terms.map(([e,j])=>`${termStr(e)} × ${valParen(c[t.s-1][j])}`).join(' ＋ ')} ＝ <b class="c${t.s}">${cfmt(c[t.s][t.i])}</b></p>`);}
+    else out.push(`<p class="mute">(「数を流す」で ${STN[t.s]} の段まで進めると、ここに値の計算が出る)</p>`);
+    return out.join('');
+  }
+  function paint(){
+    const t=hov||E.sel;
+    dg.clearHl();$$('.rowhl,.cellhl',eqHost).forEach(e=>e.classList.remove('rowhl','cellhl'));
+    if(t){dg.hl(t.s,t.i,t.j);
+      const m=$(`.mat[data-s="${t.s}"]`,eqHost);
+      $$(`.c[data-i="${t.i}"]`,m).forEach(c=>c.classList.add('rowhl'));
+      if(t.j!=null)$(`.c[data-i="${t.i}"][data-j="${t.j}"]`,m).classList.add('cellhl');
+      calc.innerHTML=calcHTML(t);
+    }else calc.innerHTML=HINT;
+    $$('.mat',eqHost).forEach(m=>m.classList.toggle('now',+m.dataset.s===E.step));
+  }
+  function vals(){
+    dg.showCols(cols(),E.step);
+    $('#stp',root).textContent=['いま: 入力 x を入れたところ','いま: ① のあと','いま: ② のあと','いま: ③ のあと = 出力 X'][E.step];
+    $('#bPrev',root).disabled=E.step===0||busy;$('#bNext',root).disabled=E.step===3||busy;
+    chk.innerHTML=E.step===3?chkHTML():'';
+  }
+  function chkHTML(){
+    const n=net(),out=run(n,E.x)[3],D=dft(E.x);
+    const items=out.map((z,i)=>{const k=n.outL[i],ok=close(z,D[k]);return `<span class="${ok?'ok':'ng'}">X[${k}] ${ok?'✓':'✗'}</span>`;}).join('　');
+    const all=out.every((z,i)=>close(z,D[n.outL[i]]));
+    return `本物の DFT と比べると: ${items}　→ ${all?'<span class="ok">この x では DFT と一致した。</span>':`<span class="ng">この x では DFT と一致しない。</span>${n.id==='B'?' 図の添字どおり(上から x[0]〜x[3])に計算すると DFT にならない。入力を x[0], x[2], x[1], x[3] の順に並べた図(上の「入力を並べ替え」)なら一致する。':''}`}`;
+  }
+  async function next(){if(busy||E.step>=3)return;busy=true;tock('step');vals();
+    const s=E.step+1;$$('.mat',eqHost).forEach(m=>m.classList.remove('now'));
+    const m=$(`.mat[data-s="${s}"]`,eqHost);m.classList.add('pulse');
+    await dg.flow(s);E.step=s;busy=false;m.classList.remove('pulse');vals();paint();}
+  function prev(){if(busy||E.step<=0)return;E.step--;tock('key');vals();paint();}
+  $('#bNext',root).onclick=next;$('#bPrev',root).onclick=prev;
+  $('#bReset',root).onclick=()=>{if(busy)return;E.step=0;tock('key');vals();paint();};
+  $('#pills',root).onclick=ev=>{const b=ev.target.closest('button');if(!b)return;E.net=b.dataset.n;mount();};
+  root.querySelector('.xin').oninput=ev=>{const k=+ev.target.dataset.k;E.x[k]=Number(ev.target.value)||0;vals();paint();};
+  keyFn=ev=>{if(ev.key==='ArrowRight'||ev.key===' '){next();return true;}if(ev.key==='ArrowLeft'){prev();return true;}return false;};
+  mount();
+}
+
+/* =====================================================================
+   2. 組み立てる: 図を見て 4×4 の行列を作る(自分の行列から起こした線が図に重なる)
+   ===================================================================== */
+const LEVELS=[
+  {id:'tw', M:TW,  name:'① まっすぐな段',
+   done:'対角線(左上→右下)にだけマスが入る形。線がまっすぐ = 「同じ位置どうし」だけつながる = 対角行列。線の上の W₄⁰・W₄¹ がそのままマスの値。W₄⁰ = 1 なので「1」と書いても正解。'},
+  {id:'adj',M:ADJ, name:'② 隣どうしを交差する段',
+   done:'2×2 のブロックが左上と右下に並ぶ形 (diag(Ŵ₂, Ŵ₂))。ブロックの外は 0 = 別の組とはつながらない。ブロックの中身は [1 1; 1 −1](2点 DFT)。'},
+  {id:'dist',M:DIST,name:'③ 2つ離れを交差する段',
+   done:'[I₂ I₂; I₂ −I₂] の形。I₂ は 2×2 の単位行列 = まっすぐな線、−I₂ は −1 がついたまっすぐな線。2つ離れた(上と下の半分どうし)組がつながる。'},
+];
+const CELLS=['0','1','-1','W0','W1'];
+const B={lv:0,netId:'A',g:null,sel:[0,0],judged:null,done:false,revealed:false};
+function newBuild(lv){B.lv=lv;B.netId=B.netId==='A'?'B':'A';B.g=Array.from({length:4},()=>Array(4).fill('0'));B.sel=[0,0];B.judged=null;B.done=false;B.revealed=false;}
+function viewBuild(root,args){
+  if(!B.g)newBuild(0);
+  if(args[0]==='demo'){newBuild(1);B.g=mk([[1,1,0,0],[1,1,0,0],[0,0,1,1],[0,0,1,-1]]);B.sel=[1,1];}
+  root.innerHTML=`
+    <p class="oneline"><b>読み方:</b> 第<i>i</i>行・第<i>j</i>列のマス ＝ 左の列の上から<i>j</i>番目 → 右の列の上から<i>i</i>番目 の線の重み。線が無ければ 0。</p>
+    <div class="pills" id="lv"></div>
+    <section class="board">
+      <p class="qline" id="q"></p>
+      <div id="dg"></div>
+      <div class="split">
+        <div>
+          <div class="bgrid" id="grid"></div>
+          <p class="axisnote">縦 = 行 = 線の<b>行き先</b>(右の列の上から何番目)、横 = 列 = 線の<b>出発点</b>(左の列の上から何番目)。白い点線が、いま書いてある行列から起こした線。</p>
+        </div>
+        <div class="side">
+          <div class="pal" id="pal">${CELLS.map(e=>`<button data-e="${e}">${entryHTML(e)}</button>`).join('')}</div>
+          <p class="axisnote">キー: <kbd>←↑↓→</kbd> でマスを選ぶ　<kbd>0</kbd><kbd>1</kbd><kbd>-</kbd><kbd>w</kbd> で入力　<kbd>Space</kbd> で順送り　<kbd>Enter</kbd> で判定</p>
+          <div class="btns">
+            <button class="b main" id="bJudge">判定</button>
+            <button class="b" id="bHint">ヒント</button>
+            <button class="b" id="bShow">答えを見る</button>
+            <button class="b" id="bNew" hidden>別の図でもう1問</button>
+          </div>
+        </div>
+      </div>
+      <div class="fb" id="fb"></div>
+    </section>`;
+  const dgHost=$('#dg',root),gridEl=$('#grid',root),fb=$('#fb',root);
+  let dg;
+  const L=()=>LEVELS[B.lv],net=()=>NETS[B.netId],stage=()=>stageOf(net(),L().M);
+
+  function lvBar(){$('#lv',root).innerHTML=LEVELS.map((l,k)=>`<button data-k="${k}" class="${k===B.lv?'on':''}">${l.name}${prog.built[l.id]?'<span class="ck">✓</span>':''}</button>`).join('');}
+  function mount(){
+    lvBar();const s=stage();
+    $('#q',root).innerHTML=`<b>${net().name}</b>を見て、<b class="c${s}">${STN[s]} の段</b>(色のついた線)を表す 4×4 の行列を作れ。`;
+    dg=drawNet(dgHost,net(),{focus:s});
+    $('#bNew',root).hidden=!B.done&&!B.revealed;
+    grid();ghost();fbClear();
+  }
+  function grid(){
+    dg.clearHl();
+    let h='<span></span>'+[1,2,3,4].map(j=>`<span class="ch">${j}列</span>`).join('');
+    for(let i=0;i<4;i++){h+=`<span class="rh">${i+1}行</span>`;
+      for(let j=0;j<4;j++){const e=B.g[i][j];
+        const cl=['bc',e==='0'?'z':'',(B.sel[0]===i&&B.sel[1]===j)?'sel':'',B.judged?(B.judged[i][j]?'good':'bad'):''].filter(Boolean).join(' ');
+        h+=`<button class="${cl}" data-i="${i}" data-j="${j}">${entryHTML(e)}</button>`;}}
+    gridEl.innerHTML=h;
+  }
+  function ghost(){dg.ghost(stage(),B.g,B.judged);}
+  function fbClear(){fb.className='fb';fb.innerHTML='<p class="mute">図の線を1本ずつ数えて、マスを埋める。判定は全マス合って初めて正解(おしい、は無い)。</p>';}
+  function setCell(i,j,e,kind='key'){
+    if(B.done)return;B.g[i][j]=e;B.sel=[i,j];B.judged=null;tock(kind);grid();ghost();
+    const b=$(`.bc[data-i="${i}"][data-j="${j}"]`,gridEl);b.classList.add('pop');
+  }
+  function cycle(d=1){const[i,j]=B.sel;setCell(i,j,CELLS[(CELLS.indexOf(B.g[i][j])+d+CELLS.length)%CELLS.length]);}
+  function judge(){
+    if(B.done)return;
+    const T=L().M,J=B.g.map((r,i)=>r.map((e,j)=>same(e,T[i][j]))),bad=J.flat().filter(v=>!v).length;
+    B.judged=J;grid();ghost();
+    if(bad){tock('ng');fb.className='fb ng';
+      fb.innerHTML=`<p>✗ ${bad} マス違う(赤いマス)。</p><p class="mute">図の線と点線を見比べる。色つきの線だけがあって点線が無い所 = 書き忘れ、点線だけがある所 = 余分。「ヒント」で1つの行に絞れる。</p>`;
+      return;}
+    B.done=true;tock('ok');stamp();
+    prog.built[L().id]=true;save();lvBar();$('#bNew',root).hidden=false;
+    fb.className='fb ok';
+    const c=run(net(),[1,2,3,4]),s=stage();
+    fb.innerHTML=`<p>✓ 正解。</p><p>${L().done}</p>
+      <p>確かめ: x = [1, 2, 3, 4] を流したとき、この段の前の列の値にこの行列を掛けると次の列の値になる。</p>
+      <p class="vrow">${c[s-1].map(cfmt).join(', ')} ⟶ ${STN[s]} ⟶ ${c[s].map(cfmt).join(', ')}</p>`;
+    dg.showCols(c,s-1);dg.flow(s).then(()=>dg.showCols(c,s));
+    route_badge();
+  }
+  function route_badge(){const b=$('.tabs button[data-t="build"]');if(b)b.innerHTML=`組み立てる<span class="badge">${Object.keys(prog.built).length}/3</span>`;}
+  function hint(){
+    const T=L().M;let r=B.g.findIndex((row,i)=>row.some((e,j)=>!same(e,T[i][j])));if(r<0)r=0;
+    const s=stage();dg.hl(s,r);
+    $$('.bc',gridEl).forEach(b=>b.classList.toggle('rowhl',+b.dataset.i===r));
+    fb.className='fb';fb.innerHTML=`<p>行${r+1}に注目。図の ${STN[s]} の段で、右の列の上から${r+1}番目のノードが光っている。</p>
+      <p class="mute">そのノードに入ってくる線は何本? 出発点は左の列の上から何番目? 線に書いてある数(無ければ 1)は?　→ 出発点の番号の列に、その数を入れる。他の列は 0。</p>`;
+  }
+  gridEl.onclick=ev=>{const b=ev.target.closest('.bc');if(!b)return;const i=+b.dataset.i,j=+b.dataset.j;
+    if(B.sel[0]===i&&B.sel[1]===j)cycle();else{B.sel=[i,j];tock('key');grid();}};
+  $('#pal',root).onclick=ev=>{const b=ev.target.closest('button');if(!b)return;setCell(...B.sel,b.dataset.e);};
+  $('#lv',root).onclick=ev=>{const b=ev.target.closest('button');if(!b)return;newBuild(+b.dataset.k);viewBuildRemount();};
+  $('#bJudge',root).onclick=judge;$('#bHint',root).onclick=hint;
+  $('#bShow',root).onclick=()=>{if(B.done)return;B.g=L().M.map(r=>r.slice());B.judged=null;B.revealed=true;grid();ghost();$('#bNew',root).hidden=false;
+    fb.className='fb';fb.innerHTML='<p class="mute">答えを写した。クリア扱いにはならない。「別の図でもう1問」で、同じ形の行列を別の位置の段で解き直す。</p>';};
+  $('#bNew',root).onclick=()=>{newBuild(B.lv);viewBuildRemount();};
+  function viewBuildRemount(){mount();}
+  keyFn=ev=>{
+    let[i,j]=B.sel;const k=ev.key;
+    if(k==='ArrowUp'){i=Math.max(0,i-1);}else if(k==='ArrowDown'){i=Math.min(3,i+1);}
+    else if(k==='ArrowLeft'){j=Math.max(0,j-1);}else if(k==='ArrowRight'){j=Math.min(3,j+1);}
+    else if(k===' '){cycle(ev.shiftKey?-1:1);return true;}
+    else if(k==='Enter'){judge();return true;}
+    else if(k==='0'||k==='Backspace'||k==='Delete'){setCell(i,j,'0');return true;}
+    else if(k==='1'){setCell(i,j,'1');return true;}
+    else if(k==='-'||k==='m'||k==='M'){setCell(i,j,'-1');return true;}
+    else if(k==='w'||k==='W'){setCell(i,j,B.g[i][j]==='W0'?'W1':'W0');return true;}
+    else return false;
+    B.sel=[i,j];tock('key');grid();return true;
+  };
+  mount();
+  if(args[0]==='demo')judge();
+}
+
+/* =====================================================================
+   3. 式を選ぶ: Moodle と同じ形式。図を見て、行列の積の式を3つから選ぶ
+   ===================================================================== */
+const P={q:null,ans:null,token:0};
+const XS=[1,2,3,4];
+function viewPick(root,args){
+  if(!P.q||args[0]==='new')P.q=genQuestion();
+  if(args[0]==='demo'&&P.ans===null)P.ans=(P.q.answer+1)%3;
+  const q=P.q,net=q.net;
+  root.innerHTML=`
+    <p class="oneline"><b>読み方:</b> 図の左端を上から読んだ順が <i>x</i> の縦ベクトル、右端を上から読んだ順が <i>X</i> の縦ベクトル。式は右の行列から先に掛かる。</p>
+    <section class="board">
+      <p class="qline">以下の図に示す計算手順を表す行列を用いて記述した式を表す正しいものを選べ。</p>
+      <div id="dg"></div>
+      <div class="opts" id="opts">
+        ${q.opts.map((o,k)=>`<div class="opt" role="button" data-k="${k}"><span class="no">${k+1}.</span><div class="eqwrap">${eqHTML(o.eq,{small:true})}</div></div>`).join('')}
+      </div>
+      <div class="fb" id="fb"><p class="mute">選択肢の番号をクリック(<kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> キーでも選べる)。答えたあとに、図に数を流して式と突き合わせる。</p></div>
+      <div class="ctl"><button class="b" id="bAgain" hidden>▶ もう一度流す</button><button class="b main" id="bNext" hidden>次の問題 →</button></div>
+    </section>`;
+  const dg=drawNet($('#dg',root),net),opts=$$('.opt',root),fb=$('#fb',root);
+
+  function readingHTML(){
+    const l1=`図の左端は上から ${lab('x',net.inL)}、右端は上から ${lab('X',net.outL)}。`;
+    const ls=[1,2,3].map(s=>`<b class="c${s}">${STN[s]}</b> ${DESC[kindOf(net.stages[s-1])]} → 式の<b>${POS[s-1]}</b>の行列`).join('<br>');
+    return `<p>${l1}</p><p>${ls}</p>`;
+  }
+  function vecLine(r,ref){
+    return [0,1,2,3].map(k=>{const bad=ref&&!close(r[k],ref[k]);return `<span class="${bad?'ng':''}">X[${k}]=${cfmt(r[k])}</span>`;}).join('　');
+  }
+  async function reveal(k,count=true){
+    const ok=k===q.answer;P.ans=k;if(count){prog.pick.n++;if(ok)prog.pick.ok++;save();}
+    const b=$('.tabs button[data-t="pick"]');if(b)b.innerHTML=`式を選ぶ<span class="badge">${prog.pick.ok}/${prog.pick.n}</span>`;
+    opts.forEach((el,i)=>{el.classList.add('locked','rev');if(i===q.answer)el.classList.add('right');else if(i===k)el.classList.add('wrong');});
+    $('#opts',root).classList.add('rev');
+    $('#bAgain',root).hidden=false;$('#bNext',root).hidden=false;
+    const want=evalNet(net,XS);
+    if(ok){tock('ok');stamp();fb.className='fb ok';fb.innerHTML=`<p>✓ 正解。</p>${readingHTML()}<p class="mute">色は図の段の色。式では 左から ③ ② ① の順に並ぶ。</p>`;}
+    else{tock('ng');const o=q.opts[k],got=evalEq(o.eq,XS);
+      const why=o.aspects.map(a=>({order:`掛ける順番が逆。式は右の行列から先に掛かるので、図の一番左の段(①)は式の一番右。色を見ると ①②③ が左から並んでいて、③②① になっていない。`,
+        in:`入力ベクトルの並びが図と違う。図の左端は ${lab('x',net.inL)} の順なので、<i>x</i> の縦ベクトルもその順。`,
+        out:`出力ベクトルの並びが図と違う。図の右端は ${lab('X',net.outL)} の順なので、<i>X</i> の縦ベクトルもその順。`}[a])).join('<br>');
+      const eqv=[0,1,2,3].every(kk=>close(got[kk],want[kk]));
+      fb.className='fb';fb.innerHTML=`<p class="ng">✗ 不正解(選んだのは ${k+1}.)。</p><p>${why}</p>
+        <p>数で確かめる(x = [1,2,3,4] を入れる):</p>
+        <p class="vrow">図 ${vecLine(want)}</p><p class="vrow">選んだ式 ${vecLine(got,want)}</p>
+        ${eqv?'<p class="mute">この x では同じ値になる(DFT として同じ値を出す式があるため)。でも「この図の計算手順」を表す式ではない。数が合うかどうかではなく、図の添字と段の順で決める。</p>':''}
+        <p>正解は ${q.answer+1}.:</p>${readingHTML()}`;
+      opts[k].classList.add('shake');}
+    await play();
+  }
+  async function play(){
+    const my2=++P.token,c=run(net,XS),ans=opts[q.answer];
+    dg.showCols(c,0);
+    for(let s=1;s<=3;s++){
+      if(P.token!==my2)return;
+      const m=$(`.mat[data-s="${s}"]`,ans);m.classList.remove('pulse');void m.offsetWidth;m.classList.add('pulse');
+      await dg.flow(s,750);if(P.token!==my2)return;dg.showCols(c,s);
+    }
+  }
+  opts.forEach(el=>el.onclick=()=>{if(P.ans===null)reveal(+el.dataset.k);});
+  $('#bAgain',root).onclick=play;
+  $('#bNext',root).onclick=()=>{P.q=genQuestion();P.ans=null;route();};
+  keyFn=ev=>{
+    if(['1','2','3'].includes(ev.key)&&P.ans===null){reveal(+ev.key-1);return true;}
+    if(ev.key==='Enter'&&P.ans!==null){$('#bNext',root).click();return true;}
+    return false;
+  };
+  if(P.ans!==null){ // デモ/再描画で既に答え済みのとき
+    const k=P.ans;P.ans=null;reveal(k,false);
+  }
+}
+
+route();
+</script>
+</body>
+</html>

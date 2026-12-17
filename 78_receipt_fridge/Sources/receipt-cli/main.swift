@@ -50,7 +50,7 @@ default:
 func printReceipt(_ r: Receipt, name: String) {
     print("== \(name)")
     print("  店: \(r.store ?? "?")  日付: \(r.date ?? "?")")
-    for i in r.items { print("  - \(i.name)  \(i.price)\(i.discount != 0 ? "  (値引 \(i.discount))" : "")") }
+    for i in r.items { print("  - \(i.name)  \(i.price)\(i.discount != 0 ? "  (値引 \(i.discount))" : "")  期限 \(i.expiry ?? "未設定")(\(i.storage?.label ?? "-"))") }
     print("  品目計 \(r.itemsSum) + 外税 \(r.taxExternal) / 合計 \(r.total.map(String.init) ?? "?")  検算: \(r.isConsistent.map { $0 ? "OK" : "NG" } ?? "合計なし")")
 }
 

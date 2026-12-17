@@ -24,6 +24,14 @@ public struct OCRResult: Codable, Sendable {
     public init(aspect: Double, lines: [OCRLine]) { self.aspect = aspect; self.lines = lines }
 }
 
+/// 食品を置く場所。
+public enum Storage: String, Codable, Sendable, CaseIterable {
+    case fridge, freezer, room
+    public var label: String {
+        switch self { case .fridge: "冷蔵室"; case .freezer: "冷凍室"; case .room: "常温の棚" }
+    }
+}
+
 public struct ReceiptItem: Codable, Sendable, Identifiable, Equatable {
     public var id = UUID()
     public var name: String
@@ -33,6 +41,13 @@ public struct ReceiptItem: Codable, Sendable, Identifiable, Equatable {
     public var discount: Int
     /// 写真の上で、この品目の元になった行。
     public var boxes: [Quad]
+    /// 賞味期限 "2026-11-27"。レシートには載らないので、品名の目安表から推定するか、手で入れる。
+    public var expiry: String?
+    /// 目安表から推定したときの日数(手で直しても残る。表に無ければ nil)
+    public var shelfDays: Int?
+    public var storage: Storage?
+    /// 食べた(冷蔵庫から出した)
+    public var eaten: Bool?
 
     public init(name: String, price: Int, discount: Int = 0, boxes: [Quad] = []) {
         self.name = name; self.price = price; self.discount = discount; self.boxes = boxes

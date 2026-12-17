@@ -10,3 +10,5 @@
 	- mkf(xTab␣<=␣//g(xTabTabTabh(x = ${}f(x) \leq \frac{g(x)}{}h(x){}$ 
 	という感じなんだけど、//のとことかまさにそうだよね
 - ただまあこの時代もうみんなは手書きで書いてllmにlatexに直してもらう時代だから、この記法も廃れていくのかもしれないけどね
+
+[[70_hundred_challenge/76_keystroke_golf/clokimochi]]

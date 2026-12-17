@@ -80,6 +80,7 @@ public enum ReceiptParser {
         }
         receipt.items = items
         receipt.taxExternal = tax
+        receipt.estimateExpiries()
         return receipt
     }
 
