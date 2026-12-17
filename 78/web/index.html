@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>レシート冷蔵庫</title>
+<style>
+  :root { --bg:#f6f7f4; --card:#fff; --ink:#1d2a2a; --sub:#6b7777; --line:#e2e6e3; --teal:#0e8f86; --teal-d:#0a6f68; --warn:#d9730d; --ok:#2e9e5b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 -apple-system, "Hiragino Sans", sans-serif; color:var(--ink); background:var(--bg); }
+  header { display:flex; gap:10px; align-items:center; padding:12px 16px; background:var(--card); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0 auto 0 0; }
+  .btn { display:inline-flex; align-items:center; gap:6px; padding:10px 16px; border:1px solid var(--line); border-radius:10px; background:var(--card); font:inherit; color:var(--ink); cursor:pointer; min-height:44px; }
+  .btn.primary { background:var(--teal); border-color:var(--teal); color:#fff; font-weight:600; }
+  .btn.ghost { border-color:transparent; color:var(--sub); }
+  #app { display:grid; grid-template-columns: 300px 1fr; min-height:calc(100vh - 70px); }
+  aside { border-right:1px solid var(--line); background:var(--card); overflow:auto; }
+  .row { padding:12px 16px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .row.sel { background:#e7f4f2; box-shadow: inset 4px 0 0 var(--teal); }
+  .row .top { display:flex; justify-content:space-between; font-weight:600; gap:8px; }
+  .row .sub { display:flex; justify-content:space-between; font-size:13px; color:var(--sub); margin-top:2px; gap:8px; }
+  .tag { font-size:12px; font-weight:600; }
+  .tag.done { color:var(--teal-d); } .tag.ok { color:var(--ok); } .tag.warn { color:var(--warn); }
+  .miss { color:var(--warn); }
+  main { padding:16px; }
+  .empty { color:var(--sub); text-align:center; margin-top:15vh; line-height:2; }
+  .detail { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,440px); gap:16px; align-items:start; }
+  .photo { background:#e9ece9; border-radius:12px; padding:10px; display:flex; justify-content:center; }
+  .photo .frame { position:relative; width:min(100%, calc(78vh * var(--a))); aspect-ratio: var(--a); }
+  .frame img, .frame svg { position:absolute; inset:0; width:100%; height:100%; }
+  .frame polygon { fill:rgba(14,143,134,.08); stroke:rgba(14,143,134,.5); stroke-width:1; vector-effect:non-scaling-stroke; transition:.12s; }
+  .frame polygon.on { fill:rgba(255,140,0,.35); stroke:#ff8c00; stroke-width:2.5; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:12px; }
+  .card h2 { font-size:13px; color:var(--sub); margin:0 0 8px; font-weight:600; }
+  label.f { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:6px 0; }
+  input[type=text], input[type=date], input[inputmode] { font:inherit; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; min-height:44px; min-width:0; }
+  input:focus { outline:2px solid var(--teal); border-color:transparent; }
+  .item { display:grid; grid-template-columns: 1fr 96px 40px; gap:8px; align-items:center; margin-bottom:8px; }
+  .item .note { grid-column:1 / 3; font-size:12px; color:var(--sub); margin-top:-4px; }
+  .item input[inputmode] { text-align:right; font-variant-numeric: tabular-nums; }
+  .x { border:none; background:none; font-size:18px; color:var(--sub); cursor:pointer; min-height:44px; }
+  .check { padding:10px 12px; border-radius:8px; font-size:14px; margin-top:6px; }
+  .check.ok { background:#e6f5ec; color:#1f7a45; } .check.bad { background:#fdf0e3; color:#a85a08; } .check.unk { background:#eef0ef; color:var(--sub); }
+  .confirm { width:100%; justify-content:center; font-size:17px; }
+  #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#222; color:#fff; padding:12px 18px; border-radius:10px; max-width:90vw; display:none; z-index:20; }
+  #busy { position:fixed; inset:0; background:rgba(255,255,255,.6); display:none; place-items:center; z-index:15; font-weight:600; }
+  @media (max-width: 900px) { #app { grid-template-columns:1fr; } aside { max-height:34vh; border-right:none; border-bottom:1px solid var(--line); } .detail { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>🧾 レシート冷蔵庫</h1>
+  <label class="btn primary">📷 撮影<input id="cam" type="file" accept="image/*" capture="environment" hidden></label>
+  <label class="btn">写真から選ぶ<input id="pick" type="file" accept="image/*" hidden></label>
+  <button class="btn" id="samples">サンプルを読む</button>
+</header>
+<div id="app"><aside id="list"></aside><main id="main"></main></div>
+<div id="busy"><div>読み取り中…</div></div>
+<div id="toast"></div>
+
+<script>
+const KEY = 'rf.receipts';
+let recs = JSON.parse(localStorage.getItem(KEY) || '[]');
+let sel = recs[0]?.id ?? null;
+const $ = s => document.querySelector(s);
+const yen = n => '¥' + Number(n || 0).toLocaleString('ja-JP');
+const save = () => localStorage.setItem(KEY, JSON.stringify(recs));
+const cur = () => recs.find(r => r.id === sel);
+const itemsSum = r => r.receipt.items.reduce((a, i) => a + (+i.price || 0), 0);
+function check(r) {
+  const t = r.receipt.total;
+  if (t == null || t === '') return { ok: null };
+  const d = +t - (itemsSum(r) + (+r.receipt.taxExternal || 0));
+  return { ok: d === 0, diff: d };
+}
+function status(r) {
+  if (r.confirmed) return ['確認済み', 'done'];
+  return check(r).ok === true ? ['検算OK・未確認', 'ok'] : ['要確認', 'warn'];
+}
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 6000); }
+function busy(on) { $('#busy').style.display = on ? 'grid' : 'none'; }
+
+// ---- 一覧 ----
+function renderList() {
+  $('#list').innerHTML = recs.map(r => {
+    const [label, cls] = status(r), rc = r.receipt;
+    return `<div class="row ${r.id === sel ? 'sel' : ''}" data-id="${r.id}">
+      <div class="top"><span class="${rc.store ? '' : 'miss'}">${rc.store || '店名を確認'}</span><span>${rc.total != null ? yen(rc.total) : '合計?'}</span></div>
+      <div class="sub"><span>${rc.date || '日付なし'}・${rc.items.length}点</span><span class="tag ${cls}">${label}</span></div></div>`;
+  }).join('') || '';
+}
+$('#list').addEventListener('click', e => {
+  const row = e.target.closest('.row'); if (!row) return;
+  sel = row.dataset.id; renderList(); renderMain();
+});
+
+// ---- 詳細(写真+入力) ----
+function renderMain() {
+  const r = cur();
+  if (!r) {
+    $('#main').innerHTML = `<div class="empty">まだレシートがありません。<br>上の「撮影」か「写真から選ぶ」で読み込みます。<br>試すだけなら「サンプルを読む」。</div>`;
+    return;
+  }
+  const rc = r.receipt;
+  const polys = rc.items.map(it => (it.boxes || []).map(q =>
+    `<polygon data-item="${it.id}" points="${q.map(p => p.x + ',' + p.y).join(' ')}"/>`).join('')).join('');
+  $('#main').innerHTML = `
+  <div class="detail">
+    <div class="photo"><div class="frame" style="--a:${r.aspect}">
+      <img src="${r.image}" alt="レシート"><svg viewBox="0 0 1 1" preserveAspectRatio="none">${polys}</svg></div></div>
+    <div>
+      <div class="card"><h2>店と日付</h2>
+        <label class="f">店名 <input type="text" id="store" placeholder="読み取れませんでした" value="${rc.store ?? ''}"></label>
+        <label class="f">日付 <input type="date" id="date" value="${rc.date ?? ''}"></label>
+        ${rc.date ? '' : '<div class="miss" style="font-size:13px">日付が読み取れませんでした。</div>'}</div>
+      <div class="card"><h2>品目（タップすると写真の位置が光ります）</h2><div id="items"></div>
+        <button class="btn ghost" id="addItem">＋ 品目を足す</button></div>
+      <div class="card"><h2>検算</h2>
+        <div style="display:flex;justify-content:space-between"><span>品目の合計</span><b id="sum"></b></div>
+        <label class="f">外税 <input inputmode="numeric" id="tax" size="8" style="text-align:right" value="${rc.taxExternal || 0}"></label>
+        <label class="f">レシートの合計 <input inputmode="numeric" id="total" size="8" style="text-align:right" placeholder="未検出" value="${rc.total ?? ''}"></label>
+        <div id="check" class="check"></div></div>
+      <button class="btn primary confirm" id="confirm"></button>
+      <button class="btn ghost" id="del" style="margin-top:8px">このレシートを消す</button>
+    </div>
+  </div>`;
+  renderItems(); refresh();
+  $('#store').oninput = e => { rc.store = e.target.value || null; save(); renderList(); };
+  $('#date').oninput = e => { rc.date = e.target.value || null; save(); renderList(); };
+  $('#tax').oninput = e => { rc.taxExternal = +e.target.value || 0; save(); refresh(); };
+  $('#total').oninput = e => { rc.total = e.target.value === '' ? null : +e.target.value; save(); refresh(); renderList(); };
+  $('#addItem').onclick = () => { rc.items.push({ id: crypto.randomUUID(), name: '', price: 0, discount: 0, boxes: [] }); save(); renderItems(); refresh(); };
+  $('#confirm').onclick = () => { r.confirmed = !r.confirmed; save(); refresh(); renderList(); };
+  $('#del').onclick = () => { if (!confirm('このレシートを消しますか？')) return; recs = recs.filter(x => x !== r); sel = recs[0]?.id ?? null; save(); renderList(); renderMain(); };
+}
+function renderItems() {
+  const r = cur(); const box = $('#items');
+  box.innerHTML = r.receipt.items.map((it, i) => `
+    <div class="item" data-i="${i}" data-id="${it.id}">
+      <input type="text" class="nm" placeholder="品名" value="${(it.name || '').replace(/"/g, '&quot;')}">
+      <input inputmode="numeric" class="pr" value="${it.price}">
+      <button class="x" title="削除">✕</button>
+      ${it.discount ? `<div class="note">値引 ${it.discount}円を引いた金額</div>` : ''}
+    </div>`).join('');
+  box.querySelectorAll('.item').forEach(el => {
+    const it = r.receipt.items[+el.dataset.i];
+    el.addEventListener('focusin', () => hi(it.id));
+    el.addEventListener('focusout', () => hi(null));
+    el.querySelector('.nm').oninput = e => { it.name = e.target.value; save(); };
+    el.querySelector('.pr').oninput = e => { it.price = +e.target.value || 0; save(); refresh(); };
+    el.querySelector('.x').onclick = () => { r.receipt.items.splice(+el.dataset.i, 1); save(); renderMain(); };
+  });
+}
+function hi(id) { document.querySelectorAll('.frame polygon').forEach(p => p.classList.toggle('on', id && p.dataset.item === id)); }
+function refresh() {
+  const r = cur(); if (!r) return;
+  $('#sum').textContent = yen(itemsSum(r));
+  const c = check(r), el = $('#check');
+  if (c.ok === null) { el.className = 'check unk'; el.textContent = '合計が読めていないので検算できません'; }
+  else if (c.ok) { el.className = 'check ok'; el.textContent = '✓ 品目 + 外税 = 合計 で一致しています'; }
+  else { el.className = 'check bad'; el.textContent = `合計と ${yen(Math.abs(c.diff))} ずれています（${c.diff > 0 ? '品目の取りこぼし' : '品目の多すぎ'}かも）`; }
+  $('#confirm').textContent = r.confirmed ? '✓ 確認済み（タップで戻す）' : '確認済みにする';
+  $('#confirm').style.background = r.confirmed ? '#8a9a98' : '';
+  renderList();
+}
+
+// ---- 読み取り(Mac の Vision に送る) ----
+function add(d) {
+  recs.unshift({ id: d.id, image: d.image, aspect: d.aspect, receipt: d.receipt, confirmed: false });
+  sel = d.id; save(); renderList(); renderMain();
+}
+async function post(url, body) {
+  const res = await fetch(url, { method: 'POST', body });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(d.error || res.status);
+  return d;
+}
+async function upload(file) {
+  if (!file) return;
+  busy(true);
+  try { add(await post('api/parse', file)); }
+  catch (e) { toast('読み取りに失敗しました: ' + e.message + '（Mac で run.sh を起動し、そのアドレスで開いていますか？）'); }
+  finally { busy(false); }
+}
+$('#cam').onchange = e => { upload(e.target.files[0]); e.target.value = ''; };
+$('#pick').onchange = e => { upload(e.target.files[0]); e.target.value = ''; };
+$('#samples').onclick = async () => {
+  busy(true);
+  try {
+    const names = await (await fetch('api/samples')).json();
+    if (!names.length) throw new Error('サンプルが置かれていません');
+    for (const n of names.reverse()) if (!recs.some(r => r.id === 's_' + n)) add(await post('api/parse?sample=' + encodeURIComponent(n)));
+  } catch (e) { toast('サンプルを読めませんでした: ' + e.message); }
+  finally { busy(false); }
+};
+
+renderList(); renderMain();
+if (location.hash === '#samples') $('#samples').click();   // 開いたらすぐサンプルを読む(試し用)
+</script>
+</body>
+</html>

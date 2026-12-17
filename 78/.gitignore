@@ -1,0 +1,12 @@
+# SwiftPM / Xcode の生成物
+.build/
+.swiftpm/
+DerivedData/
+App/ReceiptFridge.xcodeproj/
+
+# 個人のレシート写真(公開しない)。ledger/documents/2026 から縮小コピーしたもの
+web/samples/
+web/data/
+
+# 実レシートの OCR 結果(店名・日時が入るので公開しない)。make_fixtures.sh で作り直せる
+Tests/ReceiptCoreTests/fixtures/
