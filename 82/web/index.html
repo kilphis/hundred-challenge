@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>影の長さクイズ / そろい札</title>
+<style>
+  :root { --ink:#1f2933; --sub:#667085; --line:#d5dbe3; --bg:#f6f8fb; --card:#fff; --acc:#2563eb; --ok:#15803d; --ng:#b91c1c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.6 system-ui,-apple-system,"Hiragino Sans",sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width:1000px; margin:0 auto; padding:20px 16px 60px; }
+  header { display:flex; align-items:baseline; gap:16px; flex-wrap:wrap; }
+  h1 { font-size:20px; margin:0; }
+  #status { color:var(--sub); font-size:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-top:14px; }
+  .row { display:flex; gap:14px; flex-wrap:wrap; }
+  .row > .card { flex:1 1 440px; margin-top:14px; }
+  h2 { font-size:15px; margin:0 0 6px; }
+  canvas { width:100%; display:block; }
+  /* 光が回って角度の桁数が変わっても、折り返し・幅が動かないよう固定する */
+  .ctl { display:flex; align-items:center; gap:10px; margin-top:8px; flex-wrap:nowrap; min-height:38px; }
+  .ctl label { white-space:nowrap; flex:none; }
+  #deg { display:inline-block; min-width:3ch; text-align:right; font-variant-numeric:tabular-nums; }
+  .ctl button { white-space:nowrap; flex:none; }
+  input[type=range] { flex:1 1 0; min-width:0; }
+  #left { min-height:3.2em; }
+  @media (max-width:520px) { .ctl { flex-wrap:wrap; } }
+  button { font:inherit; padding:6px 14px; border:1px solid var(--line); background:#fff; border-radius:8px; cursor:pointer; }
+  button.primary { background:var(--acc); color:#fff; border-color:var(--acc); }
+  button:disabled { opacity:.45; cursor:default; }
+  #cands { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; }
+  .cand { padding:8px; text-align:center; }
+  .cand canvas { height:80px; }
+  .cand small { display:block; color:var(--sub); min-height:1.4em; }
+  .cand.right { border-color:var(--ok); background:#f0fdf4; }
+  .cand.wrong { border-color:var(--ng); background:#fef2f2; }
+  #msg { margin-top:10px; }
+  #msg.ok { color:var(--ok); } #msg.ng { color:var(--ng); }
+  #explain { white-space:pre-wrap; color:var(--ink); }
+  .muted { color:var(--sub); font-size:13px; }
+  .modes { margin-left:auto; font-size:14px; display:flex; gap:14px; }
+  body[data-mode=easy] .hard-only, body[data-mode=hard] .easy-only { display:none; }
+  body[data-mode=easy] #hint, body[data-mode=easy] #hintMsg { display:none; }
+</style>
+<link rel="stylesheet" href="fuda.css">
+</head>
+<body>
+<main>
+  <nav class="tabs">
+    <a href="#shadow" id="tabShadow">影の長さクイズ</a>
+    <a href="#fuda" id="tabFuda">そろい札</a>
+  </nav>
+  <div id="shadowView">
+  <header>
+    <h1>影の長さクイズ</h1>
+    <span id="status"></span>
+    <span class="modes">
+      <label><input type="radio" name="mode" value="easy" checked> 初心者(自動で回る)</label>
+      <label><input type="radio" name="mode" value="hard"> 上級者(自分で測る)</label>
+    </span>
+  </header>
+  <p class="muted">箱の中に図形が隠れています。光の向きを変えると影の長さ W が変わります。W のグラフから、何の図形かを当てましょう。向き・裏返し・位置は当てられません(同じグラフになるため)。<span class="hard-only">上級者モードでは、自分で θ を選んで最大6回だけ測ります。</span></p>
+
+  <div class="row">
+    <div class="card">
+      <h2>光と影(いまの向き)</h2>
+      <canvas id="light" width="460" height="300"></canvas>
+      <div class="ctl">
+        <label>光の向き θ <b id="deg">90</b>°</label>
+        <input id="slider" type="range" min="0" max="180" step="1" value="90">
+        <button id="measure" class="primary hard-only">測る (Enter)</button>
+        <button id="replay" class="easy-only">もう一度回す</button>
+      </div>
+      <div class="muted" id="left"></div>
+    </div>
+    <div class="card">
+      <h2>測った記録 W(θ)</h2>
+      <canvas id="graph" width="460" height="300"></canvas>
+      <div class="ctl"><button id="hint">ヒント: Δ(周の半分)を見る (−25点)</button><span class="muted" id="hintMsg"></span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>これは何の図形? <span class="muted">(クリックで回答)</span></h2>
+    <div id="cands"></div>
+    <div id="msg"></div>
+  </div>
+
+  <div class="card" id="afterCard" hidden>
+    <h2>解説</h2>
+    <div id="explain"></div>
+    <div class="ctl"><button id="next" class="primary">次の問題へ</button></div>
+  </div>
+  </div>
+  <div id="fudaView" hidden></div>
+</main>
+<script>
+(function () {
+  function show() {
+    var f = location.hash === "#fuda";
+    document.getElementById("shadowView").hidden = f;
+    document.getElementById("fudaView").hidden = !f;
+    document.getElementById("tabShadow").className = f ? "" : "on";
+    document.getElementById("tabFuda").className = f ? "on" : "";
+    if (f) window.dispatchEvent(new Event("fudashow"));
+  }
+  window.addEventListener("hashchange", show);
+  show();
+})();
+</script>
+<script type="module" src="app.js"></script>
+<script type="module" src="fuda.js"></script>
+</body>
+</html>
