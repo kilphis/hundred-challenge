@@ -1,0 +1,34 @@
+/* 作成画面の追加分(取り消しボタン・戸棚の道具行・手書きの切り抜き・スマホの配置) */
+#cabbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-height:0}
+#cabbar:empty{display:none}
+#cabbar button{font-size:12px;padding:3px 9px}
+#cabbar .lbl{font-size:12px;color:#777}
+#cabinet,.cell,.tile{-webkit-touch-callout:none;-webkit-user-select:none}
+.cell,.tile{touch-action:pan-y}
+.cell.open{touch-action:pan-y}
+.cell.arm,.tile.arm{transform:scale(1.06);border-color:#2a7fff;transition:transform .2s}
+.cell.hand img.hi{position:absolute;inset:14% 8% 8%;width:84%;height:78%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+.cell.hand .tg{font-size:12px}
+.cell.ph .lab{opacity:.5}
+
+/* 手書きの切り抜き */
+.hd-back{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px}
+.hd{background:#faf8f3;border-radius:10px;padding:12px;max-width:960px;max-height:100%;display:flex;flex-direction:column;gap:8px;overflow:auto}
+.hd-t{font-size:14px;font-weight:700}.hd-t small{font-weight:400;color:#777;margin-left:6px}
+.hd-c{overflow:auto;border:1px solid #ccc;background:#222;text-align:center}
+.hd canvas{max-width:100%;touch-action:none;cursor:crosshair;display:block;margin:0 auto}
+.hd-r{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px}.hd-n{color:#2a7a4a}
+
+/* 狭い画面: 台紙を上に固定し、戸棚を下に回す(戸棚はページと一緒にスクロール) */
+@media(max-width:700px){
+  header{padding:8px 12px;gap:8px}
+  main{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:0 12px 18px}
+  .left{display:contents}
+  #sheet{position:sticky;top:0;z-index:30;order:1;border-radius:0 0 6px 6px}
+  #tools{order:2}
+  #cabinet{order:3;position:static;max-height:none}
+  #cellwrap{overflow:visible}
+  #cells{grid-template-columns:repeat(4,1fr)}
+  .make{order:4}.hint{order:5}
+  .make textarea{height:80px}
+}

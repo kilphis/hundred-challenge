@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>切り貼り予告状 — 読む</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Shippori+Mincho+B1:wght@800&family=Reggae+One&family=Zen+Maru+Gothic:wght@900&family=Kaisei+Decol:wght@700&family=Yusei+Magic&family=Rampart+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="reader.css">
+</head>
+<body>
+<main><div class="single">
+  <div id="stage"></div>
+  <div class="meta" id="meta"></div>
+  <div class="msg" id="msg"></div>
+  <div class="row" id="vbox" hidden>
+    <span style="font-size:13px">過去の版を見る(パスワード)</span>
+    <input type="password" id="pw" placeholder="パスワード" autocomplete="off">
+    <button id="vgo">版を出す</button>
+  </div>
+  <div class="vers" id="vers"></div>
+</div></main>
+<script src="pieces.js"></script>
+<script src="view.js"></script>
+<script src="reader.js"></script>
+<script>
+Reader.nav('read.html');
+(async () => {
+  const id = new URLSearchParams(location.search).get('id');
+  const stage = document.getElementById('stage'), meta = document.getElementById('meta'), msg = document.getElementById('msg');
+  if (!id) { msg.textContent = 'URL に ?id=… がありません。壁かランダムから開いてください。'; return; }
+  let cur = null;
+  const show = (note, text) => {
+    if (!cur) { cur = Reader.card(note); stage.appendChild(cur); } else Reader.draw(cur, note);
+    meta.textContent = text;
+  };
+  try {
+    const n = await Reader.api('notes/' + encodeURIComponent(id));
+    show(n.note, '第' + n.ver + '版(最新)  書いた ' + Reader.fmt(n.created_at) + ' / 更新 ' + Reader.fmt(n.updated_at));
+    document.title = '切り貼り予告状 — ' + id;
+    if (n.locked) document.getElementById('vbox').hidden = false;
+    const latest = n;
+    document.getElementById('vgo').onclick = async () => {
+      msg.className = 'msg'; msg.textContent = '';
+      const password = document.getElementById('pw').value;
+      try {
+        const { versions } = await Reader.api('notes/' + id + '/versions', { password });
+        const box = document.getElementById('vers'); box.innerHTML = '';
+        versions.forEach((v) => {
+          const b = document.createElement('button');
+          b.textContent = '第' + v.ver + '版' + (v.ver === latest.ver ? '(最新)' : '');
+          b.onclick = async () => {
+            const r = await Reader.api('notes/' + id + '/versions/' + v.ver, { password });
+            show(r.note, '第' + r.ver + '版  ' + Reader.fmt(r.created_at));
+            [...box.children].forEach((x) => x.classList.toggle('on', x === b));
+          };
+          box.appendChild(b);
+        });
+      } catch (e) { msg.textContent = e.status === 401 ? 'パスワードが違います' : e.message; }
+    };
+  } catch (e) { msg.textContent = e.status === 404 ? 'この書き置きは見つかりません' : e.message; }
+})();
+</script>
+</body>
+</html>

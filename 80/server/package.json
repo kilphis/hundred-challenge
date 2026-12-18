@@ -1,0 +1,11 @@
+{
+  "name": "chosenjo-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "./run.sh"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.0"
+  }
+}

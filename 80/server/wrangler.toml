@@ -1,0 +1,15 @@
+name = "chosenjo"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# 作成画面・読む側ページを静的アセットとして配信し、/api/* だけ Worker が受ける(同じオリジン)
+[assets]
+directory = "../chosenjo"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+# ローカル専用。database_id は wrangler dev --local では使われない(リモートは作らない)
+[[d1_databases]]
+binding = "DB"
+database_name = "chosenjo"
+database_id = "00000000-0000-0000-0000-000000000000"

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>切り貼り予告状 — 作る</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Shippori+Mincho+B1:wght@800&family=Reggae+One&family=Zen+Maru+Gothic:wght@900&family=Kaisei+Decol:wght@700&family=Yusei+Magic&family=Rampart+One&display=swap" rel="stylesheet">
+<style>
+:root{
+  --noise:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .5 0'/></filter><rect width='120' height='120' filter='url(%23n)'/></svg>");
+  --halftone:radial-gradient(rgba(0,0,0,.20) .6px,transparent .9px);
+}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f1ea;color:#222;font-family:"Hiragino Sans","Yu Gothic",sans-serif;line-height:1.5;user-select:none;-webkit-user-select:none}
+header{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid #ddd6c8;background:#faf8f3}
+h1{margin:0;font-size:17px}
+button{font:inherit;font-size:13px;padding:6px 12px;border:1px solid #999;border-radius:6px;background:#fff;cursor:pointer}
+button:hover:not(:disabled){background:#eee}
+button:disabled{opacity:.4;cursor:default}
+button.on{background:#222;color:#fff;border-color:#222}
+.seg{display:flex;gap:6px;align-items:center}.seg>span{font-size:12px;color:#777}
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;padding:18px 20px;align-items:start}
+@media(max-width:1000px){main{grid-template-columns:1fr}}
+.left{display:flex;flex-direction:column;gap:12px}
+textarea,input[type=search]{font:inherit;font-size:14px;padding:6px 10px;border:1px solid #bbb;border-radius:6px;background:#fff;user-select:text;-webkit-user-select:text}
+.make{display:flex;gap:10px;align-items:flex-start}.make textarea{flex:1;height:64px}
+#tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}#tools span{font-size:12px;color:#777}
+.hint{font-size:12px;color:#777}
+
+/* 台紙 */
+.card{position:relative;aspect-ratio:16/10;overflow:hidden;border-radius:6px;container-type:inline-size;box-shadow:0 6px 22px rgba(0,0,0,.28);background:#222;touch-action:none}
+.stagebox,.layer{position:absolute;inset:0}
+.stagebox svg.bg{position:absolute;inset:0;width:100%;height:100%}
+.vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 50%,rgba(0,0,0,.6))}
+.desk{position:absolute;inset:0;background:var(--noise),radial-gradient(ellipse at 50% 40%,#3a3d45,#1f2025)}
+.paper{position:absolute;background:linear-gradient(rgba(252,251,247,.84),rgba(252,251,247,.84)),var(--noise),#fbfaf6;box-shadow:0 4px 14px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.05)}
+body.over-cab #cabinet{outline:3px dashed #c33;outline-offset:-3px}
+
+/* 切れ端 */
+.pc{display:inline-block;filter:drop-shadow(0 1.2px 1.2px rgba(0,0,0,.45));touch-action:none}
+.layer .pc{cursor:grab}
+.pc>i{position:relative;display:block;font-style:normal;line-height:1.02;padding:.1em .14em .12em;white-space:nowrap;overflow:hidden}
+.pc.news>i{background-image:var(--noise),var(--halftone);background-size:120px 120px,3px 3px;text-shadow:0 0 .6px currentColor}
+.pc.flat>i{background-image:var(--noise);background-size:120px 120px}
+.pc .resid{position:absolute;left:0;right:0;height:16%;background:repeating-linear-gradient(0deg,rgba(0,0,0,.42) 0 1px,transparent 1px 3px);opacity:.55;pointer-events:none}
+.pc.sel::after{content:"";position:absolute;inset:-3px;outline:2px dashed #2a7fff;pointer-events:none}
+.pc.ghost{filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))}
+
+/* 戸棚 */
+#cabinet{background:#e9eef0;border:1px solid #b9c4c8;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 90px);position:sticky;top:10px}
+#cabinet h2{margin:0;font-size:14px}
+#tabs{display:flex;gap:6px;flex-wrap:wrap}
+#cabinet input{width:100%}
+#cellwrap{flex:1 1 auto;min-height:0;overflow:auto}
+#cells{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:2px}
+.cell::before{content:'';display:block;padding-top:100%}
+.cell{position:relative;container-type:inline-size;background:rgba(255,255,255,.55);border:1px solid #c5d0d4;border-radius:6px;overflow:hidden;cursor:grab;touch-action:none}
+.cell:hover{background:#fff;border-color:#6c8}
+.cell .lab{position:absolute;left:5px;top:2px;font-size:9px;color:#889;font-weight:400;z-index:5}
+.pile{position:absolute;inset:0}
+.cell .tg{position:absolute;right:3px;top:2px;z-index:6;border:0;background:rgba(255,255,255,.7);border-radius:4px;font-size:10px;line-height:1;padding:2px 4px;cursor:pointer;color:#567}
+.cell .tg:hover{background:#fff;color:#000}
+.cell.open{grid-column:1/-1;cursor:default;touch-action:auto}
+.cell.open::before{display:none}
+.fan{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:16px 4px 4px}
+.tile{position:relative;container-type:inline-size;aspect-ratio:1;background:rgba(255,255,255,.7);border:1px solid #d3dcdf;border-radius:4px;cursor:grab;touch-action:none;overflow:hidden}
+.tile:hover{border-color:#6c8;background:#fff}
+
+</style>
+<link rel="stylesheet" href="edit.css">
+</head>
+<body>
+<header>
+  <h1>切り貼り予告状</h1>
+  <div class="seg"><span>テンプレート</span>
+    <button data-tpl="A">A 白紙(机)</button><button data-tpl="B">B 渦</button>
+  </div>
+  <div class="seg"><span>切れ端</span>
+    <button data-cut="A">A 新聞</button><button data-cut="B">B 白黒ブロック</button><button id="recut" title="貼ってある切れ端を全部、いま選んでいる種類に替える">全部これに替える</button>
+  </div>
+  <div class="seg"><button id="undo" title="取り消し (Cmd/Ctrl+Z)" disabled>↶ 取り消し</button><button id="redo" title="やり直し (Shift+Cmd/Ctrl+Z, Ctrl+Y)" disabled>↷ やり直し</button></div>
+  <div class="seg"><button id="reseed" title="渦の中心を振り直す">背景を振る</button><button id="clear">全部はがす</button></div>
+</header>
+<main>
+  <section class="left">
+    <div class="make">
+      <textarea id="txt" placeholder="文面を入れて「文字から貼る」。1行=1段">今夜零時
+あなたの大切なものを
+頂きに参ります</textarea>
+      <button id="auto">文字から貼る</button>
+    </div>
+    <div id="sheet" class="card"><div class="stagebox"></div><div class="layer"></div></div>
+    <div id="tools">
+      <span>選んだ1枚:</span>
+      <button data-act="reroll">別の切れ端(R)</button><button data-act="rl">⟲ [</button><button data-act="rr">⟳ ]</button>
+      <button data-act="sm">小さく -</button><button data-act="lg">大きく =</button><button data-act="top">いちばん上へ</button><button data-act="del">はがす(Del)</button>
+    </div>
+    <div class="hint">切れ端はドラッグで動かせます。戸棚の上で離すとはがれて戸棚に戻ります。戸棚の山をつまんで台紙へ持ってくると1枚引き出せます。</div>
+  </section>
+  <aside id="cabinet">
+    <h2>文字の戸棚</h2>
+    <div id="tabs"></div>
+    <input id="search" type="search" placeholder="欲しい字を打つと、その字の山が出ます">
+    <div id="cellwrap"><div id="cells"></div></div>
+  </aside>
+</main>
+<script src="pieces.js"></script>
+<script src="history.js"></script>
+<script src="editor.js"></script>
+<script src="gesture.js"></script>
+<script src="kanji_defs.js"></script>
+<script src="hand.js"></script>
+<script src="cabinet.js"></script>
+<script src="share.js"></script>
+<script src="view.js"></script>
+<script src="snap.js"></script>
+</body>
+</html>
