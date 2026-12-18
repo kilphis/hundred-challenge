@@ -2,7 +2,7 @@
    紙の絵は Snap.canvas(note) で作る。雰囲気の数値は desk_defs.js、小道具は desk_props.js */
 import * as THREE from 'three';
 import { PAPER, PRESETS, DEFAULT_PRESET, HOLD, LAMP_ON_SEC, LIFT_DELAY } from './desk_defs.js';
-import { woodTexture, windowGobo, makeProps } from './desk_props.js';
+import { woodTexture, windowGobo, makeProps, makeRoom } from './desk_props.js';
 
 const stage = document.getElementById('stage'), ui = document.getElementById('ui'), msg = document.getElementById('msg');
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -57,8 +57,9 @@ function applyPreset(key) {
   rig.clear();
   scene.background = new THREE.Color(preset.bg); scene.fog = new THREE.Fog(...preset.fog);
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = preset.exposure;
-  const desk = new THREE.Mesh(new THREE.PlaneGeometry(16, 10), new THREE.MeshStandardMaterial({ map: woodTexture(THREE, preset.wood), roughness: .72 }));
-  desk.rotation.x = -Math.PI / 2; desk.receiveShadow = true; rig.add(desk);
+  const rm = preset.room, desk = new THREE.Mesh(new THREE.PlaneGeometry(16, rm ? rm.deskDepth : 10), new THREE.MeshStandardMaterial({ map: woodTexture(THREE, preset.wood), roughness: .72 }));
+  desk.rotation.x = -Math.PI / 2; desk.receiveShadow = true; if (rm) desk.position.z = rm.wallZ + rm.deskDepth / 2; rig.add(desk);
+  if (rm) rig.add(makeRoom(THREE, rm));
   ambL = new THREE.AmbientLight(preset.ambient.color, preset.ambient.i); rig.add(ambL);
   if (preset.hemi) rig.add(new THREE.HemisphereLight(preset.hemi.sky, preset.hemi.ground, preset.hemi.i));
   const k = preset.key; let key_;
@@ -74,7 +75,11 @@ function applyPreset(key) {
     const f = preset.fill, l = f.dir ? new THREE.DirectionalLight(f.color, f.i) : new THREE.PointLight(f.color, f.i, f.dist, 1.5);
     l.position.set(...f.pos); rig.add(l); fillL = l;
   }
-  if (preset.dark) { const m = preset.dark.moon; moonL = new THREE.DirectionalLight(m.color, 0); moonL.position.set(...m.pos); rig.add(moonL); }
+  if (preset.dark) {   // 月明かり: 窓の格子が机に落ちる(影つきのスポット)
+    const m = preset.dark.moon; moonL = new THREE.SpotLight(m.color, 0, 0, m.angle, m.penumbra, 1.2); moonL.map = windowGobo(THREE);
+    moonL.position.set(...m.pos); moonL.target.position.set(...m.look); rig.add(moonL.target);
+    moonL.castShadow = true; moonL.shadow.mapSize.set(1024, 1024); moonL.shadow.bias = -.0004; moonL.shadow.normalBias = .02; rig.add(moonL);
+  }
   holdLight = null;
   if (preset.holdLight) { const h = preset.holdLight; holdLight = new THREE.PointLight(h.color, 0, h.dist, 1.5); holdLight.position.set(...h.pos); rig.add(holdLight); }
   for (const p of makeProps(THREE, preset.props)) rig.add(p);
@@ -124,6 +129,7 @@ function frame(now) {
     const d = preset.dark;
     keyL.intensity = preset.key.i * L; if (fillL) fillL.intensity = preset.fill.i * L;
     ambL.intensity = THREE.MathUtils.lerp(d.ambient, preset.ambient.i, L); moonL.intensity = d.moon.i * (1 - L * .8);
+    if (d.ambientColor) ambL.color.set(d.ambientColor).lerp(new THREE.Color(preset.ambient.color), L);
     if (bulbMat) bulbMat.color.set(d.bulbOff).lerp(new THREE.Color('#ffe2ae'), L);
   }
   renderer.render(scene, camera); requestAnimationFrame(frame);

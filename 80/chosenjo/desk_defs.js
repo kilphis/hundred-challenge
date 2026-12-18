@@ -19,19 +19,21 @@ export const PRESETS = {
   /* 案2 夜の卓上ランプ: 暗い部屋、ランプの円錐の光だけ */
   lamp: {
     name: '夜の卓上ランプ',
-    bg: '#07090e', fog: ['#07090e', 5, 13], exposure: 1.0,
+    bg: '#080b12', fog: ['#080b12', 8, 22], exposure: 1.0,
+    /* 部屋: 机は奥の壁に付けてあり、壁に窓がある。窓の格子の月明かりが机に落ちるので、暗くても「机の上」と分かる */
+    room: { wallZ: -2.6, deskDepth: 7.6, wall: '#3a4766', win: { x: 1.0, y: 1.5, w: 2.0, h: 1.25 } },
     wood: { base: '#4a3220', grain: '#2c1c10', joint: '#1c110a' },
     ambient: { color: '#2a3550', i: .35 },
     hemi: null,
     key: { kind: 'spot', color: '#ffc884', i: 120, pos: [-1.5, 2.3, -.1], look: [.1, 0, .2], angle: .62, penumbra: .75 },
     fill: { color: '#ff9a4a', i: 5, pos: [-1.5, 1.6, -.1], dist: 5 },
-    cam: { fov: 38, far: { pos: [.2, 2.4, 3.0], look: [0, 0, .1] } },
+    cam: { fov: 42, far: { pos: [.3, 1.7, 3.6], look: [0, .45, -.2] } },
     paperPose: { x: .1, z: .2, yaw: -.08 },
     holdLight: { color: '#ffd9a0', i: 7, pos: [-1.0, 1.9, 2.8], dist: 7 }, // 手に取ったとき、紙が暗がりに入らないよう手前から足す光
-    props: ['lamp'],
+    props: ['lamp', 'mug', 'books', 'pen'],
     /* 暗い卓上から始める: 最初はランプが消えていて、手紙をクリックするとついて手に取る。
        消えている間の環境光・窓からの月明かり・案内の文はここ。ランプがつく時間は LAMP_ON_SEC、つき終わるまで待つ時間は LIFT_DELAY */
-    dark: { ambient: .1, moon: { color: '#6d84b8', i: .3, pos: [3.2, 4.5, 2.2] }, bulbOff: '#2a2118', hint: '暗い机に、手紙が1通。クリックすると、ランプをつけて読めます' },
+    dark: { ambient: 3, ambientColor: '#7a88b0', moon: { color: '#8aa4d8', i: 20, pos: [1.0, 1.5, -2.45], look: [-.2, 0, .3], angle: .5, penumbra: .3 }, bulbOff: '#2a2118', hint: '暗い机に、手紙が1通。クリックすると、ランプをつけて読めます' },
   },
   /* 案3 封筒から出したばかり: 夕方の斜めの光、開いた封筒が脇にある */
   envelope: {
