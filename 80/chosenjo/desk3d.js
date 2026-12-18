@@ -25,6 +25,7 @@ async function loadNote() {
 
 /* ---- 紙(表は絵、裏は白。少し反らせる) ---- */
 const paper = new THREE.Group(); scene.add(paper);
+let sil = null;                                   // 暗いあいだ手紙に被せるシルエット
 const dim = { ...PAPER }; // 紙の寸法(台紙Aは白紙部分だけ切り出すので縦横比が変わる)
 /* 台紙Aの暗い机の縁を落として、白紙部分だけにする(傾き分の余白を内側に取る) */
 function cropPaper(cv, note) {
@@ -43,7 +44,10 @@ function buildPaper(tex) {
   geo.computeVertexNormals();
   const front = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: .85 }));
   const back = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#ece5d6', roughness: .95, side: THREE.BackSide }));
-  for (const m of [front, back]) { m.castShadow = true; paper.add(m); } // 反りの自己影が黒いしみになるので、紙は影を受けない(机への影は落ちる)
+  for (const m of [front, back]) { m.castShadow = true; paper.add(m); }
+  // ランプがつく前は、中身が見えないよう手紙の形の黒い影(シルエット)を被せる。つくにつれて透けていく
+  sil = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#202840', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  sil.renderOrder = 1; sil.visible = !!(preset && preset.dark) && lamp.t < 1; paper.add(sil); // 反りの自己影が黒いしみになるので、紙は影を受けない(机への影は落ちる)
 }
 
 /* ---- 雰囲気の組み立て ---- */
@@ -124,6 +128,7 @@ function frame(now) {
   lamp.t += Math.sign(lamp.goal - lamp.t) * Math.min(Math.abs(lamp.goal - lamp.t), dt / LAMP_ON_SEC);
   if (lamp.lift && now >= lamp.lift) { lamp.lift = 0; hold.goal = 1; }
   const L = lampLevel(lamp.t);
+  if (sil) { sil.visible = L < 1 && !!preset.dark; sil.material.opacity = 1 - L; }
   if (holdLight) holdLight.intensity = preset.holdLight.i * e * L;
   if (preset.dark) {
     const d = preset.dark;
@@ -174,6 +179,6 @@ const mark = () => ui.querySelectorAll('button').forEach(b => b.classList.toggle
   try {
     const note = await loadNote(), cv = cropPaper(await Snap.canvas(note, 2000), note);
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    buildPaper(tex); layout(); msg.remove(); document.body.dataset.ready = '1';
-  } catch (e) { msg.textContent = '紙を作れませんでした: ' + e.message; }
+    buildPaper(tex); layout(); msg.remove(); document.body.dataset.ready = '1';  // 読み込み完了(ローディング表示を消し、案内を出す)
+  } catch (e) { msg.classList.add('err'); msg.textContent = '紙を作れませんでした: ' + e.message; }
 })();

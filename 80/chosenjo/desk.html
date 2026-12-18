@@ -16,7 +16,11 @@ html,body{margin:0;height:100%;background:#e9e2d3;overflow:hidden;font-family:"H
 body.dark #hint{opacity:0}
 #lamphint.off{opacity:0;animation:none}
 @keyframes hintpulse{50%{opacity:.55}}
-#msg{position:fixed;left:12px;top:12px;font-size:12px;color:#fff;background:rgba(40,32,22,.62);padding:4px 10px;border-radius:6px;z-index:5}
+#msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:14px;font-size:15px;letter-spacing:.1em;color:#e6d9b8;background:rgba(14,18,30,.78);padding:22px 34px;border-radius:12px;z-index:6;pointer-events:none;text-shadow:0 0 10px rgba(0,0,0,.6)}
+#msg::before{content:"";width:34px;height:34px;border:3px solid rgba(230,217,184,.25);border-top-color:#e6d9b8;border-radius:50%;animation:spin .9s linear infinite}
+#msg.err{color:#ffb4a8}#msg.err::before{display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+body:not([data-ready]) #lamphint{opacity:0!important}
 a.back{position:fixed;left:12px;bottom:14px;font-size:12px;color:#3a3226;background:rgba(255,252,244,.9);padding:5px 10px;border-radius:6px;text-decoration:none;z-index:5}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
@@ -25,7 +29,7 @@ a.back{position:fixed;left:12px;bottom:14px;font-size:12px;color:#3a3226;backgro
 <div id="stage"></div>
 <div id="ui"></div>
 <div id="lamphint" class="off"></div>
-<div id="msg">予告状を作っています…</div>
+<div id="msg">手紙を用意しています…</div>
 <div id="hint">クリックで手に取る / もう一度で戻す / ドラッグで見回す</div>
 <a class="back" href="index.html">作る画面へ</a>
 <script src="pieces.js"></script>
