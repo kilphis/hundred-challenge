@@ -29,6 +29,9 @@ export const PRESETS = {
     paperPose: { x: .1, z: .2, yaw: -.08 },
     holdLight: { color: '#ffd9a0', i: 7, pos: [-1.0, 1.9, 2.8], dist: 7 }, // 手に取ったとき、紙が暗がりに入らないよう手前から足す光
     props: ['lamp'],
+    /* 暗い卓上から始める: 最初はランプが消えていて、手紙をクリックするとついて手に取る。
+       消えている間の環境光・窓からの月明かり・案内の文はここ。ランプがつく時間は LAMP_ON_SEC、つき終わるまで待つ時間は LIFT_DELAY */
+    dark: { ambient: .1, moon: { color: '#6d84b8', i: .3, pos: [3.2, 4.5, 2.2] }, bulbOff: '#2a2118', hint: '暗い机に、手紙が1通。クリックすると、ランプをつけて読めます' },
   },
   /* 案3 封筒から出したばかり: 夕方の斜めの光、開いた封筒が脇にある */
   envelope: {
@@ -44,7 +47,8 @@ export const PRESETS = {
     props: ['envelope'],
   },
 };
-export const DEFAULT_PRESET = 'day';
+export const DEFAULT_PRESET = 'lamp';
+export const LAMP_ON_SEC = 1.1, LIFT_DELAY = .95;   // ランプがつく長さ / クリックから手に取り始めるまで
 
 /* 保存も API も無いときに机の上へ置く見本。View.SAMPLE を使う */
 export const HOLD = { dist: 1.0, lift: 1.05, tilt: -.18, look: .22 /* 見回しの最大角(rad) */ };

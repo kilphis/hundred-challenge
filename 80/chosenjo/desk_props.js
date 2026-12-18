@@ -40,7 +40,7 @@ const PROPS = {
     const arm = add(g, new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 1.5, 10), metal)); arm.position.set(0, .8, 0); arm.rotation.z = -.12;
     const shade = add(g, new THREE.Mesh(new THREE.CylinderGeometry(.18, .46, .42, 32, 1, true), std(THREE, { color: '#2f4a3c', roughness: .4, metalness: .3, side: THREE.DoubleSide })));
     shade.position.set(-.08, 1.62, 0); shade.rotation.z = .12;
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(.11, 16, 12), new THREE.MeshBasicMaterial({ color: '#ffe2ae' })); bulb.position.set(-.08, 1.5, 0); g.add(bulb);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(.11, 16, 12), new THREE.MeshBasicMaterial({ color: '#ffe2ae' })); bulb.position.set(-.08, 1.5, 0); bulb.name = 'bulb'; g.add(bulb);
     g.position.set(-1.45, 0, -.15); g.rotation.y = 0; return g;
   },
   envelope(THREE) {

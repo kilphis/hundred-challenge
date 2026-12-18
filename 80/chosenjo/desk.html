@@ -12,6 +12,10 @@ html,body{margin:0;height:100%;background:#e9e2d3;overflow:hidden;font-family:"H
 #ui button{font:inherit;font-size:13px;padding:6px 12px;border:1px solid #8a7a60;border-radius:6px;background:rgba(255,252,244,.9);color:#3a3226;cursor:pointer}
 #ui button.on{background:#3a3226;color:#fff8e8}
 #hint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);font-size:13px;color:#fff;background:rgba(40,32,22,.62);padding:6px 14px;border-radius:99px;z-index:5;pointer-events:none;white-space:nowrap}
+#lamphint{position:fixed;left:0;right:0;bottom:7vh;text-align:center;font-size:14px;letter-spacing:.08em;color:#d9c9a4;text-shadow:0 0 12px rgba(0,0,0,.8);pointer-events:none;transition:opacity .8s;z-index:4;animation:hintpulse 3s ease-in-out infinite}
+body.dark #hint{opacity:0}
+#lamphint.off{opacity:0;animation:none}
+@keyframes hintpulse{50%{opacity:.55}}
 #msg{position:fixed;left:12px;top:12px;font-size:12px;color:#fff;background:rgba(40,32,22,.62);padding:4px 10px;border-radius:6px;z-index:5}
 a.back{position:fixed;left:12px;bottom:14px;font-size:12px;color:#3a3226;background:rgba(255,252,244,.9);padding:5px 10px;border-radius:6px;text-decoration:none;z-index:5}
 </style>
@@ -20,6 +24,7 @@ a.back{position:fixed;left:12px;bottom:14px;font-size:12px;color:#3a3226;backgro
 <body>
 <div id="stage"></div>
 <div id="ui"></div>
+<div id="lamphint" class="off"></div>
 <div id="msg">予告状を作っています…</div>
 <div id="hint">クリックで手に取る / もう一度で戻す / ドラッグで見回す</div>
 <a class="back" href="index.html">作る画面へ</a>

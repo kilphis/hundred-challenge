@@ -1,7 +1,7 @@
 /* 机の上の3D版。予告状(紙)が机に置いてあり、クリックで手に取って読む。
    紙の絵は Snap.canvas(note) で作る。雰囲気の数値は desk_defs.js、小道具は desk_props.js */
 import * as THREE from 'three';
-import { PAPER, PRESETS, DEFAULT_PRESET, HOLD } from './desk_defs.js';
+import { PAPER, PRESETS, DEFAULT_PRESET, HOLD, LAMP_ON_SEC, LIFT_DELAY } from './desk_defs.js';
 import { woodTexture, windowGobo, makeProps } from './desk_props.js';
 
 const stage = document.getElementById('stage'), ui = document.getElementById('ui'), msg = document.getElementById('msg');
@@ -48,6 +48,9 @@ function buildPaper(tex) {
 
 /* ---- 雰囲気の組み立て ---- */
 let preset = null, presetKey = null, holdLight = null;
+const lamp = { t: 1, goal: 1, lift: 0 };    // t: 0=消えている 1=ついた。lift: 手に取り始める時刻(ms)
+let keyL = null, fillL = null, ambL = null, moonL = null, bulbMat = null;
+const hintEl = document.getElementById('lamphint');
 function applyPreset(key) {
   presetKey = key; preset = PRESETS[key];
   rig.traverse(o => { if (o.material) { (o.material.map) && o.material.map.dispose(); o.material.dispose(); } o.geometry && o.geometry.dispose(); });
@@ -56,7 +59,7 @@ function applyPreset(key) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = preset.exposure;
   const desk = new THREE.Mesh(new THREE.PlaneGeometry(16, 10), new THREE.MeshStandardMaterial({ map: woodTexture(THREE, preset.wood), roughness: .72 }));
   desk.rotation.x = -Math.PI / 2; desk.receiveShadow = true; rig.add(desk);
-  rig.add(new THREE.AmbientLight(preset.ambient.color, preset.ambient.i));
+  ambL = new THREE.AmbientLight(preset.ambient.color, preset.ambient.i); rig.add(ambL);
   if (preset.hemi) rig.add(new THREE.HemisphereLight(preset.hemi.sky, preset.hemi.ground, preset.hemi.i));
   const k = preset.key; let key_;
   if (k.kind === 'spot') {
@@ -66,18 +69,25 @@ function applyPreset(key) {
   } else { key_ = new THREE.DirectionalLight(k.color, k.i); key_.target.position.set(...k.look); rig.add(key_.target); }
   key_.position.set(...k.pos); key_.castShadow = true; key_.shadow.mapSize.set(2048, 2048); key_.shadow.bias = -.0004; key_.shadow.normalBias = .02;
   if (key_.shadow.camera.left !== undefined) Object.assign(key_.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: .5, far: 14 });
-  rig.add(key_);
+  rig.add(key_); keyL = key_; fillL = moonL = null;
   if (preset.fill) {
     const f = preset.fill, l = f.dir ? new THREE.DirectionalLight(f.color, f.i) : new THREE.PointLight(f.color, f.i, f.dist, 1.5);
-    l.position.set(...f.pos); rig.add(l);
+    l.position.set(...f.pos); rig.add(l); fillL = l;
   }
+  if (preset.dark) { const m = preset.dark.moon; moonL = new THREE.DirectionalLight(m.color, 0); moonL.position.set(...m.pos); rig.add(moonL); }
   holdLight = null;
   if (preset.holdLight) { const h = preset.holdLight; holdLight = new THREE.PointLight(h.color, 0, h.dist, 1.5); holdLight.position.set(...h.pos); rig.add(holdLight); }
   for (const p of makeProps(THREE, preset.props)) rig.add(p);
+  bulbMat = null; rig.traverse(o => { if (o.name === 'bulb') bulbMat = o.material; });
+  lamp.t = lamp.goal = preset.dark && !startLit ? 0 : 1; lamp.lift = 0;
+  if (preset.dark && !startLit) hold.goal = hold.t = 0;
+  if (hintEl) { hintEl.textContent = preset.dark ? preset.dark.hint : ''; hintEl.classList.toggle('off', lamp.t >= 1); }
+  document.body.classList.toggle('dark', lamp.t < 1);
   camera.fov = preset.cam.fov; hold.t = hold.t || 0; layout();
 }
 
 /* ---- 手に取る/戻すの状態と見回し ---- */
+let startLit = false;                     // ?lit や ?hold のときは、ランプをつけた状態から始める
 const hold = { t: 0, goal: 0 };           // 0=机の上 1=手に取った
 const look = { yaw: 0, pitch: 0, ty: 0, tp: 0 };
 const V = (a) => new THREE.Vector3(...a);
@@ -92,6 +102,8 @@ function layout() {
 addEventListener('resize', layout);
 
 const ease = x => x * x * (3 - 2 * x);
+/* ランプの明るさ(0〜1)。つくときは少しちらつく */
+const lampLevel = t => { const b = ease(Math.min(1, t)); return t < .4 && t > 0 ? b * (Math.sin(t * 120) > -.25 ? 1 : .15) : b; };
 function frame(now) {
   const dt = Math.min(.05, (now - (frame.last || now)) / 1000); frame.last = now;
   hold.t += Math.sign(hold.goal - hold.t) * Math.min(Math.abs(hold.goal - hold.t), dt / 1.0);
@@ -104,7 +116,16 @@ function frame(now) {
   const lk = V(far.look).lerp(holdCam.look, e), cp = V(far.pos).lerp(holdCam.pos, e).sub(lk);
   cp.applyAxisAngle(V([0, 1, 0]), look.yaw); cp.applyAxisAngle(V([1, 0, 0]), look.pitch);
   camera.position.copy(lk).add(cp); camera.lookAt(lk);
-  if (holdLight) holdLight.intensity = preset.holdLight.i * e;
+  lamp.t += Math.sign(lamp.goal - lamp.t) * Math.min(Math.abs(lamp.goal - lamp.t), dt / LAMP_ON_SEC);
+  if (lamp.lift && now >= lamp.lift) { lamp.lift = 0; hold.goal = 1; }
+  const L = lampLevel(lamp.t);
+  if (holdLight) holdLight.intensity = preset.holdLight.i * e * L;
+  if (preset.dark) {
+    const d = preset.dark;
+    keyL.intensity = preset.key.i * L; if (fillL) fillL.intensity = preset.fill.i * L;
+    ambL.intensity = THREE.MathUtils.lerp(d.ambient, preset.ambient.i, L); moonL.intensity = d.moon.i * (1 - L * .8);
+    if (bulbMat) bulbMat.color.set(d.bulbOff).lerp(new THREE.Color('#ffe2ae'), L);
+  }
   renderer.render(scene, camera); requestAnimationFrame(frame);
 }
 
@@ -116,7 +137,19 @@ stage.addEventListener('pointermove', ev => {
   if (Math.hypot(dx, dy) > 5) down.moved = true;
   if (down.moved) { const m = HOLD.look; look.ty = THREE.MathUtils.clamp(-dx / stage.clientWidth * 1.2, -m, m); look.tp = THREE.MathUtils.clamp(-dy / stage.clientHeight * .8, -m / 2, m / 2); }
 });
-stage.addEventListener('pointerup', () => { if (down && !down.moved) hold.goal = hold.goal ? 0 : 1; down = null; look.ty = look.tp = 0; });
+const ray = new THREE.Raycaster();
+function onPaper(ev) {   // クリックが手紙の上か(消えている間は手紙の位置が目印)
+  const r = stage.getBoundingClientRect();
+  ray.setFromCamera(new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, -((ev.clientY - r.top) / r.height * 2 - 1)), camera);
+  return ray.intersectObjects(paper.children, false).length > 0;
+}
+stage.addEventListener('pointerup', ev => {
+  if (down && !down.moved) {
+    if (preset.dark && lamp.goal < 1) { if (onPaper(ev)) { lamp.goal = 1; lamp.lift = performance.now() + LIFT_DELAY * 1000; hintEl && hintEl.classList.add('off'); document.body.classList.remove('dark'); } }  // 1回目: ランプをつけて、つき終わるころに手に取る
+    else if (lamp.t >= 1 || !preset.dark) hold.goal = hold.goal ? 0 : 1;                                                                                              // 2回目以降: 手に取る/戻す
+  }
+  down = null; look.ty = look.tp = 0;
+});
 
 /* 切り替えボタン */
 for (const [k, p] of Object.entries(PRESETS)) {
@@ -127,7 +160,9 @@ const mark = () => ui.querySelectorAll('button').forEach(b => b.classList.toggle
 
 (async () => {
   const q = new URLSearchParams(location.search);
+  startLit = q.has('lit') || q.has('hold');
   applyPreset(PRESETS[q.get('look')] ? q.get('look') : DEFAULT_PRESET); mark();
+  startLit = false;
   if (q.has('hold')) { hold.goal = hold.t = 1; }
   requestAnimationFrame(frame);
   try {
