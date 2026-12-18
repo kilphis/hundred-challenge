@@ -18,3 +18,9 @@ export const ID_LEN = 8;          // URL の id の長さ
 export const ID_CHARS = 'abcdefghjkmnpqrstuvwxyz23456789'; // 紛らわしい字を除く
 export const PBKDF2_ITER = 100000; // Workers の上限は 100000
 export const BODY_ENV_LIMIT = 1900 * 1000; // リクエスト全体の上限(JSON 外枠込み)
+
+// 公開時の設定
+// GitHub Pages に置いた静的コピーからも API を呼べるようにする(CORS)。同じオリジンからの呼び出しには関係しない
+export const CORS_ORIGINS = ['https://kilphis.github.io'];
+// 回数制限は wrangler.toml の [[ratelimits]](IP ごと・60秒あたり)。ここでは対象だけ決める
+//   WRITE_LIMIT: 書き置く・上書き   PW_LIMIT: パスワード付きの版の閲覧(総当たり対策)

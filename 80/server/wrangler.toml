@@ -8,8 +8,19 @@ directory = "../chosenjo"
 binding = "ASSETS"
 run_worker_first = ["/api/*"]
 
-# ローカル専用。database_id は wrangler dev --local では使われない(リモートは作らない)
+# database_id は Cloudflare 上の D1(deploy.sh が作って書き込む)。wrangler dev --local では使われない
 [[d1_databases]]
 binding = "DB"
 database_name = "chosenjo"
 database_id = "00000000-0000-0000-0000-000000000000"
+
+# 回数制限(IP ごと)。period は 10 か 60 秒だけ選べる
+[[ratelimits]]
+name = "WRITE_LIMIT"
+namespace_id = "8001"
+simple = { limit = 6, period = 60 }
+
+[[ratelimits]]
+name = "PW_LIMIT"
+namespace_id = "8002"
+simple = { limit = 10, period = 60 }

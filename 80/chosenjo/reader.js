@@ -22,7 +22,7 @@ const Reader = (() => {
     const headers = { ...(opt.headers || {}) };
     if (opt.password) headers['x-password'] = opt.password;
     if (opt.body) headers['content-type'] = 'application/json';
-    const r = await fetch('/api/' + path, { method: opt.method || 'GET', headers, body: opt.body ? JSON.stringify(opt.body) : undefined });
+    const r = await fetch(P.API + path, { method: opt.method || 'GET', headers, body: opt.body ? JSON.stringify(opt.body) : undefined });
     const ct = r.headers.get('content-type') || '';
     if (!ct.includes('json')) throw Object.assign(new Error('サーバーなしでは読めません(wrangler dev で起動してください)'), { noServer: true });
     const j = await r.json();

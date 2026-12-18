@@ -2,6 +2,11 @@
    look(style, 字, 版) は同じ引数なら必ず同じ見た目を返す(保存は「字と版」だけで足りる)。 */
 const P = {};
 
+/* 書き置きの API の場所。wrangler dev・workers.dev では同じオリジンの /api/。
+   GitHub Pages の静的コピーでは Cloudflare の Worker を呼ぶ(Worker 側の CORS_ORIGINS に Pages を入れてある) */
+P.WORKER = 'https://chosenjo.WORKERS_SUBDOMAIN.workers.dev';
+P.API = location.hostname.endsWith('github.io') ? P.WORKER + '/api/' : '/api/';
+
 P.mulberry = seed => () => {
   seed |= 0; seed = seed + 0x6D2B79F5 | 0;
   let t = Math.imul(seed ^ seed >>> 15, 1 | seed);

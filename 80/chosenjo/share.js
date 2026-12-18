@@ -49,7 +49,7 @@
     const headers = { 'content-type': 'application/json' };
     if (password) headers['x-password'] = password;
     let r;
-    try { r = await fetch('/api/' + path, { method, headers, body: JSON.stringify(body) }); }
+    try { r = await fetch(P.API + path, { method, headers, body: JSON.stringify(body) }); }
     catch (e) { throw Object.assign(new Error('サーバーなしでは書き置けません'), { noServer: true }); }
     if (!(r.headers.get('content-type') || '').includes('json')) throw Object.assign(new Error('サーバーなしでは書き置けません'), { noServer: true });
     const j = await r.json();
@@ -83,6 +83,6 @@
 
   sync();
   // サーバーが無いか(python の静的配信など)を静かに調べる
-  fetch('/api/wall').then((r) => { if (!(r.headers.get('content-type') || '').includes('json')) throw 0; })
+  fetch(P.API + 'wall').then((r) => { if (!(r.headers.get('content-type') || '').includes('json')) throw 0; })
     .catch(() => { $('shPost').disabled = $('shPut').disabled = true; $('shPw').hidden = true; $('shSt').textContent = 'サーバーなしでは書き置けません'; });
 })();

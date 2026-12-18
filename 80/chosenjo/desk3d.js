@@ -17,7 +17,7 @@ const rig = new THREE.Group(); scene.add(rig); // 雰囲気ごとに作り直す
 async function loadNote() {
   const id = new URLSearchParams(location.search).get('id');
   if (id) {
-    try { const r = await fetch('/api/notes/' + encodeURIComponent(id)); if (r.ok) { const j = await r.json(); return j.note || j; } } catch (e) {}
+    try { const r = await fetch(P.API + 'notes/' + encodeURIComponent(id)); if (r.ok) { const j = await r.json(); return j.note || j; } } catch (e) {}
   }
   try { const n = JSON.parse(localStorage.getItem('chosenjo.note.v1')); if (n && n.pieces && n.pieces.length) return n; } catch (e) {}
   return View.SAMPLE;

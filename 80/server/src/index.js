@@ -1,5 +1,5 @@
 // Workers の入口。/api/* のルーティングだけ(静的アセットは wrangler の assets が配る)
-import { WALL_COUNT, LIMITS, BODY_ENV_LIMIT } from './config.js';
+import { WALL_COUNT, LIMITS, BODY_ENV_LIMIT, CORS_ORIGINS } from './config.js';
 import { validateNote, validatePassword, Bad, bad } from './validate.js';
 import { hashPassword, checkPassword } from './crypto.js';
 import * as q from './db.js';
@@ -25,6 +25,12 @@ async function route(req, env) {
   const url = new URL(req.url), m = req.method;
   const parts = url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean);
   const db = env.DB;
+  // 回数制限(wrangler.toml の [[ratelimits]]。無い環境では素通し)
+  const ip = req.headers.get('cf-connecting-ip') || 'local';
+  const over = async (lim) => lim && !(await lim.limit({ key: ip })).success;
+  const isWrite = m === 'POST' || m === 'PUT';
+  if (isWrite && (await over(env.WRITE_LIMIT))) return fail(429, '書き置きが続きすぎています。1分ほど待ってください');
+  if (parts[2] === 'versions' && (await over(env.PW_LIMIT))) return fail(429, 'パスワードの試行が多すぎます。1分ほど待ってください');
 
   if (parts[0] === 'notes' && parts.length === 1 && m === 'POST') {
     const j = await readJson(req);
@@ -68,14 +74,28 @@ async function route(req, env) {
   return fail(404, 'そのAPIはありません');
 }
 
+// GitHub Pages の静的コピーから呼ばれたときだけ CORS のヘッダを付ける
+function cors(req, res) {
+  const o = req.headers.get('origin');
+  if (!o || !CORS_ORIGINS.includes(o)) return res;
+  const h = new Headers(res.headers);
+  h.set('access-control-allow-origin', o);
+  h.set('access-control-allow-methods', 'GET, POST, PUT, OPTIONS');
+  h.set('access-control-allow-headers', 'content-type, x-password');
+  h.set('access-control-max-age', '86400');
+  h.set('vary', 'origin');
+  return new Response(res.body, { status: res.status, headers: h });
+}
+
 export default {
   async fetch(req, env) {
+    if (req.method === 'OPTIONS') return cors(req, new Response(null, { status: 204 }));
     try {
-      return await route(req, env);
+      return cors(req, await route(req, env));
     } catch (e) {
-      if (e instanceof Bad) return fail(400, e.message);
+      if (e instanceof Bad) return cors(req, fail(400, e.message));
       console.error(e);
-      return fail(500, 'サーバーの内部エラー');
+      return cors(req, fail(500, 'サーバーの内部エラー'));
     }
   },
 };
