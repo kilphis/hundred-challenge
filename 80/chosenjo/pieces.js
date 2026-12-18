@@ -4,7 +4,7 @@ const P = {};
 
 /* 書き置きの API の場所。wrangler dev・workers.dev では同じオリジンの /api/。
    GitHub Pages の静的コピーでは Cloudflare の Worker を呼ぶ(Worker 側の CORS_ORIGINS に Pages を入れてある) */
-P.WORKER = 'https://chosenjo.WORKERS_SUBDOMAIN.workers.dev';
+P.WORKER = 'https://chosenjo.chosenjo-server.workers.dev';
 P.API = location.hostname.endsWith('github.io') ? P.WORKER + '/api/' : '/api/';
 
 P.mulberry = seed => () => {
