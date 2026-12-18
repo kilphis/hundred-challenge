@@ -1,0 +1,5 @@
+app/target/
+# 書き込んだ疑問と Claude の答え(個人の読書メモなので公開しない)
+notes/
+feedback/
+app/gen/
