@@ -83,6 +83,9 @@
 | 77 | snipflow(Latex Suite 風スニペットで式を打つタイピング。ページ埋め・誘爆よけ・リズム。Rust + GPUI)| `cd 77_snipflow && ./run.sh a`(`b`・`c` も) |
 | 78 | レシート冷蔵庫(レシートの写真から品目と金額を読み取り、写真と見比べて確認する。Swift + SwiftUI + Vision)| `cd 78_receipt_fridge && ./run.sh` |
 | 79 | バタフライ演算クイズ(FFT のバタフライ図と行列の積を対応させる。素の JS)| [`79_butterfly/index.html`](https://kilphis.github.io/hundred-challenge/79_butterfly/index.html) |
+| 80 | 切り貼り予告状(新聞の切り抜き風の書き置きを作り、後から開いた人が読む。Cloudflare Workers + D1)| [`80_chosenjo/chosenjo/index.html`](https://kilphis.github.io/hundred-challenge/80_chosenjo/chosenjo/index.html) |
+| 81 | 余白問答(どの HTML にも疑問を書き込み、手元の Claude に聞く専用ブラウザ。Tauri v2)| `cd 81_yohaku_mondo && ./run.sh` |
+| 82 | 影の長さクイズ(光の向きを変えて影の長さを測り、隠れた図形を当てる。Rust → WASM)| `cd 82_shadow_quiz && ./run.sh` |
 
 ブラウザで動く日は表のリンクから遊べる(GitHub Pages)。
 

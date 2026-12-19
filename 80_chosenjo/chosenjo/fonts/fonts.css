@@ -1,0 +1,10 @@
+/* 切れ端の字体 7 種。使う字(かな・ASCII・kanji_defs.js の全字)だけに絞った woff2。
+   元は Google Fonts(SIL OFL)。作り方: 各 TTF を pyftsubset --text-file=字一覧 --flavor=woff2。
+   字体名は pieces.js の P.FONTS と同じにする。snap.js は、この中の url() を data: に置き換えて画像化に渡す */
+@font-face{font-family:"Dela Gothic One";font-weight:400;font-display:swap;src:url(dela.woff2) format("woff2")}
+@font-face{font-family:"Shippori Mincho B1";font-weight:800;font-display:swap;src:url(shippori.woff2) format("woff2")}
+@font-face{font-family:"Reggae One";font-weight:400;font-display:swap;src:url(reggae.woff2) format("woff2")}
+@font-face{font-family:"Zen Maru Gothic";font-weight:900;font-display:swap;src:url(zenmaru.woff2) format("woff2")}
+@font-face{font-family:"Kaisei Decol";font-weight:700;font-display:swap;src:url(kaisei.woff2) format("woff2")}
+@font-face{font-family:"Yusei Magic";font-weight:400;font-display:swap;src:url(yusei.woff2) format("woff2")}
+@font-face{font-family:"Rampart One";font-weight:400;font-display:swap;src:url(rampart.woff2) format("woff2")}

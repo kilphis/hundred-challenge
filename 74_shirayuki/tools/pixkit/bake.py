@@ -150,9 +150,16 @@ def main():
     name = sys.argv[1]
     cfg = parts()
     anim = tomllib.loads((PIX / "anims" / f"{name}.toml").read_text())
+    # アニメごとの上書き: [check] で上限を変える、skip = ["止める", "先端"] でその検査を外す(歩き・表情など動きが大きいもの用。外した理由は toml に書く)
+    cfg["check"] = {**cfg["check"], **anim.get("check", {})}
     base = read_grid(PIX / "base.txt")
     regions = read_grid(PIX / "regions.txt")
     assert base.shape == regions.shape, f"base {base.shape} と regions {regions.shape} の大きさが違う"
+    # grow = [左, 上, 右, 下]: 絵の外に腕・体が出るポーズ(ぶら下がり・押す・段差)用に、base と regions の外へ透明の余白を足す。
+    # ops の座標・guides は足したあとの座標で書く。足した量は json の "grow" に入る(Godot 側で位置を戻す用)
+    gl, gt, gr, gb = anim.get("grow", [0, 0, 0, 0])
+    base = np.pad(base, ((gt, gb), (gl, gr)), constant_values=".")
+    regions = np.pad(regions, ((gt, gb), (gl, gr)), constant_values=".")
     pad = lambda g: np.pad(g, PAD, constant_values=".")
     ground = int(np.nonzero(np.isin(regions, list(chars_of("feet", cfg))))[0].max())
 
@@ -172,6 +179,12 @@ def main():
     pal = palette()
     imgs = [render(pad(c), pal) for c, _ in frames]
     msgs = lint(frames, cfg, ground, names)
+    skip = anim.get("skip", [])
+    if skip:
+        dropped = [m for m in msgs if any(m.startswith(f"[{k}]") for k in skip)]
+        msgs = [m for m in msgs if m not in dropped]
+        if dropped:
+            print(f"(skip = {skip} で {len(dropped)} 件を外した)")
 
     GAME.mkdir(parents=True, exist_ok=True)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -180,6 +193,7 @@ def main():
     Image.fromarray(sheet).save(GAME / f"{name}.png")
     (GAME / f"{name}.json").write_text(json.dumps({
         "cell": [w, h], "ms": ms,
+        "grow": anim.get("grow", [0, 0, 0, 0]),
         "feet": [w // 2, ground + PAD + 1],   # コマの中で、足の裏のすぐ下・左右の中央
     }, ensure_ascii=False))
 

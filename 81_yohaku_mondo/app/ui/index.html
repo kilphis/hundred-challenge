@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>余白問答</title>
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+</head>
+<body>
+<header id="bar">
+  <span class="logo">余白<b>問答</b></span>
+  <input id="addr" list="recent" placeholder="HTML のパス(~/… でも可)を入れて Enter、またはファイルを窓に落とす" spellcheck="false">
+  <datalist id="recent"></datalist>
+  <button id="openBtn">開く…</button>
+  <button id="reloadBtn" title="ページを読み直す">↻</button>
+</header>
+<main>
+  <section id="view">
+    <iframe id="page" title="ページ"></iframe>
+    <div id="welcome">
+      <h1>どこに疑問を持ったかを、その場に書く。</h1>
+      <p>HTML を開いて、本文の文字を選ぶ → <kbd>？ 疑問を書く</kbd> → 右に疑問を書いて <kbd>Claude に聞く</kbd>。<br>
+         疑問と答えは日のフォルダの <code>notes/</code> に md でも残るので、Claude Code からも読める。</p>
+      <div id="welcomeList"></div>
+    </div>
+  </section>
+  <aside id="side">
+    <div id="sideHead">
+      <div id="pageTitle">—</div>
+      <div class="row">
+        <span id="count"></span>
+        <span class="grow"></span>
+        <button id="copyBtn" class="small">Markdown をコピー</button>
+      </div>
+      <div id="savedAt" class="muted"></div>
+    </div>
+    <div id="list"></div>
+  </aside>
+</main>
+<div id="toast"></div>
+<script src="defs.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

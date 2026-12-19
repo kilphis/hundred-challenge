@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>切り貼り予告状 — 見た目の比較(静止画案 4つ)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Shippori+Mincho+B1:wght@800&family=Reggae+One&family=Zen+Maru+Gothic:wght@900&family=Kaisei+Decol:wght@700&family=Yusei+Magic&family=Rampart+One&display=swap" rel="stylesheet">
+<style>
+:root{
+  --noise:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .5 0'/></filter><rect width='120' height='120' filter='url(%23n)'/></svg>");
+  --halftone:radial-gradient(rgba(0,0,0,.20) .6px,transparent .9px);
+}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f1ea;color:#222;font-family:"Hiragino Sans","Yu Gothic",sans-serif;line-height:1.6}
+header{max-width:1200px;margin:0 auto;padding:28px 24px 8px}
+h1{margin:0 0 6px;font-size:22px}
+header p{margin:0 0 14px;color:#555;font-size:14px}
+.ctl{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+textarea{width:340px;height:84px;font:inherit;font-size:15px;padding:8px 10px;border:1px solid #bbb;border-radius:6px;background:#fff}
+button{font:inherit;font-size:14px;padding:8px 16px;border:1px solid #888;border-radius:6px;background:#fff;cursor:pointer}
+button:hover{background:#eee}
+.hint{font-size:12px;color:#777;align-self:center}
+main{max-width:1200px;margin:0 auto;padding:12px 24px 56px;display:grid;grid-template-columns:repeat(2,1fr);gap:28px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+figure{margin:0}
+figcaption{padding:10px 2px 0;font-size:13px;color:#444}
+figcaption b{font-size:16px;color:#111;margin-right:6px}
+figcaption .tag{display:inline-block;font-size:11px;padding:1px 8px;border:1px solid #999;border-radius:10px;margin-right:4px;color:#555;background:#fff}
+
+/* カード(1枚の完成見本) */
+.card{position:relative;aspect-ratio:16/10;overflow:hidden;border-radius:6px;container-type:inline-size;cursor:pointer;
+  box-shadow:0 6px 22px rgba(0,0,0,.28);background:#222}
+.card>svg.bg{position:absolute;inset:0;width:100%;height:100%}
+.desk{position:absolute;inset:0;background:var(--noise),radial-gradient(ellipse at 50% 40%,#3a3d45,#1f2025);}
+.paper{position:absolute;background:linear-gradient(rgba(252,251,247,.84),rgba(252,251,247,.84)),var(--noise),#fbfaf6;box-shadow:0 4px 14px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.05)}
+.lines{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.line{display:flex;flex-wrap:wrap;justify-content:center;align-items:center}
+
+/* 1枚の切れ端 */
+.pc{display:inline-block;filter:drop-shadow(0 1.2px 1.2px rgba(0,0,0,.45));}
+.pc>i{position:relative;display:block;font-style:normal;line-height:1.02;padding:.1em .14em .12em;white-space:nowrap;overflow:hidden}
+.pc.news>i{background-image:var(--noise),var(--halftone);background-size:120px 120px,3px 3px;text-shadow:0 0 .6px currentColor}
+.pc.flat>i{background-image:var(--noise);background-size:120px 120px}
+.pc .resid{position:absolute;left:0;right:0;height:16%;background:repeating-linear-gradient(0deg,rgba(0,0,0,.42) 0 1px,transparent 1px 3px);opacity:.55;pointer-events:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>切り貼り予告状 — 見た目の比較(静止画案 4つ)</h1>
+  <p>同じ文面を4つの見た目で貼ってあります。カードをクリックすると、切れ端の字体・色・傾き・ちぎれ方を振り直します(気に入る出方が出るまで何度でも)。文面は下の欄で変えられます。</p>
+  <div class="ctl">
+    <textarea id="txt">今夜零時
+あなたの大切なものを
+頂きに参ります</textarea>
+    <button id="redo">全部振り直す</button>
+    <span class="hint">1行=1段。文面を変えると4枚とも貼り直します。</span>
+  </div>
+</header>
+<main id="grid"></main>
+
+<script>
+/* ---------- 乱数(seed つき。同じ seed なら同じ貼り方) ---------- */
+function mulberry(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* ---------- 部品の表 ---------- */
+const FONTS=[
+  {f:'"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif',w:800},
+  {f:'"Dela Gothic One","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif',w:400},
+  {f:'"Reggae One","Hiragino Mincho ProN",serif',w:400},
+  {f:'"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif',w:900},
+  {f:'"Kaisei Decol","Hiragino Mincho ProN",serif',w:700},
+  {f:'"Yusei Magic","Hiragino Kaku Gothic ProN",sans-serif',w:400},
+  {f:'"Rampart One","Hiragino Kaku Gothic ProN",sans-serif',w:400},
+];
+const NEWS_BG=['#d9d4c7','#cfc9ba','#e3dfd3','#bdb8aa','#e8e4da','#c9c3b3'];
+const NEWS_INK=['#111','#181818','#202020'];
+const COLORED=[{bg:'#c8302a',ink:'#fff'},{bg:'#1f4fd0',ink:'#fff'},{bg:'#e8e03a',ink:'#111'},
+               {bg:'#f0b6c8',ink:'#7a1236'},{bg:'#2b2b2b',ink:'#eee'},{bg:'#2a8f6a',ink:'#fff'},{bg:'#f2f2f2',ink:'#b11'}];
+
+/* 4つの案。paper=白紙を敷くか、bg=背景、kind=切れ端の種類、torn=ちぎれた縁 */
+const STYLES=[
+ {id:'A',name:'A 実物の手作り感',tags:['白紙＋新聞の紙面','ちぎれた縁','机の上'],
+  note:'送ってもらった写真に近い方向。文字ごとに紙の色・濃淡・傾き・欠けが違う。背景は暗い机。',
+  bg:'desk',paper:{inset:[5.5,4.5],rot:-.8},kind:'news',torn:true,rotMax:5,scale:[.85,1.25]},
+ {id:'B',name:'B 渦 ＋ 白黒ブロック',tags:['赤黒の渦','白黒反転','画面を傾ける'],
+  note:'背景の渦と、白黒反転のブロック文字で見せる様式化した方向。切れ端は直線的でくっきり。全体が少し傾く。',
+  bg:'spiral',paper:null,kind:'bw',torn:false,rotMax:2.6,scale:[.85,1.45],tilt:-4},
+ {id:'C',name:'C 白紙 ＋ ブロック(渦の上)',tags:['混ぜ','白紙は残す','背景は渦'],
+  note:'両方の中間。白紙の予告状は残し、切れ端は白黒ブロック、白紙の外側を渦にする。紙が机でなく渦の上に置かれる。',
+  bg:'spiral',paper:{inset:[7,9],rot:-3},kind:'bw',torn:false,rotMax:2.6,scale:[.85,1.4]},
+ {id:'D',name:'D 渦 ＋ 新聞の切れ端',tags:['混ぜ','紙は敷かない','紙面の質感'],
+  note:'もう1つの中間。白紙は敷かず、新聞の質感の切れ端が直接渦の上に貼られる。濃淡のある紙面が赤黒に浮く。',
+  bg:'spiral',paper:null,kind:'news',torn:true,rotMax:5,scale:[.85,1.3],tilt:-2},
+];
+
+/* ---------- 渦(アルキメデスの螺旋を太い線で描く) ---------- */
+function spiralSVG(R){
+  const cx=50+(R()-.5)*30, cy=31+(R()-.5)*14;
+  const pitch=10, k=pitch/(2*Math.PI);
+  let d='';
+  for(let t=0;t<=Math.PI*2*10;t+=.12){
+    const r=k*t, x=cx+r*Math.cos(t), y=cy+r*Math.sin(t)*1.0;
+    d+=(t===0?'M':'L')+x.toFixed(2)+' '+y.toFixed(2);
+  }
+  const dir=R()<.5?1:-1;
+  return `<svg class="bg" viewBox="0 0 100 62.5" preserveAspectRatio="xMidYMid slice" style="transform:scaleX(${dir})">
+    <defs><radialGradient id="v${Math.floor(R()*1e6)}" cx="50%" cy="50%" r="75%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".65"/></radialGradient></defs>
+    <rect width="100" height="62.5" fill="#0c0c0c"/>
+    <path d="${d}" fill="none" stroke="#d3171d" stroke-width="${pitch/2}" />
+  </svg>
+  <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 50%,rgba(0,0,0,.6))"></div>`;
+}
+
+/* ---------- 1枚貼る ---------- */
+function build(card,S,text,seed){
+  const R=mulberry(seed);
+  const pick=a=>a[Math.floor(R()*a.length)];
+  const rnd=(a,b)=>a+R()*(b-a);
+  const lines=text.split('\n').map(s=>s.trim()).filter(Boolean);
+  const maxLen=Math.max(1,...lines.map(l=>[...l].length));
+  const innerW=S.paper?100-2*S.paper.inset[1]:100;       // 文字を敷ける幅(%)
+  const base=Math.min(7.4,(innerW-6)/maxLen/1.5);      // cqw
+  card.innerHTML='';
+  card.insertAdjacentHTML('beforeend', S.bg==='desk'?'<div class="desk"></div>':spiralSVG(R));
+  let host=card;
+  if(S.paper){
+    const p=document.createElement('div');p.className='paper';
+    p.style.cssText=`left:${S.paper.inset[1]}%;right:${S.paper.inset[1]}%;top:${S.paper.inset[0]}%;bottom:${S.paper.inset[0]}%;transform:rotate(${S.paper.rot}deg)`;
+    card.appendChild(p);
+  }
+  const L=document.createElement('div');L.className='lines';
+  if(S.paper)L.style.cssText=`left:${S.paper.inset[1]}%;right:${S.paper.inset[1]}%;top:${S.paper.inset[0]}%;bottom:${S.paper.inset[0]}%;transform:rotate(${S.paper.rot}deg)`;
+  else if(S.tilt)L.style.transform=`rotate(${S.tilt}deg)`;
+  L.style.fontSize=base+'cqw';
+  L.style.gap='.42em';
+
+  function tornPath(){
+    const j=()=>R()*4.5,pts=[];
+    for(let i=0;i<=4;i++)pts.push([i*25,j()]);
+    pts.push([100-j(),30+R()*10],[100-j(),62+R()*10]);
+    for(let i=4;i>=0;i--)pts.push([i*25,100-j()]);
+    pts.push([j(),62+R()*10],[j(),30+R()*10]);
+    return 'polygon('+pts.map(p=>p[0].toFixed(1)+'% '+p[1].toFixed(1)+'%').join(',')+')';
+  }
+  function colors(){
+    if(S.kind==='bw'){
+      const r=R();
+      return r<.46?{bg:'#101010',ink:'#f4f4f4'}:r<.88?{bg:'#f7f7f7',ink:'#101010'}:{bg:'#d4161c',ink:'#fff'};
+    }
+    if(R()<.78)return {bg:pick(NEWS_BG),ink:pick(NEWS_INK)};
+    return pick(COLORED);
+  }
+
+  lines.forEach(line=>{
+    const row=document.createElement('div');row.className='line';row.style.gap='.1em .1em';
+    [...line].forEach(ch=>{
+      if(ch===' '||ch==='　'){const sp=document.createElement('span');sp.style.width='.5em';row.appendChild(sp);return;}
+      const c=colors(),fnt=pick(FONTS),sc=rnd(S.scale[0],S.scale[1]);
+      const pc=document.createElement('span');
+      pc.className='pc '+(S.kind==='news'?'news':'flat');
+      pc.style.transform=`translateY(${rnd(-.14,.14)}em) rotate(${rnd(-S.rotMax,S.rotMax)}deg)`;
+      const i=document.createElement('i');
+      i.textContent=ch;
+      i.style.cssText=`background-color:${c.bg};color:${c.ink};font-family:${fnt.f};font-weight:${fnt.w};font-size:${sc}em;`+
+        (S.torn?`clip-path:${tornPath()};`:'');
+      if(S.kind==='news'&&R()<.45){
+        const r=document.createElement('span');r.className='resid';
+        const side=R()<.5;r.style[side?'top':'bottom']=rnd(0,4)+'%';
+        i.appendChild(r);
+      }
+      pc.appendChild(i);row.appendChild(pc);
+    });
+    L.appendChild(row);
+  });
+  card.appendChild(L);
+}
+
+/* ---------- 並べる ---------- */
+const grid=document.getElementById('grid'),txt=document.getElementById('txt');
+const seeds=STYLES.map((_,i)=>101+i*37);
+STYLES.forEach((S,i)=>{
+  const fig=document.createElement('figure');
+  fig.innerHTML=`<div class="card" data-i="${i}"></div>
+   <figcaption><b>${S.name}</b>${S.tags.map(t=>`<span class="tag">${t}</span>`).join('')}<br>${S.note}</figcaption>`;
+  grid.appendChild(fig);
+});
+const cards=[...document.querySelectorAll('.card')];
+function render(i){build(cards[i],STYLES[i],txt.value,seeds[i]);}
+cards.forEach((c,i)=>c.addEventListener('click',()=>{seeds[i]=Math.floor(Math.random()*1e6);render(i);}));
+document.getElementById('redo').onclick=()=>{cards.forEach((_,i)=>{seeds[i]=Math.floor(Math.random()*1e6);render(i);});};
+let tm;txt.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>cards.forEach((_,i)=>render(i)),200);});
+cards.forEach((_,i)=>render(i));
+(document.fonts&&document.fonts.ready||Promise.resolve()).then(()=>cards.forEach((_,i)=>render(i)));
+</script>
+</body>
+</html>

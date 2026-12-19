@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tauri で「専用ブラウザ」を作る — day81 の解説</title>
+<style>
+  :root { --paper:#faf7f0; --ink:#1f2937; --muted:#6b7280; --line:#e7e1d3; --accent:#f97316; --rust:#b7410e; --web:#2563eb; --cl:#7c3aed; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.9 "Hiragino Sans","Zen Kaku Gothic New",system-ui,sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:48px 28px 100px; }
+  h1 { font-size:28px; margin:0 0 6px; } h1 + p { color:var(--muted); margin-top:0; }
+  h2 { font-size:20px; margin:48px 0 8px; padding-bottom:4px; border-bottom:2px solid var(--line); }
+  code { font:13.5px ui-monospace,"JetBrains Mono",monospace; background:#f1ece0; border-radius:4px; padding:1px 5px; }
+  pre { background:#1f2937; color:#f9fafb; padding:14px 16px; border-radius:10px; overflow-x:auto; font:13px/1.6 ui-monospace,monospace; }
+  pre code { background:none; padding:0; color:inherit; }
+  .box { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 18px; margin:16px 0; }
+  .why { border-left:4px solid var(--accent); }
+  table { border-collapse:collapse; width:100%; font-size:14px; margin:12px 0; }
+  th, td { border:1px solid var(--line); padding:7px 10px; text-align:left; vertical-align:top; } th { background:#f5f0e4; }
+  svg text { font-family:"Hiragino Sans",system-ui,sans-serif; }
+  .tag { display:inline-block; font-size:12px; border-radius:99px; padding:0 8px; color:#fff; }
+</style>
+</head>
+<body><main>
+<h1>Tauri で「専用ブラウザ」を作る</h1>
+<p>day81 余白問答で初めて使った技術の解説。何がどこで動いていて、なぜこの形にしたか。</p>
+
+<h2>1. Tauri とは</h2>
+<p><b>Rust のプログラムが、OS に入っている WebView(Mac なら Safari と同じ WebKit)の窓を開く</b>仕組み。画面は HTML/CSS/JS で書き、ファイルやプロセスを触る仕事は Rust で書く。</p>
+<table>
+  <tr><th></th><th>Electron</th><th>Tauri</th></tr>
+  <tr><td>画面を描くもの</td><td>Chromium を丸ごと同梱</td><td>OS の WebView を借りる</td></tr>
+  <tr><td>裏で動く言語</td><td>Node.js</td><td>Rust</td></tr>
+  <tr><td>アプリの大きさ</td><td>100MB 台</td><td>数 MB</td></tr>
+  <tr><td>画面から裏を呼ぶ</td><td>IPC(preload で橋渡し)</td><td><code>invoke("関数名", 引数)</code> → <code>#[tauri::command]</code> の Rust 関数</td></tr>
+</table>
+<p>画面と Rust のやりとりは2方向ある。</p>
+<ul>
+  <li><b>画面 → Rust</b>: <code>invoke</code>。呼ぶと Promise が返る(例: <code>invoke("load_notes", {page})</code>)</li>
+  <li><b>Rust → 画面</b>: <code>emit</code>。いつでも何度でも送れる(例: Claude の答えを1文字ずつ <code>app.emit("claude", …)</code>)。画面は <code>listen("claude", …)</code> で受ける</li>
+</ul>
+
+<h2>2. 余白問答の全体図</h2>
+<svg viewBox="0 0 800 380" width="100%" role="img" aria-label="余白問答の構成図">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+  <!-- 窓 -->
+  <rect x="20" y="20" width="500" height="250" rx="14" fill="#fff" stroke="#e7e1d3" stroke-width="2"/>
+  <text x="36" y="46" font-size="14" fill="#6b7280">窓(WebView)— tauri://localhost</text>
+  <rect x="40" y="62" width="290" height="190" rx="10" fill="#eff6ff" stroke="#2563eb"/>
+  <text x="54" y="86" font-size="14" fill="#2563eb" font-weight="600">iframe: 開いた HTML</text>
+  <text x="54" y="108" font-size="12.5" fill="#1f2937">page://localhost/Users/…/foo.html</text>
+  <rect x="54" y="124" width="262" height="58" rx="8" fill="#fff" stroke="#93c5fd"/>
+  <text x="66" y="146" font-size="13" fill="#1f2937">annotate.js(差し込まれた)</text>
+  <text x="66" y="168" font-size="12" fill="#6b7280">選択→ボタン / 印つけ</text>
+  <rect x="350" y="62" width="155" height="190" rx="10" fill="#fff7ed" stroke="#f97316"/>
+  <text x="364" y="86" font-size="14" fill="#c2410c" font-weight="600">右の一覧</text>
+  <text x="364" y="108" font-size="12.5" fill="#1f2937">app.js</text>
+  <text x="364" y="128" font-size="12" fill="#6b7280">疑問・予想・答え</text>
+  <line x1="316" y1="150" x2="350" y2="150" stroke="#6b7280" stroke-width="1.6" marker-end="url(#ar)" marker-start="url(#ar)"/>
+  <text x="200" y="240" font-size="12" fill="#6b7280">postMessage(別オリジンなので手紙で)</text>
+  <!-- Rust -->
+  <rect x="20" y="300" width="500" height="64" rx="12" fill="#fdf2ec" stroke="#b7410e"/>
+  <text x="36" y="326" font-size="14" fill="#b7410e" font-weight="600">Rust(Tauri)</text>
+  <text x="36" y="348" font-size="12.5" fill="#1f2937">page.rs 配信+差し込み ・ store.rs notes/ に保存 ・ claude.rs claude -p を起動</text>
+  <line x1="185" y1="252" x2="185" y2="300" stroke="#6b7280" stroke-width="1.6" marker-start="url(#ar)"/>
+  <text x="192" y="284" font-size="12" fill="#6b7280">page:// を配る</text>
+  <line x1="430" y1="252" x2="430" y2="300" stroke="#6b7280" stroke-width="1.6" marker-end="url(#ar)" marker-start="url(#ar)"/>
+  <text x="437" y="284" font-size="12" fill="#6b7280">invoke / emit</text>
+  <!-- claude -->
+  <rect x="580" y="282" width="200" height="82" rx="12" fill="#f5f3ff" stroke="#7c3aed"/>
+  <text x="596" y="308" font-size="14" fill="#7c3aed" font-weight="600">claude -p</text>
+  <text x="596" y="330" font-size="12" fill="#1f2937">サブスクの Claude Code</text>
+  <text x="596" y="350" font-size="12" fill="#6b7280">資料を Read / Grep</text>
+  <line x1="520" y1="332" x2="580" y2="332" stroke="#6b7280" stroke-width="1.6" marker-end="url(#ar)" marker-start="url(#ar)"/>
+  <rect x="580" y="62" width="200" height="80" rx="12" fill="#fff" stroke="#e7e1d3"/>
+  <text x="596" y="88" font-size="14" fill="#1f2937" font-weight="600">foo.html(元のまま)</text>
+  <text x="596" y="110" font-size="12" fill="#6b7280">書き換えない</text>
+  <line x1="680" y1="142" x2="680" y2="282" stroke="#6b7280" stroke-width="1.4" stroke-dasharray="4 4" marker-start="url(#ar)"/>
+  <text x="688" y="216" font-size="12" fill="#6b7280">読む</text>
+</svg>
+
+<h2>3. なぜこの形か — 3つの決めごと</h2>
+<div class="box why">
+<p><b>① どの HTML にも JS を入れる: 自前の scheme(<code>page://</code>)で配る</b></p>
+<p>Tauri には「自分で決めた scheme の要求に Rust で答える」仕組みがある(<code>register_uri_scheme_protocol</code>)。<code>page://localhost/Users/…/foo.html</code> を頼まれたら、ファイルを読み、<code>&lt;/body&gt;</code> の前に <code>annotate.js</code> を足して返す。画像・CSS は相対パスなので同じ scheme で解決され、そのまま出る。<b>元のファイルは一度も書き換えない。</b></p>
+<pre><code>.register_uri_scheme_protocol("page", |_ctx, req| page::handle(req))</code></pre>
+</div>
+<div class="box why">
+<p><b>② ページと一覧を分ける: iframe + postMessage</b></p>
+<p>一覧(<code>tauri://</code>)とページ(<code>page://</code>)はオリジンが違うので、互いの DOM に手を入れられない。そこで手紙(<code>postMessage</code>)だけでやりとりする。ページ側は「選んだ文字・前後40字・見出しの道筋」を送り、一覧側は「印を付ける疑問の一覧」を送る。</p>
+<p>印の位置は「前後の文字」で探し直す(テキストの引用で位置を決める方法。Web の注釈の定石)。DOM の位置で覚えると、数式の描画やページの手直しでずれるため。</p>
+</div>
+<div class="box why">
+<p><b>③ サブスクの Claude を呼ぶ: <code>claude -p</code> を子プロセスで</b></p>
+<p>サブスクには API キーが無いので、HTML から直接は呼べない。手元の Claude Code をヘッドレスで起動し、出力を1行ずつ読む。</p>
+<pre><code>claude -p --model sonnet --setting-sources project \
+  --output-format stream-json --verbose --include-partial-messages \
+  --allowedTools Read,Grep,Glob --append-system-prompt "…" \
+  [--resume &lt;session&gt;] --add-dir &lt;HTML のフォルダ&gt;   # 質問は stdin で</code></pre>
+<table>
+  <tr><th>流れてくる行の type</th><th>使い方</th></tr>
+  <tr><td><code>system</code> / <code>init</code></td><td><code>session_id</code> を覚える → 追い質問で <code>--resume</code></td></tr>
+  <tr><td><code>stream_event</code> の <code>text_delta</code></td><td>答えの切れ端。<code>emit</code> で画面へ</td></tr>
+  <tr><td><code>assistant</code> の <code>tool_use</code></td><td>「Grep 共有」「Read foo.html」と、何を読んだかを出す</td></tr>
+  <tr><td><code>result</code></td><td>終わり</td></tr>
+</table>
+<p>cwd を vault の外にし、<code>--setting-sources project</code> にしているのは、vault で起動すると、あなたのフック(つぶやきの書き写し・自動 commit)が Claude の起動のたびに動くため。</p>
+</div>
+
+<h2>4. つまずいたこと</h2>
+<ul>
+  <li><code>--add-dir</code> は後ろの引数を全部ディレクトリとして飲み込む。プロンプトを最後に書くと「プロンプトが無い」と言われる → stdin で渡す</li>
+  <li>Tauri の dialog プラグインの最新版が rustc 1.94 を要求(手元は 1.92)。Rust 全体を上げると他の日に響くので、プラグインをやめて <code>osascript</code> の <code>choose file</code> で代用</li>
+  <li><code>cargo run</code> だけで動かすため、<code>Cargo.toml</code> で <code>tauri/custom-protocol</code> を既定で有効にした(無いと開発サーバーの URL を探しにいく)。tauri-cli は入れていない</li>
+</ul>
+
+<h2>5. 自分で触るなら</h2>
+<ul>
+  <li><code>app/ui/defs.js</code> の <code>system</code> を書き換えると、Claude の答え方が変わる(再ビルドが要る。画面は Rust に埋め込まれるため)</li>
+  <li><code>app/src/main.rs</code> に <code>#[tauri::command]</code> を1つ足し、<code>generate_handler!</code> に並べると、画面から <code>invoke</code> で呼べる</li>
+</ul>
+</main></body>
+</html>

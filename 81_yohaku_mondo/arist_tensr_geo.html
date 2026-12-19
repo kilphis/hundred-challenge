@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数論テンソル幾何入門：1ビットを3人で共有する値段</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<script>
+window.MathJax = {tex: {inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']]}};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+:root{
+  --bg:#FAF6EC; --bg-soft:#F2ECDD; --card:#FFFFFF; --ink:#241F16; --ink-soft:#5B5546; --line:#DFD6BE;
+  --accent:#C9740B; --accent-soft:#F9EED9; --accent-ink:#7A4708;
+  --blue:#2C4A6E; --blue-soft:#DCE6F0; --good:#2D7A4D; --good-soft:#E2F0E6; --danger:#A32D2D; --danger-soft:#FBEBEB;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#161513; --bg-soft:#1E1C18; --card:#22201B; --ink:#EEE8DC; --ink-soft:#B8B09F; --line:#38342D;
+    --accent:#E5A94D; --accent-soft:#322818; --accent-ink:#F5CE8A;
+    --blue:#8AB4E8; --blue-soft:#1B2636; --good:#73C991; --good-soft:#1C2E22; --danger:#E57373; --danger-soft:#341A1A;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#161513; --bg-soft:#1E1C18; --card:#22201B; --ink:#EEE8DC; --ink-soft:#B8B09F; --line:#38342D;
+  --accent:#E5A94D; --accent-soft:#322818; --accent-ink:#F5CE8A;
+  --blue:#8AB4E8; --blue-soft:#1B2636; --good:#73C991; --good-soft:#1C2E22; --danger:#E57373; --danger-soft:#341A1A;
+}
+*{box-sizing:border-box;}
+body{background:var(--bg); color:var(--ink); font-family:'Zen Kaku Gothic New',-apple-system,BlinkMacSystemFont,sans-serif; line-height:1.85; margin:0; padding:0 16px;}
+.wrap{max-width:820px; margin:0 auto; padding-block:48px 96px;}
+h1,h2,h3{font-family:'Shippori Mincho',serif; line-height:1.45; text-wrap:balance;}
+h1{font-size:clamp(1.7rem,4.5vw,2.4rem); margin:0 0 12px;}
+h2{font-size:clamp(1.25rem,3.6vw,1.6rem); margin:56px 0 12px; color:var(--accent-ink); padding-top:16px; border-top:1px solid var(--line);}
+h3{font-size:1.12rem; margin:32px 0 10px;}
+p{margin:0 0 16px;}
+a{color:var(--accent-ink);}
+.lede{color:var(--ink-soft);}
+.box{border-radius:10px; padding:14px 18px; margin:20px 0; border:1px solid var(--line);}
+.box > :last-child{margin-bottom:0;}
+.box-title{font-weight:700; margin-bottom:6px; display:block;}
+.intuition{background:var(--accent-soft); border-color:transparent;}
+.intuition .box-title{color:var(--accent-ink);}
+.key{background:var(--blue-soft); border-color:transparent;}
+.key .box-title{color:var(--blue);}
+.note{background:var(--bg-soft);}
+.toc{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 18px 12px 36px; margin:24px 0;}
+.toc li{margin:2px 0;}
+mjx-container[display="true"]{overflow-x:auto; overflow-y:hidden; max-width:100%;}
+.card{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin:24px 0;}
+.card-title{font-family:'Shippori Mincho',serif; font-weight:700; margin-bottom:10px;}
+.small{font-size:.88rem; color:var(--ink-soft);}
+.seg{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;}
+.seg button{font:inherit; font-size:.88rem; padding:4px 12px; border-radius:999px; border:1px solid var(--line); background:var(--bg-soft); color:var(--ink); cursor:pointer;}
+.seg button[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:var(--bg);}
+.demo-row{display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; margin-bottom:10px; font-size:.9rem;}
+.demo-row label{display:flex; align-items:center; gap:8px;}
+.demo-row input[type=range]{width:160px; accent-color:var(--accent);}
+.out{font-family:'JetBrains Mono',monospace; font-size:.85rem; background:var(--bg-soft); border-radius:8px; padding:10px 12px; overflow-x:auto; white-space:pre-wrap; margin-top:10px;}
+svg.plot{width:100%; max-width:440px; height:auto; background:var(--bg-soft); border:1px solid var(--line); border-radius:8px; display:block; margin:6px auto; touch-action:none;}
+svg .axis{stroke:var(--ink-soft); stroke-width:1; stroke-opacity:.5; fill:none;}
+svg .chord{stroke:var(--accent); stroke-width:1.5; stroke-opacity:.6; fill:none;}
+svg .dot{fill:var(--accent);}
+svg .dot-start{fill:var(--blue);}
+svg .ring-ok{fill:none; stroke:var(--good); stroke-width:2.5;}
+svg .ring-ng{fill:none; stroke:var(--danger); stroke-width:2.5;}
+svg .arrow{stroke:var(--accent); stroke-width:2; fill:none;}
+svg .sum{stroke:var(--blue); stroke-width:2.5; fill:none;}
+svg .bar{fill:var(--accent);}
+svg .bar-alt{fill:var(--blue);}
+svg .lbl{fill:var(--ink-soft); font:12px 'Zen Kaku Gothic New',sans-serif;}
+svg .lbl-strong{fill:var(--ink); font:13px 'Zen Kaku Gothic New',sans-serif;}
+table.t{border-collapse:collapse; width:100%; font-size:.88rem; margin:16px 0;}
+table.t th, table.t td{border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top;}
+table.t th{color:var(--ink-soft); font-weight:500;}
+.tbl-wrap{overflow-x:auto;}
+details{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 16px; margin:16px 0;}
+details summary{cursor:pointer; font-weight:700; color:var(--accent-ink);}
+details[open] summary{margin-bottom:10px;}
+dl.gloss dt{font-weight:700; margin-top:10px;}
+dl.gloss dd{margin:0 0 0 1em;}
+footer{margin-top:64px; font-size:.85rem; color:var(--ink-soft);}
+.cited{background:var(--good-soft); border-color:transparent;}
+.cited .box-title{color:var(--good);}
+svg .tri{fill:var(--accent-soft); stroke:var(--accent); stroke-width:2;}
+svg .seg-base{stroke:var(--blue); stroke-width:3; fill:none;}
+svg .guide{stroke:var(--ink-soft); stroke-width:1; stroke-dasharray:4 4; fill:none;}
+svg .shadow{stroke:var(--blue); stroke-width:6; stroke-linecap:round;}
+svg .area{fill:var(--blue-soft); stroke:none;}
+svg .cell0{fill:var(--card); stroke:var(--line); stroke-width:.5;}
+svg .cell1{fill:var(--accent); stroke:var(--line); stroke-width:.5;}
+svg .cZ{fill:var(--blue-soft); stroke:var(--line);}
+svg .cG{fill:var(--accent-soft); stroke:var(--line);}
+svg .cL{fill:var(--good-soft); stroke:var(--line);}
+svg .neg{fill:var(--good);}
+svg .ng-line{stroke:var(--danger); stroke-width:2.5;}
+svg .handle{fill:var(--accent); cursor:grab;}
+.demo-row input[type=number]{font:inherit; width:90px; padding:3px 6px; background:var(--bg-soft); color:var(--ink); border:1px solid var(--line); border-radius:6px;}
+@media (max-width:600px){table.t{min-width:540px;}}
+.val{font-family:'JetBrains Mono',monospace; min-width:3.2em;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>数論テンソル幾何入門<br>1ビットを3人で共有する値段</h1>
+  <p class="lede">『Arithmetic Tensor Geometry Done Right』（@perelman020306、全125ページ）を、日本語で順に読めるように組み直した解説です。学習用ノート『数論的テンソル幾何入門：テンソルに長さを測らせる』（2026年12月17日、全214ページ）から、行列版の二誤差評価の細部、ステパノフの方法、メーソン・ストザーズの定理、ビール予想と多冪数の紹介などを加えました。3人が同じ1ビットを持つには、三角形の周の半分だけ費用がかかる。この事実が、整数の性質を調べる道具に変わるまでを追います。前提は行列のランクと、対数の基本だけです。</p>
+</header>
+
+<div class="box note">
+  <span class="box-title">先に知っておくこと：どこまでが証明されているか</span>
+  <p>この本は、2026年11月から12月に OpenAI が公開したプレプリント群への入門書です。初等的な定理は本の中で証明されますが、中心となる定理のいくつかと、リーマン予想やabc予想などへの応用は、プレプリントからの引用です。著者も「この独立したノートは、プレプリントの主張を保証するものではない」と断っています。</p>
+  <p>学習用ノートも同じ立場で、原稿の著者や公開元とは無関係の解説であり、応用編は各原稿の序論と概略にもとづく紹介だと断っています。</p>
+  <p>このページでは、本またはノートで証明されている結果（引用結果を前提にした導出を含む）を青い枠、引用されているだけの結果を緑の枠で示します。<b>緑の枠の主張や12節の応用は、「そう主張されている」と読んでください。</b></p>
+</div>
+
+<ol class="toc">
+  <li><a href="#s1">出発点：ケーブルの長さと3/2</a></li>
+  <li><a href="#s2">テンソルと局所写像</a></li>
+  <li><a href="#s3">カットランクと、その限界</a></li>
+  <li><a href="#s4">影の長さから周の半分が出る</a></li>
+  <li><a href="#s5">和に強い物差し：スペクトル点</a></li>
+  <li><a href="#s6">三角形を自分で選ぶ</a></li>
+  <li><a href="#s7">整数が登場する：2種類の誤差</a></li>
+  <li><a href="#s8">ごまかしの行列と、分母の代償</a></li>
+  <li><a href="#s9">二誤差定理</a></li>
+  <li><a href="#s10">使ってみる：共役とスライスランク</a></li>
+  <li><a href="#s11">すべての素数を同時に見る</a></li>
+  <li><a href="#s12">応用の見取り図</a></li>
+  <li><a href="#s13">練習</a></li>
+  <li><a href="#s14">まとめ、用語集、原典との対応</a></li>
+</ol>
+
+<p class="small">急ぐ場合は、1節、3節、5節、7節、9節だけでも筋は追えます。</p>
+
+<!-- ================================================================ -->
+<h2 id="s1">1. 出発点：ケーブルの長さと3/2</h2>
+<p>長さ1の道の両端にAとBがいて、同じ1ビット（0か1）を持っています。そこへCが「私も同じビットを知りたい」と言ってきました。余分な費用はかかるでしょうか。</p>
+<p>答えはCの立つ場所で変わります。Cが道の途中にいれば、AからBへのケーブルはCの手元を通るので、追加費用は0です。道から外れていれば、どこかで遠回りが要ります。</p>
+
+<h3>角ごとに数える</h3>
+<p>一辺の長さが1の正三角形の頂点にA、B、Cを置き、3人で \(n\) ビットを共有させます。使えるのは2人を結ぶ線だけで、長さ1の線は1ビットあたり費用1とします。AB、BC、CAに、それぞれ \(x, y, z\) ビット分の線を引いたとしましょう。</p>
+<p>Aだけを輪で囲むと、輪を横切る線はABとCAの2本です。Aは外の人と \(n\) ビットを共有するので、横切る容量は \(n\) 以上でなければなりません。BとCでも同じです。</p>
+\[ x+z \ge n,\qquad x+y \ge n,\qquad y+z \ge n \]
+<p>3本を足して2で割ります。</p>
+\[ x+y+z \;\ge\; \tfrac32\, n \]
+<p>これで、この本を通して現れる数 \(3/2\) が出ました。辺の長さが違う三角形でも、各不等式に適切な重みを掛けて足すと、費用の下限は \(n\) の係数が次の値になります。</p>
+\[ \Delta(ABC) = \frac{|AB|+|BC|+|CA|}{2} \]
+<p>つまり、<b>1ビットを3人で共有する費用は、三角形の周の半分</b>です（いまは下限として示しただけで、この値にいくらでも近づけることは5節で見ます）。2人だけで共有するときの \(|AB|\) と比べた増加分を、遠回り分と呼びます。</p>
+\[ g(C) = \Delta(ABC) - |AB| = \frac{|AC|+|CB|-|AB|}{2} \]
+
+<div class="card">
+  <div class="card-title">操作1：Cを動かして遠回り分を見る</div>
+  <div class="seg" id="p1">
+    <button data-x="0.5" data-y="0">道の途中</button>
+    <button data-x="0.5" data-y="0.866">正三角形</button>
+    <button data-x="0.36" data-y="0.48">3-4-5の直角三角形</button>
+    <button data-x="0.5" data-y="0.15">わずかに外れる</button>
+  </div>
+  <div class="demo-row">
+    <label>Cの横位置 <input type="range" id="cx" min="-0.3" max="1.3" step="0.01" value="0.5"></label>
+    <label>Cの高さ <input type="range" id="cy" min="0" max="1" step="0.001" value="0.866"></label>
+  </div>
+  <svg class="plot" id="d1" viewBox="0 0 440 250" role="img" aria-label="三角形ABCと、Cを通る楕円"></svg>
+  <div class="out" id="o1" aria-live="polite"></div>
+  <p class="small">Cは図の中で直接ドラッグもできます。点線は、AとBを焦点としてCを通る楕円です。この線の上ではどこでも \(|AC|+|CB|\) が同じなので、遠回り分も同じになります。</p>
+</div>
+
+<div class="box intuition">
+  <span class="box-title">この平面は実在の空間ではない</span>
+  <p>扱うのは数の表であり、表には座標がありません。A、B、Cの置き場所は、測る側が自由に決める物差しです。どの置き方でも正しい不等式が1本ずつ得られるので、いちばん厳しい不等式になる置き方を選べます。これが6節の主題です。</p>
+</div>
+
+<h3>なぜこれで話が終わらないのか</h3>
+<p>角ごとに数える議論は、線の配り方が1通りに決まっているときのものです。ところが線形代数では、違う配り方の結果を<b>足し合わせる</b>ことができます。足し算を許すと、角ごとの検査はすべて通るのに、中身は2人用の線だけという偽物が作れてしまいます。それを3節で見ます。準備として、「表」と「共有」を言葉にします。</p>
+
+<!-- ================================================================ -->
+<h2 id="s2">2. テンソルと局所写像</h2>
+<h3>テンソルは、人数分の添字を持つ数の表</h3>
+<p>行列は、行と列という2つの添字を持つ数の表です。添字を3つに増やしたものが3階の<b>テンソル</b>です。ここでは、添字1つを1人（<b>サイト</b>と呼びます）に担当させます。</p>
+<p>3人が1から \(d\) までの数を1つずつ書いたとき、全員一致なら1、そうでなければ0という表を考えます。</p>
+\[ D_{ABC}(d)_{ijk} = \begin{cases} 1 &amp; (i=j=k) \\ 0 &amp; (\text{それ以外}) \end{cases} \]
+<p>これが「\(d\) 通りの値を持つラベルを、3人で共有している」ことを表すテンソルです。標準基底 \(e_1,\dots,e_d\) を使うと \(\sum_j e_j\otimes e_j\otimes e_j\) と書けます。2人で共有するなら \(D_{AB}(d)\) で、これは \(d\) 次の単位行列です。2人の共有ラベルを<b>ワイヤ</b>と呼び、容量を \(\log d\) ビットと数えます。このページの \(\log\) は、すべて底が2です。</p>
+
+<h3>各自が手元だけで加工する</h3>
+<p>各サイトが、自分の添字だけに線形写像を施す操作を考えます。テンソル \(X\) が、\(Y\) からこの操作で作れることを \(X \preceq Y\) と書きます。「\(Y\) があれば、相談なしで \(X\) を作れる」という意味です。</p>
+\[ X \preceq Y \iff X = (F_A\otimes F_B\otimes F_C)\,Y \]
+
+<div class="box note">
+  <span class="box-title">例：2本のワイヤから、3人の共有を作る</span>
+  <p>ワイヤABがラベル \(i\) を、ワイヤBCがラベル \(j\) を運んでいます。Bの手元には \(i\) と \(j\) の両方があります。そこでBは、\(i=j\) なら \(e_i\) を残し、\(i\ne j\) なら0にします。生き残るのは全員の値がそろった項だけなので、\(D_{ABC}(d)\) ができます。</p>
+  <p>一般に、つながったグラフの各辺にワイヤを置けば、頂点全員の共有ラベルが作れます。正三角形では2辺を使うので、この方法の費用は1ビットあたり2です。1節の下限 \(3/2\) とは差があります（この差は5節の終わりで埋まります）。</p>
+</div>
+
+<div class="box intuition">
+  <span class="box-title">札のゲームで見る \(D_{ABC}(2)\)</span>
+  <p>A、B、Cの3人が赤か青の札を同時に1枚ずつ出し、3人とも同じ色なら1点、1人でも違えば0点とします。出し方は \(2\times2\times2=8\) 通りで、1点になるのは「全員赤」と「全員青」の2通りだけです。赤を0、青を1と書くと、この得点表は000と111だけが1の表で、\(D_{ABC}(2)\) そのものです。3人がそろえているのは1ビットです。</p>
+  <p>Aだけ黄も出せるようにすると、表の大きさは \(3\times2\times2=12\) に増えますが、黄はBとCが出せないので、1点の場所は2つのままです。表の大きさ（0のマスも数える）と、0でないマスの様子は別の量で、9節の二誤差定理には両方が出てきます。</p>
+</div>
+
+<h3>2種類の組み合わせ方</h3>
+<div class="tbl-wrap">
+<table class="t">
+<tr><th>記号</th><th>読み方</th><th>意味</th><th>行列のランクでは</th></tr>
+<tr><td>\(X\otimes Y\)</td><td>テンソル積</td><td>両方を同時に持つ（独立な2件）</td><td>掛け算</td></tr>
+<tr><td>\(X\oplus Y\)</td><td>直和</td><td>どちらか一方の場合を、別々の区画に並べる</td><td>足し算</td></tr>
+<tr><td>\(X+Y\)</td><td>ふつうの和</td><td>同じ枠の表を成分ごとに足す</td><td>足し算以下</td></tr>
+</table>
+</div>
+<p>独立に \(n\) 件持つことは \(T^{\otimes n}\) と書きます。\(n\) ビットの共有は \(D_{ABC}(2)^{\otimes n}\) で、\(D_{ABC}(2^n)\) と同じものです。</p>
+
+<!-- ================================================================ -->
+<h2 id="s3">3. カットランクと、その限界</h2>
+<h3>2組に分けて、行列として見る</h3>
+<p>サイトを2組に分け、片方の添字をまとめて行、もう片方をまとめて列にすると、テンソルはふつうの行列になります。そのランクを<b>カットランク</b>と呼びます。1節で輪を描いて横切る線を数えた操作を、線形代数で言い直したものです。</p>
+<div class="box key">
+  <span class="box-title">定理（本で証明）：局所写像はカットランクを増やせない</span>
+  <p>\(X\preceq Y\) なら、どの分け方でも \(X\) のカットランクは \(Y\) のカットランク以下です。各自の加工は、行列に左右から行列を掛けることに当たり、それでランクは増えないからです。</p>
+</div>
+<p>独立な共有ラベルの積では、分け目をまたぐラベルの大きさだけが掛け合わされます。したがって \(\log\)（カットランク）は「分け目をまたぐビット数」です。</p>
+
+<h3>すべての検査に通る偽物</h3>
+<p>本物の3人共有 \(Y\) と、2人用ワイヤを3つ足しただけの \(U\) を比べます。</p>
+\[ \begin{aligned}
+Y &amp;= \sum_{j=1}^{d} e_j\otimes e_j\otimes e_j \\
+U &amp;= \sum_{j=2}^{d}\bigl(e_1\otimes e_j\otimes e_j + e_j\otimes e_1\otimes e_j + e_j\otimes e_j\otimes e_1\bigr)
+\end{aligned} \]
+<p>\(Y\) が3人の電話会議なら、\(U\) は2人の通話を3組分足したものです。\(U\) の各項では、残る1人は決まった記号 \(e_1\) を出しているだけで、何も知りません。それでもカットランクは区別できません。</p>
+
+<div class="card">
+  <div class="card-title">操作2：Aを切り離して、2つの行列を見比べる</div>
+  <div class="demo-row"><label>ラベルの大きさ d <input type="range" id="dd" min="2" max="7" step="1" value="3"> <span class="val" id="ddv"></span></label></div>
+  <svg class="plot" id="d2" viewBox="0 0 440 250" style="max-width:640px" role="img" aria-label="YとUをAとBCに分けて並べた行列"></svg>
+  <div class="out" id="o2" aria-live="polite"></div>
+  <p class="small">行はAの値、列はBとCの値の組、塗られたマスが1です。どちらの行列でも、別々の行の塗られた列は重なりません。だから行は線形独立で、ランクは行数の \(d\) になります。BやCを切り離しても、対称性から同じです。</p>
+</div>
+
+<p>一度に1人ずつ切り離して検査すると、\(U\) の3組のうち2組がその分け目をまたぎ、協力して3人共有のふりをします。カットごとの検査では、足し合わせを見抜けません。必要なのは、和に対して騙されない物差しです。</p>
+
+<!-- ================================================================ -->
+<h2 id="s4">4. 影の長さから周の半分が出る</h2>
+<p>物差しを作る前に、「周の半分」をカットから導いておきます。1節では三角形の3つの角を使いましたが、どんな配置にも使える一般的な方法があります。平面をまっすぐ切る<b>すべての直線</b>について平均するのです。</p>
+<p>サイトの集合 \(I\) に、ある方向から平行な光を当てます。方向 \(\theta\) の軸に落ちる影の長さを \(W_I(\theta)\) とします。軸に垂直な直線を動かしていくとき、その直線が \(I\) を2組に分けるのは、ちょうど影の上を通っている間だけです。だから影の長さは「その方向の直線で \(I\) が切り離される量」を表します。これを半回転分集めます。</p>
+\[ \Delta(I) = \frac12\int_0^{\pi} W_I(\theta)\,d\theta \]
+<p>長さ \(s\) の線分の影は \(s|\cos\theta|\) の形で、その積分は \(2s\) です。先頭の \(1/2\) は、線分の値を長さそのものにするための調整です。</p>
+<div class="box key">
+  <span class="box-title">定理（本で証明）：影の公式</span>
+  <p>\(I\) の凸包が（つぶれていない）多角形なら、\(\Delta(I)\) はその周の長さの半分です。</p>
+  <p>理由：周を1周すると、影の上を端から端へ行って戻るので、影をちょうど2回なぞります。つまり、各辺の影の長さの合計は \(2W_I(\theta)\) です。積分すると各辺が長さの2倍を与えるので、\(4\Delta(I) = 2\times(\text{周})\) となります。</p>
+</div>
+
+<div class="card">
+  <div class="card-title">操作3：光の向きを変えて影を測る</div>
+  <div class="seg" id="p3">
+    <button data-s="seg">線分</button>
+    <button data-s="eq">正三角形</button>
+    <button data-s="flat">平たい三角形</button>
+    <button data-s="sq">正方形</button>
+  </div>
+  <div class="demo-row"><label>軸の角度 θ <input type="range" id="th" min="0" max="180" step="1" value="35"> <span class="val" id="thv"></span></label></div>
+  <svg class="plot" id="d3" viewBox="0 0 440 400" role="img" aria-label="図形とその影、角度ごとの影の長さのグラフ"></svg>
+  <div class="out" id="o3" aria-live="polite"></div>
+</div>
+
+<h3>平均しただけでは、まだ騙される</h3>
+<p>カットランクの対数を、すべての直線について同じように平均した量を \(J(T)\) とします。共有ラベルの積に対しては、\(J\) は期待どおりの値になります。</p>
+\[ w(Y) = \sum_{\nu} \Delta(I_\nu)\,\log d_\nu \qquad \Bigl(Y=\textstyle\bigotimes_\nu D_{I_\nu}(d_\nu)\Bigr) \]
+<p>これは「ラベルごとに、周の半分×ビット数を足したもの」で、以後 \(w(Y)\) を<b>幾何的な費用</b>と呼びます。</p>
+<p>しかし \(J\) は直和に弱いのです。数直線の0、1、2にサイトを置き、\(U_1\) を区間 \([0,1]\) の大きさ \(d\) のワイヤ、\(U_2\) を \([1,2]\) の大きさ \(d\) のワイヤとします。</p>
+<div class="tbl-wrap">
+<table class="t">
+<tr><th></th><th>左の区間でのランク</th><th>右の区間でのランク</th><th>\(J\)</th></tr>
+<tr><td>\(U_1\)</td><td>\(d\)</td><td>1</td><td>\(\log d\)</td></tr>
+<tr><td>\(U_2\)</td><td>1</td><td>\(d\)</td><td>\(\log d\)</td></tr>
+<tr><td>\(U_1\oplus U_2\)</td><td>\(d+1\)</td><td>\(d+1\)</td><td>\(2\log(d+1)\)</td></tr>
+</table>
+</div>
+<p>「どちらか一方」を選ぶだけなのに、費用がほぼ2倍になりました。カットごとに対数を取ってから平均したため、別々の場所にある2つの山を両方とも請求しています。順序を直す必要があります。</p>
+
+<!-- ================================================================ -->
+<h2 id="s5">5. 和に強い物差し：スペクトル点</h2>
+<h3>欲しい性質を先に書く</h3>
+<p>よい式を当てずっぽうで探すのをやめて、行列のランクが持つ性質を、そのまま要求してみます。シュトラッセンの考え方です。テンソル \(T\) に0以上の実数 \(\phi(T)\) を対応させ、次を満たすものを<b>スペクトル点</b>と呼びます。</p>
+\[ \begin{aligned}
+&amp;\phi(0)=0,\quad \phi(1)=1 \\
+&amp;\phi(X\oplus Y)=\phi(X)+\phi(Y) \\
+&amp;\phi(X\otimes Y)=\phi(X)\,\phi(Y) \\
+&amp;X\preceq Y \;\Rightarrow\; \phi(X)\le\phi(Y)
+\end{aligned} \]
+<p>カットランクもスペクトル点の一つです。ただし値が整数である必要はなく、ほかにもあり得ます。</p>
+
+<h3>対数を取ると、和の追加費用が小さいと分かる</h3>
+<p>\(a>0\) を決めて \(H(T)=a\log\phi(T)\) と置きます。すると積は足し算に変わり、\(m\) 個の和については次が成り立ちます。</p>
+\[ H(T_1+\dots+T_m) \;\le\; \max_i H(T_i) + a\log m \]
+<p>和は直和から局所写像で作れるので \(\phi(\sum T_i)\le\sum\phi(T_i)\le m\max_i\phi(T_i)\) となり、対数を取ればこの式です。<b>何個足しても、いちばん高い項より少し高いだけ</b>で済みます。\(J\) に欠けていた性質がこれです。</p>
+
+<h3>距離とも両立する</h3>
+<p>残る問題は、この性質と平面上の距離を両立できるかです。ここで1本目の引用結果が入ります。</p>
+<div class="box cited">
+  <span class="box-title">引用結果：平面と両立する物差し（[EG] 定理1.1、[AT] 定理1.1）</span>
+  <p>平面上のすべての有限な配置に対して、矛盾なくそろった物差し \(H\) が存在します。各配置 \(S\) で \(H(T)=\Delta(S)\log\phi_S(T)\)（\(\phi_S\) はスペクトル点）の形をしていて、2値のワイヤの値はその長さになります。使われていないサイトを足したり消したりしても値は変わりません。</p>
+</div>
+<p>このとき、共有ラベルの値は周の半分に<b>決まってしまいます</b>。</p>
+\[ H(D_I(d)) = \Delta(I)\log d \]
+<p>したがって、共有ラベルの積 \(Y\) では、どの \(H\) で測っても \(H(Y)=w(Y)\) です。</p>
+
+<h3>偽物を見破る</h3>
+<p>3節の \(Y\) と \(U\) に戻り、一辺1の正三角形で測ります。\(U\) は大きさ \(d-1\) のワイヤ3つの和でした。</p>
+\[ H(Y)=\tfrac32\log d, \qquad H(U)\le \log(d-1)+\tfrac32\log 3 \]
+<div class="tbl-wrap">
+<table class="t">
+<tr><th>\(d\)</th><th>カットランク（どちらも）</th><th>\(H(Y)\)</th><th>\(H(U)\) の上限</th><th>判定</th></tr>
+<tr><td>8</td><td>8</td><td>4.50</td><td>5.18</td><td>この上限では区別できない</td></tr>
+<tr><td>64</td><td>64</td><td>9.00</td><td>8.36</td><td>区別できる</td></tr>
+<tr><td>1024</td><td>1024</td><td>15.00</td><td>12.38</td><td>区別できる</td></tr>
+</table>
+</div>
+<p>\(d\) が大きくなるほど差は開きます。カットランクが全部同じでも、本物は偽物から作れません。</p>
+
+<h3>計算に使う規則</h3>
+<div class="tbl-wrap">
+<table class="t">
+<tr><th>規則</th><th>内容</th><th>言い換え</th></tr>
+<tr><td>移動</td><td>大きさ \(d\) の添字を距離 \(s\) だけ動かすと、\(H\) の変化は \(s\log d\) 以下</td><td>動かした分のワイヤ代で済む</td></tr>
+<tr><td>コピー</td><td>\(I\) の全員が読める \(d\) 値のラベルを、\(I'\) にも写すと、増加は \([\Delta(I\cup I')-\Delta(I)]\log d\) 以下</td><td>周が伸びた分だけ払う</td></tr>
+<tr><td>エントロピー</td><td>どの区画 \(T_j\) かを \(I\) で読めるなら、任意の確率 \(p\) で \(H(T)\ge \Delta(I)\,h(p)+\sum_j p_jH(T_j)\)</td><td>「どれか」を知っている情報量にも値段がつく</td></tr>
+</table>
+</div>
+<p class="small">\(h(p)=-\sum_j p_j\log p_j\) はシャノンのエントロピーです。3つとも、上の引用結果を認めたうえで本の中で証明されています。</p>
+
+<details>
+<summary>もう一歩：なぜ三角形の値は、ちょうど周の半分なのか</summary>
+<p><b>上から押さえる（\(3/2\) に近づく作り方）。</b> 三角形の各辺に大きさ \(n\) のワイヤを置き、AB、BC、CAのラベルを \(i, j, k\) とします。3項の等差数列を（定数列以外に）含まない、大きさ \(n^{1-o(1)}\) の集合 \(E\subseteq\{1,\dots,\lfloor n/3\rfloor\}\) をとります。こうした集合の存在はベーレンドの定理（1946）です。</p>
+<p>Bは \(j-i\in E\)、Cは \(k-j\in E\)、Aは \((k-i)/2\in E\) のときだけ残します。\((j-i)+(k-j)=k-i\) なので、3つの数は等差数列をなし、\(E\) の性質から全部等しくなります。すると3人とも同じ組 \((i,\,j-i)\) を知っています。その組の数は約 \(n^{2-o(1)}\) 通りです。</p>
+<p>3本の \(\log n\) ビットのワイヤから、ほぼ \(2\log n\) ビットの3人共有ができました。正三角形なら1ビットあたりの費用は \(3/2\) に近づきます。2節の作り方の費用2は、最善ではなかったのです。</p>
+<p><b>下から押さえる。</b> 三角形 \(T\) と、それを点対称に裏返した \(-T\) の費用は同じです。2つの図形を足し合わせる操作（ミンコフスキー和）を行うと、\(T+(-T)\) は、\(T\) の3辺を足し合わせた六角形になります。物差しの性質から、足した図形の費用は各費用の和以下で、線分を1本足すと費用はちょうどその長さだけ増えます。したがって \(2\times(\text{三角形の費用})\ge(\text{3辺の和})\) です。</p>
+</details>
+
+<!-- ================================================================ -->
+<h2 id="s6">6. 三角形を自分で選ぶ</h2>
+<p>テンソルの等式は平面のことを何も知らないので、どの配置でも成り立ちます。そこで、相手の主張がいちばん苦しくなる三角形を選びます。</p>
+<p>「\(D_{ABC}(d)\) を、ワイヤ3つの和で作れた。ワイヤの大きさはABが \(d^2\)、BCが \(d\)、CAが \(d\) だ」と誰かが言ったとします。</p>
+<p>正三角形で測ると、目標の費用は \(\frac32\log d\)、ABのワイヤだけで \(2\log d\) なので、矛盾は出ません。そこで高価なABを短くします。辺の長さを \(s_{AB},s_{BC},s_{CA}\) とし、比べやすいように周の半分を1、つまり \(s_{AB}+s_{BC}+s_{CA}=2\) にそろえます。和の規則から次を得ます。</p>
+\[ \log d \;\le\; \max(2s_{AB},\,s_{BC},\,s_{CA})\,\log d + \log 3 \]
+<p>最大値をできるだけ小さくするには、3つを等しくします。\(s_{AB}=\frac25,\ s_{BC}=s_{CA}=\frac45\) で、最大値は \(\frac45\) です。</p>
+\[ \log d \le \tfrac45\log d+\log 3 \quad\Longrightarrow\quad d\le 3^5=243 \]
+<p>\(d\) が243を超えたら、この主張は嘘だと分かります。\(d\le243\) なら作れる、という意味ではありません。証明の道具としての最善と、問題そのものの答えは別です。</p>
+<div class="box note">
+  <span class="box-title">つり合わせるだけでは失敗する場合</span>
+  <p>ワイヤの大きさが \(d^4, d^4, d\) のとき、同じように等しくすると辺の長さは \(\frac13,\frac13,\frac43\) になります。しかし \(\frac43 > \frac13+\frac13\) なので、こんな三角形はありません。周の半分を1にそろえたとき、三角形（つぶれたものを含む）として実現できるのは、<b>どの辺も1以下</b>の場合だけです。</p>
+</div>
+<p>手順は3つです。目標の費用を1にそろえ、競争相手の最大費用を最小にし、三角形不等式を確かめます。</p>
+<p>逆に、CをABのすぐそばに置くのが有効な場合もあります。\(|AB|=2\) の中点から高さ \(\eta\) だけ外すと、遠回り分は \(\sqrt{1+\eta^2}-1\approx\eta^2/2\) です。ごく小さな値ですが、\(n\) ビットあれば \(n\) 倍になります。12節のレオポルト予想の話では、この小さな差を積み上げます。</p>
+
+<!-- ================================================================ -->
+<h2 id="s7">7. 整数が登場する：2種類の誤差</h2>
+<p>ここまで整数は関係ありませんでした。ここから、数論とつながります。</p>
+<h3>整数には隙間がある</h3>
+<p>出発点は「整数 \(k\) が \(|k|\lt1\) なら \(k=0\)」という当たり前の事実です。実数はいくらでも0に近づけますが、整数は1で壁に当たります。</p>
+<p>これを \(\sqrt2\) を含む数に持ち上げます。整数 \(u,v\) で作った \(x=u+v\sqrt2\) には、\(\sqrt2\) の符号を変えた相方があります。</p>
+\[ x^+=u+v\sqrt2,\qquad x^-=u-v\sqrt2,\qquad x^++x^-=2u \]
+<p>足すと \(\sqrt2\) が消えて、<b>必ず偶数</b>になります。たとえば \(3+2\sqrt2\approx5.828\) と \(3-2\sqrt2\approx0.172\) の和は、ちょうど6です。この2つの値の見方をそれぞれ<b>埋め込み</b>、和を<b>トレース</b>と呼びます。</p>
+<p>だから、たとえば「\(x^+\) は1に近く、\(x^-\) は偶数に近い」ことは起こりません。どちらの誤差も \(1/4\) 未満だとすると、和は奇数から \(1/2\) 未満の距離にあるのに、実際は偶数だからです。片方の値が、もう片方を縛っています。</p>
+
+<h3>数をテンソルに置き換える</h3>
+<p>整数を並べた表 \(T_0, T_1\) から \(T^\pm=T_0\pm\sqrt2\,T_1\) を作り、次のように仮定します。</p>
+<ul>
+  <li>\(T^+\) は、費用の高い目標 \(Y\)（たとえば \(n\) ビットの3人共有、費用 \(\frac32n\)）に近い。</li>
+  <li>\(T^-\) は、費用の安い整数テンソル \(V\)（費用 \(n\) 以下）に近い。ただし \(V\) の成分は \(10^{1000}\) のように巨大でもよい。</li>
+</ul>
+<p>\(V\) が巨大でよいため、成分の大きさを比べる議論は役に立ちません。それでも \(T^++T^-=2T_0\) を使って \(Y\) について解くと、次の形になります。</p>
+\[ Y \;=\; \underbrace{-V}_{Z:\ \text{安い}} \;+\; \underbrace{2T_0}_{G:\ 2\text{で割れる}} \;+\; \underbrace{(Y-T^+)+(V-T^-)}_{L:\ \text{とても小さい}} \]
+<p>左辺は高価で、右辺の \(Z\) は安い。違いを埋めるのは、性質の異なる2つの誤差です。</p>
+<div class="tbl-wrap">
+<table class="t">
+<tr><th></th><th>何が小さいか</th><th>単独なら</th><th>困る点</th></tr>
+<tr><td>ノルム誤差 \(L\)</td><td>ふつうの大きさ</td><td>解析の近似として扱える</td><td>整数ではないので、割り算の余りの議論ができない</td></tr>
+<tr><td>整除誤差 \(G\)</td><td>2のべきで割ったときの余り</td><td>合同式として扱える</td><td>成分が巨大で、\(Z\) は \(Y\) に全然近くない</td></tr>
+</table>
+</div>
+<p>一般には、次の形を<b>二誤差分解</b>と呼びます。\(\|\cdot\|_F\) は全成分の2乗和の平方根（フロベニウスノルム）です。</p>
+\[ Y=Z+G+L,\qquad Z_i\in2^{-b}\mathbb Z,\quad G_i\in2^{q}\mathbb Z,\quad \|L\|_F\le\varepsilon\|Y\|_F \]
+<p>\(q\) は \(G\) が2で割れる回数、\(b\) は \(Z\) の分母に許すビット数、\(\varepsilon\) はノルム誤差の割合です。問いは一つです。<b>2種類の誤差を組み合わせれば、安い \(Z\) で高価な \(Y\) のふりができるでしょうか。</b></p>
+
+<!-- ================================================================ -->
+<h2 id="s8">8. ごまかしの行列と、分母の代償</h2>
+<p>まず、ごまかす側に立ちます。目標は \(r\) 次の単位行列 \(I_r\)（ランク \(r\)）、使うのはランク1の行列です。\(M=2^q\) として</p>
+\[ Z_{ij}=M^{\,i-j} = M^{i}\cdot M^{-j} \]
+<p>と置くと、行の番号だけの式と列の番号だけの式の積なので、ランクは1です。対角は1、対角より下は \(2^q\) で割れ、対角より上は \(2^{-q}\) 以下と小さい。つまり下側を \(G\)、上側を \(L\) に押しつければ、\(I_r=Z+G+L\) が成り立ちます。</p>
+
+<div class="card">
+  <div class="card-title">操作4：ランク1の行列に、単位行列のふりをさせる</div>
+  <div class="demo-row">
+    <label>行列の次数 r <input type="range" id="rr" min="2" max="6" step="1" value="3"> <span class="val" id="rrv"></span></label>
+    <label>精度 q <input type="range" id="qq" min="1" max="12" step="1" value="5"> <span class="val" id="qqv"></span></label>
+  </div>
+  <svg class="plot" id="d4" viewBox="0 0 440 300" role="img" aria-label="ランク1の行列Zの成分"></svg>
+  <div class="out" id="o4" aria-live="polite"></div>
+  <p class="small">表示は \(Z\) の成分です。橙のマス（対角より下）は \(G\) に、緑のマス（対角より上）は \(L\) に吸収させます。</p>
+</div>
+
+<p>\(q\) を上げると誤差はいくらでも小さくなります。では何を支払ったのでしょうか。右上の角を見ると \(2^{-q(r-1)}\) です。この小数を書くには、分母に \(b=q(r-1)\) ビット必要です。<b>精度 \(q\) を稼いだ分だけ、分母 \(b\) を使っています。</b>この代償は避けられない、というのが次の定理です。</p>
+
+<div class="box key">
+  <span class="box-title">定理（本で証明）：1つのカットで残るランク</span>
+  <p>\(Y\) を共有ラベルの積とし、二誤差分解 \(Y=Z+G+L\) が \(\varepsilon\lt1\) で成り立つとします。\(Y\) のランクが \(r\) であるカットで、\(Z\) のランク \(R\) は次を満たします。</p>
+  \[ R\;\ge\;(1-\varepsilon^2)\,r\;\frac{q-\log\bigl(1+\varepsilon/\sqrt{1-\varepsilon^2}\bigr)}{q+b} \]
+</div>
+<p>\(\varepsilon\) が小さく、\(b\) が \(q\) よりずっと小さければ、右辺はほぼ \(r\) です。ランクは落とせません。ごまかしの行列では \(q+b=qr\) なので、\(q\) が大きいとき右辺はほぼ1になり、実際のランク1と合います。</p>
+
+<details>
+<summary>証明の筋：1つの行列式を、上下から挟む</summary>
+<p>\(Y=I_r\) の場合を考えます。\(Z+G=I_r-L\) のランクを \(s\) とすると、\(L\) が小さいことから \(s\ge(1-\varepsilon^2)r\) です。0でない \(s\) 次の小行列式を1つ選び、値を \(\delta\) とします。\(R\le s\) の場合だけ見れば十分です。</p>
+<p><b>下から。</b> 各行を「\(Z\) の行 + \(G\) の行」に分けて展開します。\(Z\) の行を \(R\) 本より多く含む項は、行が線形従属なので0です。残る項は \(G\) の行を \(s-R\) 本以上含み、2で何度も割れます。0でない数が \(2^{qs-(q+b)R}\) の整数倍だと分かるので、\(|\delta|\ge2^{qs-(q+b)R}\) です。</p>
+<p><b>上から。</b> アダマールの不等式（行列式は各行の長さの積以下）と相加相乗平均の不等式により、\(|\delta|\le(1+\varepsilon\sqrt{r/s})^s\) です。</p>
+<p>対数を取って比べ、\(R\) について解くと定理になります。「割れる回数が多い0でない数は、小さくなれない」という7節の整数の隙間が、行列式を通して働いています。</p>
+<p class="small">\(s\ge(1-\varepsilon^2)r\) の理由：\(I_r-L\) がつぶすベクトル \(v\)（\((I_r-L)v=0\)）では \(Lv=v\) です。つぶす方向は \(r-s\) 次元あるので、その正規直交基底で測ると \(\|L\|_F^2\ge r-s\) です。\(\|L\|_F^2\le\varepsilon^2r\) と合わせると \(s\ge(1-\varepsilon^2)r\) になります。一般の共有ラベルの積では、カットで開いた行列が \(I_r\) のブロックの並びになるので、誤差がいちばん小さいブロックを1つ選んで同じ議論をします。</p>
+</details>
+
+<details>
+<summary>いちばん小さな例と、誤差が片方だけの場合</summary>
+<p><b>例。</b> \(Y=I_2\)、\(b=0\)、\(q=3\)、\(L=0\) とします。成分が整数の \(Z\) で、\(G=I_2-Z\) の成分がすべて8の倍数になるもののうち、ランク1のものはあるでしょうか。行列式を、各行を「\(Z\) の行 + \(G\) の行」に分けて4項に展開します。</p>
+<ul>
+  <li>\(Z\) の行を2本とも使う項は、\(Z\) のランクが1なので0。</li>
+  <li>\(Z\) の行1本、\(G\) の行1本の項は、\(G\) の行から8をくくり出せるので8の倍数。</li>
+  <li>\(G\) の行を2本使う項は64の倍数。</li>
+</ul>
+<p>合計は8の倍数のはずですが、\(\det(Z+G)=\det I_2=1\) です。矛盾なので、ランク1にはできません。上の証明は、この議論に分母（\(b\)）と小さい誤差（\(\varepsilon\)）を持ち込んだものです。</p>
+<p><b>整除誤差だけ。</b> \(Z\) が整数で \(Y-Z\) の成分がすべて偶数なら、\(b=0,\ q=1,\ \varepsilon=0\) を定理に入れて \(R\ge r\) です。2で割った余りが同じなら、どのカットでもランクは下がりません。</p>
+<p><b>ノルム誤差だけ。</b> \(G=0\) なら証明の前半だけで \(R\ge(1-\varepsilon^2)r\) が出ます。この場合、\(Z\) の成分は任意の実数でかまいません。この評価は改善できません。\(Y=I_5\) の \((1,1)\) 成分だけを0にした \(Z\) では、\(\varepsilon=1/\sqrt5\)、\(R=4\) で、下限 \((1-\frac15)\cdot5=4\) とちょうど一致します。</p>
+</details>
+
+<!-- ================================================================ -->
+<h2 id="s9">9. 二誤差定理</h2>
+<p>8節の結果はカット1つ分なので、3節の偽物 \(U\) のような足し合わせには弱いままです。5節の和に強い物差しと、8節の誤差への強さを合わせたものが、この理論の中心になる定理です。</p>
+<p>\(P(T)\) を、5節の条件を満たす平面の物差しすべてについての \(H(T)\) の上限とします。共有ラベルの積では \(P(Y)=w(Y)\) です。</p>
+<div class="box cited">
+  <span class="box-title">引用結果：平面の二誤差定理（[AT] 定理1.1）</span>
+  <p>共有ラベルの積 \(Y\) の二誤差分解 \(Y=Z+G+L\) に対し、</p>
+  \[ \alpha=\log(1+3\varepsilon),\qquad \beta=\frac{b}{b+q} \]
+  <p>と置きます。\(\alpha+\beta\lt1\) なら \(Z\ne0\) で、次が成り立ちます。</p>
+  \[ P(Z)\;\ge\;(1-\alpha-\beta)\,w(Y)\;-\;(\alpha+\beta)\,\mathrm{diam}(S)\log N_Y\;-\;\Delta(S)\log3 \]
+  <p>\(\mathrm{diam}(S)\) はサイト間の最大距離、\(N_Y\) は \(Y\) の全成分の個数（0も数える）です。</p>
+</div>
+<p>言っていることは、「<b>2種類の誤差が手を組んでも、\(Z\) はほぼ \(Y\) と同じだけ高価でなければならない</b>」です。割引は、ノルム誤差による \(\alpha\) と、分母の消費割合 \(\beta\) の2つで決まります。</p>
+
+<div class="box intuition">
+  <span class="box-title">なぜ \(1-\alpha-\beta\) なのか</span>
+  <p>\(n\) 個のコピー \((Z+G+L)^{\otimes n}\) を展開し、項ごとに \(Z,G,L\) が何回現れるかを見ます。</p>
+  <ul>
+    <li>\(L\) が \(\alpha n\) 回より（一定の割合だけ）多い項は、合計しても指数的に小さくなり、捨てられます。</li>
+    <li>\(G\) が \(\beta n\) 回より（一定の割合だけ）多い項は、2の高いべきで割れ、これも捨てられます。</li>
+  </ul>
+  <p>残る項では、\(Z\) が \(n\) 回のうちほぼ \(1-\alpha-\beta\) 以上の割合を占めます。だから \(Z\) が安ければ全体も安くなり、\(Y^{\otimes n}\) の高さと矛盾します。</p>
+</div>
+<details>
+<summary>完全な証明には、ほかに何が要るか（本の第10章）</summary>
+<p>1つの物差し \(H\) は、テンソルを0でない定数倍しても値が変わりません。つまり「小さい」ことを直接は感じ取れません。そこで [AT] は次の段階を踏みます。</p>
+<ol>
+  <li>上のように展開し、無視できる項を大きさと割り切れる回数で捨てる。</li>
+  <li>コピーをタイルとして \(m\times m\) の格子に並べて、つなぐ。外に出る添字は周の長さ（\(m\) に比例）なのに、誤差は面積（\(m^2\) に比例）の分だけ小さくなり、精度が足りるようになる。</li>
+  <li>つなぐ際に誤差のノルムが膨らまないよう、符号つきの置換をランダムに挟む。</li>
+  <li>この2種類の誤差を許した比較でも使える平面の物差しが存在することを、次元についての帰納法で示す。</li>
+</ol>
+<p>本では1の計算などが示され、4は引用されています。</p>
+</details>
+
+<h3>1ビットあたりの線の量</h3>
+<div class="box key">
+  <span class="box-title">定理（二誤差定理から本で導出）：漸近的なワイヤの下限</span>
+  <p>\(Y^{\otimes n}=Z_n+G_n+L_n\) で、\(\varepsilon_n\to0\)、\(b_n/q_n\to0\) とします。各 \(Z_n\) が、ワイヤの積から局所写像で作ったもの \(2^{o(n)}\) 個の和なら、使われたワイヤの積のうち最大の費用 \(c_n\) は</p>
+  \[ \liminf_{n\to\infty}\frac{c_n}{n}\ge w(Y) \]
+</div>
+<p>一辺1の正三角形で1ビットを共有するなら \(w(Y)=3/2\) です。近似を許し、膨大な数の和を許しても、どれかの項は \(\frac32n-o(n)\) ビット分のワイヤを使います。1節で3行の計算から出た \(3/2\) が、はるかに緩い条件のもとで残りました。</p>
+
+<div class="card">
+  <div class="card-title">操作5：業者の主張を検査する</div>
+  <p class="small">一辺1の正三角形で \(n\) ビットを3人に共有させる仕事を、「どの項も \(1.4n\) 本以下の2値ワイヤで、\(m\) 個の和と小さな誤差を使って近似した」と業者が主張しています。初期値は本の例です。</p>
+  <div class="demo-row">
+    <label>n <input type="range" id="v5n" min="100" max="5000" step="100" value="1000"> <span class="val" id="v5nv"></span></label>
+    <label>分母 b <input type="range" id="v5b" min="0" max="30" step="1" value="1"> <span class="val" id="v5bv"></span></label>
+    <label>整除 q <input type="range" id="v5q" min="1" max="300" step="1" value="99"> <span class="val" id="v5qv"></span></label>
+    <label>ノルム誤差 ε <input type="range" id="v5e" min="-6" max="-1" step="0.5" value="-3"> <span class="val" id="v5ev"></span></label>
+    <label>和の個数 m <input type="range" id="v5m" min="0" max="200" step="5" value="10"> <span class="val" id="v5mv"></span></label>
+  </div>
+  <svg class="plot" id="d5" viewBox="0 0 440 110" role="img" aria-label="下限と主張の位置"></svg>
+  <div class="out" id="o5" aria-live="polite"></div>
+  <p class="small">\(b\) を10にすると下限が1400を割り、「反証できない」に変わります。これは業者が正しいという意味ではなく、この不等式からは何も言えないという意味です。また、\(n\) を増やすと \(\log m\) の項の影響は薄まりますが、誤差 \(\alpha+\beta\) による割引の割合は変わりません。</p>
+</div>
+
+<!-- ================================================================ -->
+<h2 id="s10">10. 使ってみる：共役とスライスランク</h2>
+<h3>片方の顔が高価なら、もう片方も高価</h3>
+<p>7節の分解にそのまま当てはめます。\(Z=-V\) は整数なので \(b=0\)、\(G=2T_0\) は偶数なので \(q=1\)、よって \(\beta=0\) です。</p>
+<div class="box key">
+  <span class="box-title">定理（二誤差定理から本で導出）：\(\sqrt2\) の場合の移送</span>
+  <p>\(T_n^+\) が \(Y^{\otimes n}\) に、\(T_n^-\) が整数テンソル \(V_n\) に近く、どちらの誤差も \(o(\|Y^{\otimes n}\|_F)\) なら、\(\displaystyle\liminf_{n\to\infty} P(V_n)/n\ge w(Y)\) です。</p>
+</div>
+<p>\(V_n\) の成分がどれほど大きくても成り立ちます。巨大なテンソルでも、物差し \(P\) で見れば安いことがあります（全成分が \(10^{100}\) の行列のランクは1です）。大きさではなく<b>構造の複雑さ</b>で矛盾を出すところが、数の近似を扱う従来の議論との違いです。ただし、誤差は2つとも \(Y\) の大きさを基準に測る必要があります。</p>
+<p>より一般の数体では、トレースに掛ける調整用の数を工夫し、近似のパラメータをまとめて扱う「一様な証明書」を使います（[AT] 定理16.4、16.7）。</p>
+
+<h3>少ないスライスで対角を作れるか</h3>
+<p><b>スライス</b>とは、「1人のベクトル × 残り2人の行列」の形のテンソルです。どの1人を選ぶかは3通りあります。テンソルをスライスの和で書くときの最小個数を<b>スライスランク</b> \(\mathrm{sr}\) と呼びます。3節の \(U\) はカットランクが \(d\) でも、スライスランクは3以下です。</p>
+<p>\(Y=D_{ABC}(d)\) を、誤差つきの \(Z\) で近似するとき、\(Z\) には何枚のスライスが要るでしょうか。一辺1の正三角形で、上下から挟みます。</p>
+<p><b>上から。</b> Aのベクトルを選んだスライスが \(k\) 枚あるとします。何枚目かを表す番号は、AとBだけが知っていれば足ります。Bが行列を担当し、Cには列番号だけを送ればよいからです。必要なのはABの大きさ \(k\) のワイヤと、BCの大きさ \(d\) のワイヤです。3通りの向きを足して</p>
+\[ P(Z)\le \log d+\log \mathrm{sr}(Z)+\tfrac32\log3 \]
+<p>番号を全員に配ると \(\log\mathrm{sr}(Z)\) の係数が \(3/2\) になります。2人で済ませたので1になりました。</p>
+<p><b>下から。</b> 二誤差定理に \(w(Y)=\frac32\log d\)、\(N_Y=d^3\) を入れます。\(t=\alpha+\beta\) と書いて2つを比べると、次を得ます。</p>
+<div class="box key">
+  <span class="box-title">定理（二誤差定理から本で導出）：スライスランクの下限</span>
+  \[ t\lt1 \;\Longrightarrow\; \mathrm{sr}(Z)\;\ge\;\tfrac1{27}\,d^{\,1/2-9t/2} \]
+</div>
+<p>誤差が0へ向かうなら、ほぼ \(\sqrt d\) 枚が必要です。誤差がまったくない場合の正確な値は \(d\) なので、この下限は最善ではありません。鋭さを犠牲にして、2種類の誤差への強さを得ています。</p>
+
+<!-- ================================================================ -->
+<h2 id="s11">11. すべての素数を同時に見る</h2>
+<p>ここまで使ったのは、2で割れる回数だけでした。abc予想のような問題では、たくさんの素数を同時に扱う必要があります。</p>
+<h3>素数ごとの大きさ</h3>
+<p>素数 \(p\) で何回割れるかを \(v_p(x)\) とし（分母にあれば負）、\(|x|_p=p^{-v_p(x)}\) と定めます。<b>\(p\) でたくさん割れる数ほど、\(p\) から見ると小さい</b>わけです。ふつうの絶対値は \(|x|_\infty\) と書き、\(\infty\) と各素数を<b>座</b>と呼びます。</p>
+<div class="box key">
+  <span class="box-title">定理（本で証明）：積公式</span>
+  <p>0でない有理数 \(x\) について、すべての座での大きさの対数を足すと0になります。</p>
+  \[ \log|x|_\infty+\sum_{p}\log|x|_p=0 \]
+</div>
+<p>\(40=2^3\cdot5\) なら、\(\log40-3-\log5=0\) です。素因数分解を対数で書いただけの式ですが、「ある座で小さければ、別の座で大きくなる」という収支を表します。7節の整数の隙間も、ここから出ます。0でない整数はどの素数から見ても大きさ1以下なので、\(\infty\) では1以上でなければなりません。</p>
+
+<div class="card">
+  <div class="card-title">操作6：有理数の収支を見る</div>
+  <div class="demo-row">
+    <label>分子 <input type="number" id="nu" min="1" max="100000" value="40"></label>
+    <label>分母 <input type="number" id="de" min="1" max="100000" value="1"></label>
+  </div>
+  <svg class="plot" id="d6" viewBox="0 0 440 240" role="img" aria-label="座ごとの大きさの対数の棒グラフ"></svg>
+  <div class="out" id="o6" aria-live="polite"></div>
+</div>
+
+<h3>テンソルの高さ</h3>
+<p>テンソルでも、\(\infty\) ではフロベニウスノルム、素数 \(p\) では成分の \(|\cdot|_p\) の最大値を大きさ \(F_v(T)\) とし、対数を足します。有理数成分の場合、これを<b>高さ</b>と呼びます。</p>
+\[ \mathrm{ht}(T)=\sum_v\log F_v(T)\;\ge 0 \]
+<p>積公式により、全体を定数倍しても高さは変わりません。計算は簡単で、分母を払い、公約数で割って得た整数の表のノルムの対数です。\((3/5,4/5)\) なら \((3,4)\) に直して \(\log5\) です。高さは、表を書くのに必要な算術的な複雑さに当たります。</p>
+
+<h3>高さは「安く見える」ことの予算になる</h3>
+<p>行列 \(\mathrm{diag}(1,p^m)\) のランクは2ですが、\(p\) で割った余りで見るとランク1に落ちます。このような素数ごとの見かけの低下は、いくらでも許されるわけではありません。</p>
+<div class="box key">
+  <span class="box-title">定理（本で証明）：整数行列のアデール比較</span>
+  <p>ランク \(k>0\) の整数行列 \(T\) を、整数の可逆な行・列操作で対角 \(d_1,\dots,d_k\) に直します（スミス標準形）。任意の \(\lambda>0\) で</p>
+  \[ \sum_p\log\frac{k}{\sum_{j=1}^k|d_j|_p^{\lambda}}\;\le\;\lambda\log\|T\|_F \]
+</div>
+<p>左辺の各項は、素数 \(p\) から見てランクがどれだけ落ちて見えるかを表します。<b>全素数での落ち込みの合計は、行列の大きさで決まる予算を超えられません。</b>証明は、相加相乗平均の不等式、積公式、アダマールの不等式をつなぐだけです。</p>
+<div class="box note">
+  <span class="box-title">例：2つの場合で確かめる</span>
+  <p><b>1行1列。</b> \(T=(n)\) なら \(k=1\)、\(d_1=n\) で、左辺の \(p\) の項は \(\lambda\,v_p(n)\log p\) です。全素数で足すと \(\lambda\log|n|\) で、右辺と等しくなります。1行1列では、この不等式は積公式そのものです。</p>
+  <p><b>\(T=\mathrm{diag}(1,2)\)、\(\lambda=1\)。</b> \(p=2\) では \(|1|_2+|2|_2=\frac32\) なので項は \(\log\frac{2}{3/2}=\log\frac43\approx0.415\)、ほかの素数では \(|1|_p+|2|_p=2\) で項は0です。右辺は \(\log\sqrt{1^2+2^2}=\log\sqrt5\approx1.161\) で、不等式は成り立っています。</p>
+</div>
+<p>3階以上のテンソルにはスミス標準形がありません。そこで、次の結果が引用されます。</p>
+<div class="box cited">
+  <span class="box-title">引用結果：アデール比較（[AC] 定理A.1 の一部）</span>
+  <p>実埋め込みを持たない数体の上で、ある大域的な物差し \(H\) があり、各 \(\lambda>0\) に対して、座ごとのランダムな物差し \(P_v\) が存在します。0でないすべてのテンソル \(T\) について</p>
+  \[ P_v(T)\le H(T)+\lambda\log F_v(T),\qquad \sum_v n_v\bigl(\mathbb E P_v(T)-H(T)\bigr)\ge0 \]
+  <p>ここで \(n_v\) は座の重みです。この \(P_v\) は、9節の上限 \(P\) とは別のものです。</p>
+</div>
+<p>2つを合わせると、各座での落ち込み \(g_v=H(T)+\lambda\log F_v(T)-P_v(T)\) の合計について \(\sum_v n_v\,\mathbb E g_v\le\lambda\,\mathrm{ht}(T)\) が出ます。高さの小さいテンソルは、多くの座で同時に安く見えることができません。</p>
+
+<h3>座ごとに違う近似を選ぶ</h3>
+<p>abc予想への応用で鍵になるのが、次の考え方です。テンソル \(X\) を「小さな誤差 \(E_v\) + 単純なもの \(Y_v\)」に分けるとき、<b>分け方を座ごとに変えてよい</b>とします。2から見て小さい誤差と、3から見て小さい誤差は、別のものだからです。</p>
+<p>本では、上の引用結果をもとに次を示します。誤差の大きさの対数を全座で足して十分に負なら、適切な条件のもとで</p>
+\[ H(X)\le\max_v H(Y_v)+(\text{定数}) \]
+<p>この定数は、<b>分け方の候補がいくつあっても変わりません</b>。候補の数を \(N\) として \(\log N\) の追加費用がかかると、次節のabcの議論は成り立たなくなります。</p>
+<p class="small">1つの誤差 \(E\) を全部の座で使い回すと、合計は高さ \(\mathrm{ht}(E)\ge0\) なので、負にはなりません。座ごとに切り替えるから負にできます。</p>
+
+<details>
+<summary>補足：\(p\) 進数とアデール（座をまとめて扱う古典的な言葉）</summary>
+<p><b>\(p\) 進数。</b> 有理数を \(|\cdot|_\infty\) で完備化すると実数 \(\mathbb R\) になります。同じことを \(|\cdot|_p\) で行った体が \(\mathbb Q_p\) です。0でない元は \(\sum_{j\ge j_0}a_jp^j\)（\(0\le a_j\le p-1\)）と1通りに書け、展開は \(p\) の<b>高い</b>べきの方へ無限に続きます。\(p\) の高いべきは、\(p\) から見て小さいからです。たとえば \(\mathbb Q_2\) では</p>
+\[ 1+2+4+\dots+2^{n-1}=2^n-1,\qquad |(2^n-1)-(-1)|_2=2^{-n}\to0 \]
+<p>なので、\(1+2+4+\dots=-1\) です。\(|x|_p\le1\) の元を \(p\) 進整数と呼び、全体を \(\mathbb Z_p\) と書きます。すべての \(p\) で \(\mathbb Z_p\) に入る有理数は整数です。</p>
+<p><b>アデール。</b> 実数1つと、素数ごとの \(p\) 進数を並べた列 \((x_\infty;x_2,x_3,x_5,\dots)\) で、有限個を除いて \(x_p\in\mathbb Z_p\) となるものをアデールと呼びます。有理数 \(r\) は \((r;r,r,\dots)\) として入ります。\(r=5/12\) なら \(|r|_\infty=\frac5{12}\)、\(|r|_2=4\)、\(|r|_3=3\)、\(|r|_5=\frac15\) で、全部掛けると1です。成分がすべて0でなく、有限個を除いて \(|x_p|_p=1\) のものはイデールと呼ばれ、積公式は「0でない有理数のイデールとしての大きさは1」と言い換えられます。</p>
+<p>整数が実数の中にとびとびに並ぶのと同じように、有理数はアデールの中にとびとびに並びます。どのアデールも「有理数 + 端数（実数成分は \([0,1)\)、\(p\) 進成分はすべて \(\mathbb Z_p\)）」と1通りに書けます。</p>
+<p><b>ゼータ関数との関係。</b> \(\mathbb Z_p\setminus\{0\}\) を殻 \(p^k\mathbb Z_p^\times\)（\(|x|_p=p^{-k}\)）に分け、掛け算で不変な測り方で積分すると、</p>
+\[ \int_{\mathbb Z_p\setminus\{0\}}|x|_p^{\,\sigma}\,d^\times x=1+p^{-\sigma}+p^{-2\sigma}+\dots=\frac1{1-p^{-\sigma}} \]
+<p>と、ゼータ関数のオイラー因子が出ます（\(\sigma\) は複素変数で、ここでは実部が正）。実数の座ではガウス関数の積分がガンマ因子を与え、全部の座で掛け合わせると \(\pi^{-\sigma/2}\Gamma(\sigma/2)\zeta(\sigma)\) になります。有理数がアデールの中にとびとびに並ぶことから、関数等式が出ます（岩澤、テイト、1950年ごろ）。</p>
+<p class="small">この補足は、学習用ノート（文献の [入門]）の付録Aにもとづきます。ノート自身が断っているとおり、アデール比較定理の証明がこの古典的な理論をどこまで直接使うかは確認されていません。名前と考え方の対応として読んでください。</p>
+</details>
+
+<!-- ================================================================ -->
+<h2 id="s12">12. 応用の見取り図</h2>
+<div class="box note">
+  <span class="box-title">この節の読み方</span>
+  <p>以下は、プレプリントが主張する証明の骨組みを、本と学習用ノート（[入門]）が簡単な模型で紹介したものです。どちらも長い構成や評価を省いており、証明の全体を載せてはいません。ここでは「なぜ三角形がこの問題に関係するのか」だけを読み取ってください。</p>
+  <p>ステパノフの方法、ヴァンデルモンド行列式の割り切れ方、メーソン・ストザーズの定理、体の上の微分の計算のように、プレプリントに頼らず確かめられる命題は青い枠に入れました。ビール予想と多冪数の話は、[入門] が原稿の序文と一部の章をもとに紹介したもので、本には含まれていません。</p>
+</div>
+<p>どの応用も、同じ型の背理法です。</p>
+<ol>
+  <li>予想が破れていると仮定する。</li>
+  <li>その破れから、特別なテンソルを作る。</li>
+  <li>幾何から「このテンソルは高価だ」という下限を出す。</li>
+  <li>算術から「このテンソルは安い」という上限を出す。2つが食い違う。</li>
+</ol>
+<div class="tbl-wrap">
+<table class="t">
+<tr><th>予想</th><th>仮定する破れ</th><th>幾何からの下限</th><th>算術からの上限</th></tr>
+<tr><td>レオポルト、グロス・クズミン</td><td>\(p\) 進対数の間の多項式関係</td><td>1ビットずつ検査する人の遠回り分</td><td>検査に関わらない区画の節約＋二誤差定理</td></tr>
+<tr><td>abc</td><td>極端な三つ組 \(a+b=c\) の列</td><td>隠れた位置を当てる利得 \(\frac12\log N\)</td><td>3つの探り行列＋座ごとの選択</td></tr>
+<tr><td>リーマン</td><td>臨界線を外れた零点による素数の偏り</td><td>独立な桁を明かす利得</td><td>合同式＋アデール比較</td></tr>
+<tr><td>シャヌエル、奇数ゼータ値</td><td>周期積分の間の予期しない関係</td><td>軌道に沿った平均消滅次数</td><td>フィルトレーションの同時比較</td></tr>
+<tr><td>ビール、多冪数</td><td>共通の素因数のない冪の和、3つ並んだ多冪数</td><td>素数ごとに読める情報の合計</td><td>同時アデール比較から出る高さの不等式</td></tr>
+</table>
+</div>
+
+<h3>レオポルト予想：検査員を道の外に立たせる</h3>
+<p>レオポルト予想は、数体の単数から作る \(p\) 進対数の行列が、最大のランクを持つという予想です。ランクが落ちれば行列式が0になり、対数の間に多項式関係が生まれます。[LG] は、独立な \(p\) 進対数の間にそのような関係はないと主張します。</p>
+<p>幾何の部分はこうです。AからBへ \(n\) ビットの語を送り、\(j\) 番目のビットを検査員 \(C_j\) にも読ませます。すると費用は、ビットごとに遠回り分 \(g(C_j)\) だけ増えます（操作1の量です）。一方、仮定した関係からは、検査に関わらない部分の多いテンソルが得られ、遠回り分の一部を節約できるといいます。1件の節約はわずかでも、テンソル積を何重にも取れば増えます。二誤差定理が許す誤差では、その節約を説明できません。</p>
+
+<h3>abc予想：隠れた位置を当てる</h3>
+<p>この小節だけ、\(a,b,c\) は互いに素な正の整数で \(a+b=c\) を満たすものとします。\(\mathrm{rad}(x)\) は \(x\) の相異なる素因数の積です。</p>
+<div class="box cited">
+  <span class="box-title">abc予想（[ABC] が証明を主張）</span>
+  <p>任意の \(\varepsilon>0\) に対し定数 \(K_\varepsilon\) があって、互いに素な正の整数 \(a+b=c\) はすべて \(c\le K_\varepsilon\,\mathrm{rad}(abc)^{1+\varepsilon}\) を満たす。</p>
+</div>
+<p>足し算でつながった3数が、そろって「同じ素数で何度も割れる」ことは難しい、という内容です。たとえば \(3+125=128\) は \(3+5^3=2^7\) で、\(\mathrm{rad}=30\) と小さい珍しい例です。</p>
+<p>\(\log c/\log\mathrm{rad}(abc)\) を三つ組の<b>品質</b>と呼ぶと、予想は「品質が \(1+\varepsilon\) を超える三つ組は有限個」と言い換えられます。</p>
+<div class="tbl-wrap">
+<table class="t">
+<tr><th>\(a+b=c\)</th><th>\(\mathrm{rad}(abc)\)</th><th>品質</th></tr>
+<tr><td>\(1+2=3\)</td><td>6</td><td>0.613</td></tr>
+<tr><td>\(5+27=32\)</td><td>30</td><td>1.019</td></tr>
+<tr><td>\(1+8=9\)</td><td>6</td><td>1.226</td></tr>
+<tr><td>\(3+125=128\)</td><td>30</td><td>1.427</td></tr>
+<tr><td>\(2+3^{10}\cdot109=23^5\)</td><td>\(2\cdot3\cdot109\cdot23\)</td><td>1.630</td></tr>
+</table>
+</div>
+<p>指数 \(1+\varepsilon\) の \(\varepsilon\) は0にできません。\(a=1\)、\(c=3^{2^j}\)、\(b=c-1\) とすると、\(b\) は \(2^{j+2}\) で割れるので \(\mathrm{rad}(b)\le 2b/2^{j+2}\) となり、\(c/\mathrm{rad}(abc)\ge2^{j+1}/3\) はいくらでも大きくなります。</p>
+
+<div class="box key">
+  <span class="box-title">定理（古典的、[入門] で証明）：メーソン・ストザーズの定理</span>
+  <p>複素数係数の多項式 \(f_a+f_b=f_c\) で、どの2つも共通の根を持たず、少なくとも1つは定数でないとします。\(f_af_bf_c\) の相異なる根の個数を \(n_0\) とすると、</p>
+  \[ \max(\deg f_a,\deg f_b,\deg f_c)\le n_0-1 \]
+</div>
+<p>多項式では、次数が「大きさ」、相異なる根の個数が「根基」の役をします。証明の鍵は \(\mathcal W=f_a'f_b-f_af_b'\) です。\(f_b=f_c-f_a\) を代入すると \(\mathcal W=f_a'f_c-f_af_c'\) とも書けるので、3つのどれを使っても表せます。\(\mathcal W\ne0\) です（\(\mathcal W=0\) なら \(f_a/f_b\) が定数になり、互いに素なことから全部が定数になる）。</p>
+<p>\(f_a\) の \(\mu\) 重根は、\(f_a\) も \(f_a'\) も \((t-\alpha)^{\mu-1}\) で割れるので、\(\mathcal W\) の \(\mu-1\) 重以上の根になります。\(f_b\)、\(f_c\) の根も同じです。足すと \(\deg\mathcal W\ge\deg f_a+\deg f_b+\deg f_c-n_0\) です。一方 \(\deg\mathcal W\le\deg f_a+\deg f_b-1\) なので、\(\deg f_c\le n_0-1\) が出ます。ほかの2つも同様です。</p>
+<p>例：\(t^2+(2t+1)=(t+1)^2\) では次数の最大が2、相異なる根は \(0,-\tfrac12,-1\) の3個で、等号です。\(\mathcal W=2t(2t+1)-2t^2=2t(t+1)\) には、2重根 \(0\) と \(-1\) が1重根として記録されています。整数には微分がないので、この証明はそのままでは使えません。</p>
+<p>互いに素なので、1つの素数は \(a,b,c\) のうち高々1つしか割りません。そこで素数ごとに都合のよい1つを選ぶと、重複した割り切れ方をすべて回収できます。11節の「座ごとに違う近似を選ぶ」の出番です。</p>
+<p>次に、\(N\) 個の枠のどこか1つに特別な成分を隠したテンソルを考えます。\(N=3\) なら次のとおりで、左の \(k\) が正解の位置です。</p>
+<div class="tbl-wrap">
+<table class="t">
+<tr><th>正解 \(k\)</th><th>枠1</th><th>枠2</th><th>枠3</th><th>「2番だ」と推測して枠2を検査</th></tr>
+<tr><td>1</td><td><b>特別</b></td><td>ふつう</td><td>ふつう</td><td>消える</td></tr>
+<tr><td>2</td><td>ふつう</td><td><b>特別</b></td><td>ふつう</td><td><b>残る</b></td></tr>
+<tr><td>3</td><td>ふつう</td><td>ふつう</td><td><b>特別</b></td><td>消える</td></tr>
+</table>
+</div>
+<p>推測をワイヤで2人に配ると、費用は \(\log N\) です。検査のあとに残るのは正しい推測だけなので、推測を持つ2人と正解を持つ1人の、3人の共有ラベル \(D_{ABC}(N)\) ができます。その費用は \(\frac32\log N\) です。差の \(\frac12\log N\) は、隠した位置のテンソルが持っていたことになります。</p>
+<p>算術の側では、極端な三つ組を使うと、このテンソルの余分な費用が \(N\) によらない定数で済むと主張します。\(N\) を大きくすれば矛盾です。これは簡単な模型で、[ABC] の本来の議論では4つ目のサイトや近似誤差の制御が加わります。</p>
+<p>[入門] は、算術の側の勘定を次のように説明しています。\(H_c=\log c\)、\(R_c=\log\mathrm{rad}(abc)\) と書きます。仮に、0でない整数 \(N'\) に \(a,b,c\) それぞれ向けの3通りの表示があり、\(a\) 向けの表示からは \(\log|N'|\le\frac12(H_c+\log a)\) 程度が、\(x=a,b,c\) 向けの表示からは \(N'\) が \(\sqrt{x/\mathrm{rad}(x)}\) 程度で割れることが分かるとします（規格化は省略）。積公式の両辺を比べると、合計はおよそ \(\frac12(R_c-H_c)\) です。\(R_c\le(1-\eta)H_c\) ならこれは負で、0でない整数の積公式（収支0）に反します。実際には3通りの表示は3つの別々の整数行列（探り行列）なので、1つずつでは積公式がそれぞれ成り立つだけです。3つを1つのテンソルにまとめて11節のアデール比較を当てると、座ごとのいいとこ取りが合算できるようになります。</p>
+<div class="box cited">
+  <span class="box-title">引用結果：有効なabc定理（[ABC] 定理A として主張、[入門] による）</span>
+  <p>\(\varepsilon>0\) に対し \(N_\varepsilon=1+\lceil1/\varepsilon\rceil\) と置きます。互いに素な正の整数 \(a+b=c\) はすべて \(c\le\max\bigl(\mathrm{tow}_6(10^{15}N_\varepsilon),\ \mathrm{rad}(abc)^{1+\varepsilon}\bigr)\) を満たす。ここで \(\mathrm{tow}_0(t)=t\)、\(\mathrm{tow}_{j+1}(t)=2^{\mathrm{tow}_j(t)}\) です。</p>
+</div>
+<p>2を6段積み上げる塔なので定数は想像を絶する大きさですが、有限で、明示されています。例外が有限個と分かることと、どこまで探せばよいかが分かることは別です。ただし、上限が巨大なら全部を調べることはできません。[ABC] は、別の経路として、3点 \(0,1,\infty\) に印をつけた直線上の高さの不等式（ヴォイタ予想の有効版）からもabc予想を導くと述べています。</p>
+
+<h3>リーマン予想：1桁分の情報が新しいかどうか</h3>
+<p>ゼータ関数の零点が臨界線から外れていると、素数の分布に偏りが出ます。[RH] は、この偏りが「値を追加で明かしても情報はほとんど増えない」という上限を強いると主張します。一方で、明かした桁が確かに新しい情報になる例を作り、矛盾を導きます。</p>
+<p>[入門] によると、手本は有限体上の曲線の点を数えるステパノフの方法（1969年、ボンビエリが1973年に一般の曲線向けに整理）です。会場の出席者を直接数える代わりに、全員に \(m\) 回ずつ署名してもらう、というたとえで説明されています。署名欄が \(D'\) 個しかなければ、出席者は \(D'/m\) 人以下です。</p>
+<div class="box key">
+  <span class="box-title">命題（[入門] で証明）：重複度つきの零点の数え上げ</span>
+  <p>0でない多項式 \(f\) が、相異なる \(\ell\) 個の点でそれぞれ \(m\) 重以上の零点を持つなら、\(m\ell\le\deg f\) です。</p>
+</div>
+<p>\(f\) は \((t-a_1)^m\cdots(t-a_\ell)^m\) で割り切れるからです。たとえば5で割った余りの世界では、フェルマーの小定理から \(t^5-t\) がすべての元0〜4を根に持ちます。\((t^5-t)^m\) に命題を使うと \(m\ell\le5m\)、つまり元は5個以下です。直線では当たり前ですが、同じ発想を一般の曲線に使うと、\(\mathbb F_Q\) 上の種数 \(g\) の曲線の点の個数が \(Q+(2g+1)\sqrt Q\) 以下だと分かります（適当な条件のもとで）。これが曲線のリーマン予想の核心です。</p>
+<p>この方法を整数へ移す辞書が次の表です。</p>
+<div class="tbl-wrap">
+<table class="t">
+<tr><th>たとえ</th><th>有限体上の曲線</th><th>整数</th></tr>
+<tr><td>出席者</td><td>有理点</td><td>素数 \(p\le x\)</td></tr>
+<tr><td>署名用紙</td><td>0でない関数 \(f\)</td><td>0でない整数 \(n\)</td></tr>
+<tr><td>1人の署名回数</td><td>その点での零点の位数 \(\ge m\)</td><td>\(p^m\) で割れる</td></tr>
+<tr><td>署名欄の数</td><td>極の次数</td><td>大きさ \(\log|n|\)</td></tr>
+<tr><td>欄が足りる理由</td><td>零点の次数 = 極の次数</td><td>積公式</td></tr>
+</table>
+</div>
+<p>積公式から、\(x\) 以下のすべての素数 \(p\) で \(p^m\) で割れる0でない整数 \(n\) は \(\sum_{p\le x}m\log p\le\log|n|\) を満たします。問題は、そのような \(n\) を1つの整数として作ることです。曲線では \(t^Q-t\) が全点で消えましたが、整数では \(y^p-y\) が \(p\) の倍数になるのは素数ごとに別の数です。</p>
+<div class="box key">
+  <span class="box-title">命題（[入門] で証明）：ヴァンデルモンド行列式の割り切れ方</span>
+  <p>相異なる整数 \(y_0,\dots,y_x\) から作る \(n=\det(y_i^{\,j})_{0\le i,j\le x}\) は、どの素数 \(p\) でも \(\sum_{j=1}^{x}\lfloor j/p\rfloor\) 回以上割れます。</p>
+</div>
+<p>\(j=kp+s\)（\(0\le s\lt p\)）と書き、\(y^j\) の列を \(y^s(y^p-y)^k\) の列に取り替えます。展開すると \(y^j\) に低い次数の列の何倍かを足し引きした形なので、行列式は変わりません。新しい列はフェルマーの小定理で \(p^k\) で割れます。<b>行列式は1つなのに、素数ごとに別の列の取り替えをしてよい</b>点が、11節の「座ごとに違う近似を選ぶ」と同じ構造です。</p>
+<p>例：\(y_i=0,1,2,3,4\) では \(n=1!\cdot2!\cdot3!\cdot4!=288=2^5\cdot3^2\) です。保証は \(p=2\) で \(0+1+1+2=4\) 回、\(p=3\) で2回です。\(y_i=i\) として勘定すると \(\sum_{p\le x}\sum_{j\le x}\lfloor j/p\rfloor\log p\le\log n\le\binom{x+1}2\log x\) となり、左辺の内側の和はおよそ \(x^2/(2p)\) なので、両辺を \(\binom{x+1}{2}\) で割ると \(\sum_{p\le x}(\log p)/p\le\log x+O(1)\)（メルテンスの定理の上半分）が出ます。</p>
+<p>[入門] によれば、[RH] の骨格はこうです。予想が破れていると、臨界線の外の零点から、固定した素数 \(p_0\) について「対数的な長さは \(\log p_0\) なのに、そこに入る素数の重みつきの和は \(\log p_0+\epsilon_0\)」という区間の集まりが作れます。各素数を重複度 \(m\) で数え、使う整数を \(p_0^{\,m+A}\) 未満にとると</p>
+\[ m(\log p_0+\epsilon_0)\;\le\;(m+A)\log p_0\quad\Longrightarrow\quad m\,\epsilon_0\le A\log p_0 \]
+<p>となり、主要項 \(m\log p_0\) が打ち消し合います。曲線で重複度 \(m=\sqrt Q\) を使い、点の個数を \(Q+\Delta_Q\) と書いて \(m(Q+\Delta_Q)\le mQ+(2g+1)Q\) から \(\Delta_Q\le(2g+1)\sqrt Q\) を得るのと同じ形です。\(m\epsilon_0\to\infty\) となるように区間を選べるので、\(A\) をゆっくり大きくすれば矛盾します。ここでテンソルが要るのは、「\(f\ne0\)」にあたる条件を「ランクが増えること」で表すためです。その様子を、次の桁の模型で見ます。</p>
+<p>桁の話は小さな模型で分かります。素数 \(p_0\) を取り、\(0\le u\lt p_0^m\) と、桁 \(v,b'\in\{0,\dots,p_0-1\}\) を独立に動かし、\(y=u+p_0^m v\) とします。\(u\) と補助の桁を知ったあとで、\(y\) は新しい情報でしょうか。</p>
+<div class="tbl-wrap">
+<table class="t">
+<tr><th>先に教える補助の桁</th><th>\(v\) は分かるか</th><th>\(y\) を明かして増える情報</th></tr>
+<tr><td>\(v\) そのもの</td><td>分かる</td><td>0ビット</td></tr>
+<tr><td>\(v-b'\) を \(p_0\) で割った余り</td><td>\(b'\) が未知なので分からない</td><td>\(\log p_0\) ビット</td></tr>
+</table>
+</div>
+<p>補助の桁が取る値の個数は、どちらも \(p_0\) 通りで同じです。違うのは、残りの情報との関係です。補助データを別々のサイトに置くのは、1か所に集めると \(v\) が分かってしまうからです。平面の物差しは、どのデータが同じ場所で読めるかを区別できます。</p>
+
+<h3>シャヌエル予想と奇数ゼータ値：関係は軌道全体に広がる</h3>
+<p>シャヌエル予想は、\(\mathbb Q\) 上線形独立な複素数 \(z_1,\dots,z_m\) について、\(z_1,\dots,z_m,e^{z_1},\dots,e^{z_m}\) のうち少なくとも \(m\) 個が代数的に独立だという予想です。\(z_1=1,\ z_2=i\pi\) とすれば、\(e\) と \(\pi\) の代数的独立性が出ます。</p>
+<p>対数は \(\int du/u\) という積分（周期）で書けます。原点を1周するたびに値は \(2\pi i\) 増えるので、1つの値の背後には、たくさんの値が控えています。1点で成り立つ関係が、こうした<b>軌道全体</b>で成り立つと示せれば、多項式はほとんどの場合0になるしかありません。</p>
+<p>[MO] は、関係が軌道に広がることを、多項式が「何次まで消えるか」の平均を使って示すと主張します。\(r\) 次元の空間に次数 \(N\) まで消える直線が残ると、平均消滅次数は \(N/r\) 以上になります。\(N\) によらない上限をアデール比較で示せば、そのような直線は残れません。[OZ] は同じ道具から、\(\pi,\zeta(3),\zeta(5),\zeta(7),\dots\) の代数的独立性を主張します。</p>
+
+<p><b>微分で言い換える。</b> [入門] は、[SC] が予想を次の形で証明すると紹介しています。\(\mathbb C\) の上の<b>微分</b>とは、\(\partial(x+y)=\partial x+\partial y\)、\(\partial(xy)=x\,\partial y+y\,\partial x\) を満たす写像 \(\partial:\mathbb C\to\mathbb C\) です（連続性は求めません）。</p>
+<div class="box key">
+  <span class="box-title">命題（[入門] で証明）：代数的数は微分で消える</span>
+  <p>どの微分 \(\partial\) でも、代数的数 \(y\) について \(\partial y=0\) です。また \(\Lambda_\partial(z)=\partial z-\partial(e^z)/e^z\) は \(\Lambda_\partial(z+z')=\Lambda_\partial(z)+\Lambda_\partial(z')\) を満たし、有理数倍を保ちます。</p>
+</div>
+<p>前半は、\(\partial1=\partial(1\cdot1)=2\,\partial1\) から \(\partial1=0\)、和と積の規則から有理数で0、最小多項式 \(P\) に当てて \(P'(y)\,\partial y=0\)、重根がないので \(P'(y)\ne0\)、という順です。後半は \(e^{z+z'}=e^ze^{z'}\) に積の規則を当てます。\(\Lambda_\partial\) は、関数の微分なら成り立つ連鎖律 \((e^z)'=e^zz'\) からのずれを測る量です。</p>
+<div class="box cited">
+  <span class="box-title">引用結果：微分の独立性（[SC] 定理1.5 として主張、[入門] による）</span>
+  <p>\(z_1,\dots,z_m\) が \(\mathbb Q\) 上線形独立なら、どんな \(c_1,\dots,c_m\in\mathbb C\) にも、\(\Lambda_\partial(z_j)=c_j\)（すべての \(j\)）を満たす微分 \(\partial\) が存在する。</p>
+</div>
+<p>ここから予想が出るのは初等的です。\(K=\mathbb Q(z_1,\dots,z_m,e^{z_1},\dots,e^{z_m})\) の超越次数を \(t_0\) とし、代数的に独立な \(\tau_1,\dots,\tau_{t_0}\) を選びます。\(K\) の元の微分は、上の命題と同じ計算で \(\partial\tau_1,\dots,\partial\tau_{t_0}\) の一次式になり、その係数は \(\partial\) によりません。したがって \(\bigl(\Lambda_\partial(z_j)\bigr)_j\) は、\(\partial\) によらない \(m\times t_0\) 行列の像に入ります。引用結果から、これが \(\mathbb C^m\) 全体を動けるので、行列のランクの勘定から \(m\le t_0\) です。超越次数という難しそうな量が、最後は行列のランクに変わります。</p>
+<p>\(z=(1,i\pi)\) なら \(\Lambda_\partial(1)=-\partial e/e\)、\(\Lambda_\partial(i\pi)=\partial(i\pi)\)（\(e^{i\pi}=-1\) は有理数）です。\(\partial e\) と \(\partial(i\pi)\) を独立に指定できるので、\(e\) と \(i\pi\) の間に多項式の関係 \(F(e,i\pi)=0\) はありません（あれば微分を当てて制約が生まれる）。</p>
+
+<p><b>消える次数の平均。</b> [入門] によれば、[SC] で数論的テンソル幾何が担うのは「関数の空間で、1点で消える次数の平均は、次数 \(d_0\) の定数倍以下」という上界だけです。次数 \(d_0\) 以下の1変数多項式の基底 \(1,t,\dots,t^{d_0}\) では平均が \(d_0/2\) ですが、変数を \(t^k\) に取り替えると \(kd_0/2\) に跳ね上がるので、定数倍で抑えるのは当たり前ではありません。幾何の側は「像が群を含まないなら、平均は \(L_0d_0-O(1)\) まで上がる」ことを示し、数論の側（アデール比較を経たフィルトレーションの比較）は「平均は \(C_0d_0\) 以下で、\(C_0\) は \(L_0\) によらない」と主張します。\(L_0\gt C_0\) にとれば両立しません。</p>
+
+<p><b>多重ゼータ値。</b> \(s_\ell\ge2\) の正の整数の組に対し</p>
+\[ \zeta(s_1,\dots,s_\ell)=\sum_{0\lt k_1\lt\dots\lt k_\ell}\frac1{k_1^{s_1}\cdots k_\ell^{s_\ell}} \]
+<p>と定め、\(s_1+\dots+s_\ell\) を重さと呼びます。ゼータ値を掛けると現れます。\(\zeta(3)^2\) の二重和を \(k\lt k'\)、\(k\gt k'\)、\(k=k'\) に分けると \(\zeta(3)^2=2\zeta(3,3)+\zeta(6)\) です。重さ \(\kappa\) の組は \(2^{\kappa-2}\) 個ありますが、値の間には多くの一次関係があります（\(\zeta(1,2)=\zeta(3)\) はオイラーの関係）。重さ \(\kappa\) の値が \(\mathbb Q\) 上張る空間 \(\mathcal Z_\kappa\) について、ザギエは次を予想しました。</p>
+\[ \dim\mathcal Z_0=1,\quad\dim\mathcal Z_1=0,\quad\dim\mathcal Z_2=1,\qquad \dim\mathcal Z_\kappa=\dim\mathcal Z_{\kappa-2}+\dim\mathcal Z_{\kappa-3}\ (\kappa\ge3) \]
+<div class="tbl-wrap">
+<table class="t">
+<tr><th>重さ \(\kappa\)</th><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td></tr>
+<tr><th>組の個数</th><td>1</td><td>2</td><td>4</td><td>8</td><td>16</td><td>32</td><td>64</td><td>128</td><td>256</td><td>512</td><td>1024</td></tr>
+<tr><th>予想される次元</th><td>1</td><td>1</td><td>1</td><td>2</td><td>2</td><td>3</td><td>4</td><td>5</td><td>7</td><td>9</td><td>12</td></tr>
+</table>
+</div>
+<p>漸化式は「2と3だけを並べて和が \(\kappa\) になる並べ方の数」と同じで、ホフマンは2と3だけの組が基底になると予想しました。[入門] が引く [OZ] の序文によれば、上からの評価（次元は予想値以下）は寺杣とゴンチャロフ、モチーフ的な世界で2と3の組が基底になることはブラウンが証明済みで、残っていたのは下からの評価です。[OZ] は「周期写像は関係式を1つも増やさない」と主張し、ここから次元予想と \(\pi,\zeta(3),\zeta(5),\dots\) の代数的独立性が従うとしています。テンソルの計算が現れるのは2段手前の比較の部分です。</p>
+
+<h3>ビール予想：冪の和と共通の素因数</h3>
+<div class="box cited">
+  <span class="box-title">ビール予想（[BE] が証明を主張、[入門] による）</span>
+  <p>正の整数 \(x,y,z\) と3以上の整数 \(k_1,k_2,k_3\) が \(x^{k_1}+y^{k_2}=z^{k_3}\) を満たすなら、\(x,y,z\) すべてを割る素数がある。</p>
+</div>
+<p>\(2^3+2^3=2^4\)、\(3^3+6^3=3^5\)、\(7^6+7^7=98^3\) のように、共通の因数を掛けて指数をそろえた解はあります（\(7^6(1+7)=7^6\cdot2^3=(7^2\cdot2)^3\)）。予想は、それ以外の解はないと言います。指数に2を許すと \(3^2+4^2=5^2\) があるので、「3以上」は外せません。フェルマーの最終定理の解があれば、最大公約数で割ると共通の素因数のない解になるので、ビール予想からフェルマーの最終定理が従います。</p>
+<p>abc予想から「もっともらしさ」が分かります。共通の素因数のない解で \(c=z^{k_3}\) と置くと、\(\mathrm{rad}(x^{k_1}y^{k_2}z^{k_3})\le xyz\le c^{1/k_1+1/k_2+1/k_3}\) です。指数が \((3,3,3)\) 以外なら \(\frac1{k_1}+\frac1{k_2}+\frac1{k_3}\le\frac{11}{12}\) なので、品質 \(\frac{12}{11}\) 以上の三つ組になり、abc予想を認めれば解は有限個です（\((3,3,3)\) はオイラー以来、解がないと知られています）。ただし有限個と0個の間には大きな差があります。</p>
+<p>[入門] がまとめる [BE] の筋書きは次のとおりで、[ABC] には依存しないとされています。</p>
+<ol>
+  <li>共通の素因数のない解から、どの2つも互いに素な \(A'=B'+C'\) で、3つとも「どの素因数も3回以上含む」ものを作る。</li>
+  <li>3項のうち2項が「3以外の素因数をどれも4回以上含む」なら、最大の項は \(2^{57}\) 未満だと示す。ここで、同時アデール比較 [SAC] から出る射影直線上の高さの不等式を使う。</li>
+  <li>\(2^{57}\) 未満を計算機で調べ尽くす。</li>
+  <li>立方が2つある \(x^3+y^3=z^{k_3}\) は、アイゼンシュタイン整数で3つの1次式に分けて同じ種類の上界に持ち込む。</li>
+</ol>
+<p>テンソルが働くのは「無限個の可能性を有限個に減らす」2番目で、11節の整数行列のアデール比較（スミス標準形の不等式）を、テンソルとすべての素数に広げた定理が使われるといいます。公開元は、ビール予想の主張について証明支援系 Lean による形式的な証明を付けたとしていますが、それは原稿の証明とは別物で、土台の [SAC] などの主結果は形式化の対象外だと公開元自身が明記しています。</p>
+
+<h3>多冪数：3つは並ぶか</h3>
+<p>どの素因数も2回以上含む正の整数を<b>多冪数</b>と呼びます（1も含める）。多冪数は、平方因子のない \(\sigma\) を使って \(\rho^2\sigma^3\) と1通りに書けます（\(\sigma\) は指数が奇数の素数の積）。\(288=2^5\cdot3^2=6^2\cdot2^3\) と \(289=17^2\) は隣り合う多冪数です。\(u_*^2-8v_*^2=1\) の解 \((3,1),(17,6),(99,35),\dots\) から \((8,9),(288,289),(9800,9801),\dots\) と、隣り合う組は無限に作れます。</p>
+<div class="box cited">
+  <span class="box-title">引用結果：多冪数の3項等差数列（[EMW] 定理1.1、1.2 として主張、[入門] による）</span>
+  <p>\(M\gt\gamma\gt0\) を整数とし、\(M-\gamma,\ M,\ M+\gamma\) がすべて多冪数なら \(\gamma\ge3\) である。とくに、連続する3つの正の整数がすべて多冪数になることはない（エルデシュ、モリン・ウォルシュの予想）。さらに \(\gamma\gt M^{\,1-3/\sqrt{10}}/52\)（指数は約0.051）。</p>
+</div>
+<p>初等的に分かるのは偶奇までです。偶数の多冪数は4の倍数なので、4で割って2余る数は多冪数ではありません。\(\gamma=1\) なら中央 \(M\) は4の倍数、\(\gamma=2\) なら \(M\) は奇数です。</p>
+<p>[入門] の付録Dによる証明の流れは次のとおりです。</p>
+<ol>
+  <li>\(\xi=M/\gamma\) と置くと、\(M\)、\(M\mp\gamma\) の割り切れ方は、\(\xi\) が \(0\)、\(\pm1\) に \(p\) 進的にどれだけ近いかで表せる。例：\(M=8\)、\(\gamma=1\) では \(\xi=8\) は2進的に0に近く（\(|8|_2=\frac18\)）、3進的に \(-1\) に近い（\(|9|_3=\frac19\)）。左隣の7は7で1回だけ割れるので多冪数ではない。</li>
+  <li>素数ごとの測定を、平面に置いたテンソルで表す。ワイヤや半周長は本文と同じで、ラベルを書き写す<b>タップ</b>と、どこまで細かく読むかの<b>深さ</b>が新しく加わる。</li>
+  <li>アデール比較を測定向けに作り直した「窓の積公式」で、素数ごとに得た情報の合計を高さと比べる。</li>
+  <li>中央の素因数から得る情報の係数 \(2-2/\sqrt3\approx0.845\) が、支払う高さの係数 \(7/(6\sqrt3)\approx0.674\) を上回る（差は約0.172）。情報が費用より多いので、\(M\) が大きすぎると不等式が破れ、\(M\sigma^3\lt2^{112.15}\)（\(\gamma=1\)）、\(M\sigma^3\lt2^{127.35}\)（\(\gamma=2\)）が出る。</li>
+  <li>この範囲の候補を格子の探索で列挙し（\(\gamma=1\) で46組、\(\gamma=2\) で15組）、どれも左隣をちょうど1回だけ割る素数があることを確かめる。たとえば \((288,289)\) の左隣は \(287=7\cdot41\) で、多冪数ではない。</li>
+</ol>
+<p class="small">abc予想を仮定すると \(\gamma\) は \(M^{1/2-\varepsilon}\) の定数倍より大きいことが知られています。[EMW] の指数0.051はそれより小さいかわりに、定数が具体的で abc予想を使わない、とされています。探索の記録と証明書は計算補遺として公開されていますが、[入門] でも再実行はされていません。</p>
+
+<div class="box intuition">
+  <span class="box-title">応用に共通する問い</span>
+  <p>どの応用でも、問うているのは「<b>そのラベルを誰が読めるか</b>」です。検査員がビットを読めるか、隠れた位置を誰が復元できるか、どの桁が本当に新しいか、素数ごとにどこまで細かく読めるか。同じ場所で読めるデータの範囲を追うと、1つの幾何的な量に上下から評価がつきます。</p>
+</div>
+
+<!-- ================================================================ -->
+<h2 id="s13">13. 練習</h2>
+<p>本の問題から、手を動かして確かめやすいものを選びました。</p>
+
+<details>
+<summary>問1（1節） AとBが5離れ、Cが3-4-5の直角三角形の直角の頂点にいる。遠回り分は？ Cが斜辺の中点に移ると？</summary>
+<p>周の半分は \((3+4+5)/2=6\) なので、遠回り分は \(6-5=1\) です。中点では \(2.5+2.5=5\) なので0になります。</p>
+</details>
+<details>
+<summary>問2（3節） AB、BC、CAのワイヤの大きさが \(x,y,z\) のとき、\(D_{ABC}(d)\) が作れるなら \(\log x+\log y+\log z\ge\frac32\log d\) であることを示せ。</summary>
+<p>A、B、Cを1人ずつ切り離したカットランクは \(xz,\ xy,\ yz\) で、どれも \(d\) 以上です。3つ掛けると \((xyz)^2\ge d^3\) となり、対数を取って2で割ります。必要条件が分かっただけで、等号を達成する作り方を示したわけではありません。</p>
+</details>
+<details>
+<summary>問3（4節） 一辺2の正三角形に中心を加えると \(\Delta\) はどうなるか。代わりに、1頂点を対辺について折り返した点を加えると？</summary>
+<p>中心は凸包の内側なので変わらず、\(\Delta=3\) です。折り返した点を加えると凸包は一辺2のひし形になり、\(\Delta=4\) です。</p>
+</details>
+<details>
+<summary>問4（6節） ワイヤの大きさが \(d^a,d,d\)（\(a\ge1\) は整数）の3つの和で \(D_{ABC}(d)\) が作れるとき、\(d\) の上限は？</summary>
+<p>周の半分を1にそろえ、\(t=\max(a\,s_{AB},s_{BC},s_{CA})\) と置くと、\(2\le t(2+1/a)\) から \(t\ge\frac{2a}{2a+1}\) です。\(s_{AB}=\frac{2}{2a+1}\)、ほかの2辺を \(\frac{2a}{2a+1}\) とすれば等号で、どの辺も1以下です。\(\log d\le t\log d+\log3\) から \(d\le3^{2a+1}\) となります。\(a=2\) で本文の243になります。</p>
+</details>
+<details>
+<summary>問5（8節） \(r=100,\ b=1,\ q=9,\ \varepsilon=0.1\) のとき、\(Z\) のランクはいくつ以上か。</summary>
+<p>\(99\times\dfrac{9-\log(1+0.1/\sqrt{0.99})}{10}\approx87.73\) です。ランクは整数なので88以上です。</p>
+</details>
+<details>
+<summary>問6（10節） \(d=2^{40}\)、\(t=1/18\) のとき、スライスは何枚以上必要か。\(t=1/8\) なら？</summary>
+<p>\(t=1/18\) では指数が \(\frac12-\frac14=\frac14\) なので、\(2^{10}/27\approx37.9\)、つまり38枚以上です。\(t=1/8\) では指数が負になり、1枚以上という情報しか残りません。</p>
+</details>
+<details>
+<summary>問7（12節） \(3+125=128\) について \(\log\mathrm{rad}(abc)/\log c\) を求めよ。</summary>
+<p>\(\mathrm{rad}=2\cdot3\cdot5=30\)、\(\log128=7\) なので、\((\log30)/7\approx0.701\) です。</p>
+</details>
+<details>
+<summary>問8（8節） \(r=64\)、\(\varepsilon=0\)、\(q=30\) のとき、8節の定理が \(R\ge60\) を保証するのは \(b\) がいくつ以下のときか。</summary>
+<p>\(64\cdot\dfrac{30}{30+b}\ge60\) を解くと \(30+b\le32\)、つまり \(b\le2\) です。</p>
+</details>
+<details>
+<summary>問9（12節） 0、1、2、3 の差の積 \(1\cdot2\cdot1\cdot3\cdot2\cdot1\) は2で何回割れるか。ヴァンデルモンドの命題の保証と比べよ。</summary>
+<p>積は12で、2で2回割れます。命題の保証は \(x=3\)、\(p=2\) で \(\lfloor1/2\rfloor+\lfloor2/2\rfloor+\lfloor3/2\rfloor=0+1+1=2\) 回で、一致します。</p>
+</details>
+<details>
+<summary>問10（12節） メーソン・ストザーズの定理を \(1+(t^2-1)=t^2\) で確かめよ。</summary>
+<p>次数の最大は2です。\(f_af_bf_c=(t^2-1)t^2\) の相異なる根は \(1,-1,0\) の3個なので、\(n_0-1=2\) で等号です。</p>
+</details>
+<details>
+<summary>問11（12節） ザギエの漸化式で \(\dim\mathcal Z_{13}\) を求めよ。重さ5で、2と3だけの並べ方は？</summary>
+<p>\(\dim\mathcal Z_{13}=\dim\mathcal Z_{11}+\dim\mathcal Z_{10}=9+7=16\) です。重さ5は \((2,3)\) と \((3,2)\) の2通りで、\(\dim\mathcal Z_5=2\) と一致します。</p>
+</details>
+<details>
+<summary>問12（12節） 9800 と 9801 が多冪数であることを確かめ、\(\rho^2\sigma^3\) の形に書け。左隣の 9799 は多冪数か。</summary>
+<p>\(9800=2^3\cdot5^2\cdot7^2=70^2\cdot2^3\)、\(9801=3^4\cdot11^2=99^2\cdot1^3\) です。\(9799=41\cdot239\) は41で1回だけ割れるので、多冪数ではありません。</p>
+</details>
+
+<!-- ================================================================ -->
+<h2 id="s14">14. まとめ、用語集、原典との対応</h2>
+<p>話の流れを1列に並べると、次のようになります。</p>
+<ol>
+  <li>1ビットを3人で共有する費用は、三角形の周の半分。</li>
+  <li>カットごとの検査は、足し合わせに騙される。</li>
+  <li>スペクトル点を使えば、和に強く、距離とも合う物差しになる。</li>
+  <li>共役を足すと整数になる性質から、「割り切れる誤差」と「小さい誤差」が同時に現れる。</li>
+  <li>分母をけちる限り、2つの誤差が組んでも費用はごまかせない。</li>
+  <li>全素数を同時に見る版を使い、数論の予想の破れと幾何の下限を衝突させる。</li>
+</ol>
+
+<h3>用語集</h3>
+<dl class="gloss">
+  <dt>サイト</dt><dd>テンソルの添字を1つ受け持つ人。平面上の点として自由に配置する。</dd>
+  <dt>共有ラベル \(D_I(d)\)、ワイヤ</dt><dd>\(I\) の全員が同じ \(d\) 通りの値を持つテンソル。2人ならワイヤ。</dd>
+  <dt>制限 \(X\preceq Y\)</dt><dd>各サイトの局所的な線形写像だけで \(Y\) から \(X\) を作れること。</dd>
+  <dt>カットランク</dt><dd>サイトを2組に分けて行列と見たときのランク。</dd>
+  <dt>\(\Delta(I)\)</dt><dd>\(I\) の凸包の周の半分。線分なら長さ、1点なら0。</dd>
+  <dt>\(w(Y)\)</dt><dd>共有ラベルの積の費用。周の半分×ビット数の合計。</dd>
+  <dt>スペクトル点 \(\phi\)、物差し \(H\)、上限 \(P\)</dt><dd>直和で足し算、積で掛け算になる単調な量が \(\phi\)。その対数の定数倍が \(H\)。平面で両立する \(H\) すべての上限が \(P\)。</dd>
+  <dt>二誤差分解</dt><dd>\(Y=Z+G+L\)。\(G\) は \(2^q\) で割れ、\(L\) はノルムが小さく、\(Z\) の分母は \(2^b\) まで。</dd>
+  <dt>座、高さ</dt><dd>大きさの測り方の一つ一つ（\(\infty\) と各素数）が座。全座での大きさの対数の和が高さ。</dd>
+</dl>
+
+<h3>原典との対応</h3>
+<div class="tbl-wrap">
+<table class="t">
+<tr><th>このページ</th><th>本の章</th><th>主な出典</th></tr>
+<tr><td>1節</td><td>0、7</td><td></td></tr>
+<tr><td>2節、3節</td><td>1、2</td><td>[AT] §1.2</td></tr>
+<tr><td>4節</td><td>4</td><td>[AT] §2</td></tr>
+<tr><td>5節</td><td>5、6</td><td>[EG] 定理1.1、5.3、[AT] 定理1.1、Strassen (1988)</td></tr>
+<tr><td>6節</td><td>7</td><td></td></tr>
+<tr><td>7節、8節</td><td>0、8</td><td>[AT] 定理2.1</td></tr>
+<tr><td>9節</td><td>9、10</td><td>[AT] 定理1.1、系1.2、§§5–15</td></tr>
+<tr><td>10節</td><td>11、12</td><td>[AT] §16</td></tr>
+<tr><td>11節</td><td>13</td><td>[AC] 定理A.1、[SAC] §1、[ABC] 命題9.3</td></tr>
+<tr><td>12節</td><td>14–17</td><td>[LG]、[ABC]、[RH]、[SC]、[MO]、[OZ]</td></tr>
+</table>
+</div>
+<p>学習用ノート [入門] から加えた部分の対応は次のとおりです。</p>
+<div class="tbl-wrap">
+<table class="t">
+<tr><th>このページ</th><th>[入門] の章</th></tr>
+<tr><td>2節の札のゲーム</td><td>冒頭「最初の問い」</td></tr>
+<tr><td>8節の小さな例と系</td><td>付録B（B.6）</td></tr>
+<tr><td>11節の単因子の例</td><td>16章（例題36）</td></tr>
+<tr><td>11節の \(p\) 進数とアデール</td><td>付録A</td></tr>
+<tr><td>12節のステパノフの方法</td><td>13章</td></tr>
+<tr><td>12節の品質、メーソン・ストザーズ、有効なabc</td><td>14章</td></tr>
+<tr><td>12節の微分、消える次数、多重ゼータ値</td><td>15章</td></tr>
+<tr><td>12節のビール予想、多冪数</td><td>16章、付録D</td></tr>
+<tr><td>13節の問8〜12</td><td>付録B、13〜16章、付録D</td></tr>
+</table>
+</div>
+<p>本の第3章（足し算の表などのテンソルを、多項式補間で組み立てる章）は、ほかの節を読むのに必須ではないので、このページでは扱っていません。補間の技法は、本ではコピーの規則などの証明に使われます。</p>
+
+<div class="box note">
+  <span class="box-title">原典を読むときの注意</span>
+  <ul>
+    <li>コピーの規則（本の定理6.3）の証明で、2か所「Theorem 5.2 (interpolation of tensor powers)」と参照されていますが、内容から見て定理5.5の誤記と思われます。定理5.2は和の上限です。</li>
+    <li>本では \(h\) がエントロピーと高さの両方を、\(H\) が物差しと \(\log c\) の両方を表します。このページでは高さを \(\mathrm{ht}\) と書き、\(\log c\) はそのまま書きました。ほかにも、重なる文字をいくつか置き換えています。</li>
+  </ul>
+</div>
+
+<h3>文献</h3>
+<ul class="small">
+  <li>@perelman020306, <i>Arithmetic Tensor Geometry Done Right</i>（<a href="resources/atg_done_right.pdf">PDF</a>）。このページの底本。</li>
+  <li>[入門] 『数論的テンソル幾何入門：テンソルに長さを測らせる』（学習用、2026年12月17日、著者の記載なし）（<a href="resources/arithmetic-tensor-geometry-intro.pdf">PDF</a>）。</li>
+  <li>[EG] OpenAI, <i>Euclidean geometry in the asymptotic spectrum of tensors</i>, 2026年11月24日（<a href="resources/openai_euclidean_geometry_asymptotic_spectrum.pdf">PDF</a>）。</li>
+  <li>[AT] OpenAI, <i>Arithmetic tensor geometry</i>, 2026年12月9日（<a href="tensor/paper.pdf">PDF</a>）。</li>
+  <li>V. Strassen, <i>The asymptotic spectrum of tensors</i>, J. reine angew. Math. 384 (1988), 102–152。</li>
+  <li>以下は本の文献リストによります（いずれも OpenAI のプレプリントで、このページの作成時に原文は確認していません）。[AC] <i>Adelic comparison for tensors and Hodge filtrations</i>、[SAC] <i>Simultaneous adelic comparison and arithmetic tensor geometry</i>、[LG] <i>The conjectures of Leopoldt and Gross–Kuz'min</i>、[ABC] <i>The abc conjecture</i>、[RH] <i>The extended Riemann hypothesis for Dedekind zeta functions</i>、[MO] <i>Monodromy and algebraic relations among periods</i>、[SC] <i>Schanuel's conjecture</i>、[OZ] <i>Algebraic independence of odd zeta values</i>。</li>
+  <li>以下は [入門] の文献リストによります（2026年12月14日公開の OpenAI のプレプリントで、原文は確認していません）。[BE] <i>Beal's conjecture and primes of order three</i>、[EMW] <i>The Erdős-Mollin-Walsh conjecture and gaps in powerful progressions</i>。[SAC] の12月14日版も、ビール予想と多冪数の土台として挙げられています。</li>
+</ul>
+
+<footer>数式の表示には MathJax（CDN）を使うため、ネット接続が必要です。</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const log2 = Math.log2;
+const f = (x, k = 3) => x.toFixed(k);
+const NS = 'http://www.w3.org/2000/svg';
+function add(svg, tag, attrs, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  svg.appendChild(e);
+  return e;
+}
+const line = (s, x1, y1, x2, y2, c) => add(s, 'line', {x1, y1, x2, y2, class: c});
+const label = (s, x, y, t, c = 'lbl', anchor = 'middle') => add(s, 'text', {x, y, class: c, 'text-anchor': anchor}, t);
+const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+
+/* 操作1 */
+const D1 = {ox: 130, oy: 215, unit: 180};
+function demo1() {
+  const s = $('d1'); s.replaceChildren();
+  const c = [+$('cx').value, +$('cy').value], a = [0, 0], b = [1, 0];
+  const X = p => D1.ox + p[0] * D1.unit, Y = p => D1.oy - p[1] * D1.unit;
+  const ac = dist(a, c), cb = dist(c, b), half = (1 + ac + cb) / 2;
+  const major = (ac + cb) / 2, minor = Math.sqrt(Math.max(0, major * major - 0.25));
+  add(s, 'path', {class: 'guide', d: `M ${X([0.5 - major, 0])} ${D1.oy} A ${major * D1.unit} ${minor * D1.unit} 0 0 1 ${X([0.5 + major, 0])} ${D1.oy}`});
+  add(s, 'polygon', {class: 'tri', points: [a, b, c].map(p => `${X(p)},${Y(p)}`).join(' ')});
+  line(s, X(a), Y(a), X(b), Y(b), 'seg-base');
+  for (const p of [a, b]) add(s, 'circle', {cx: X(p), cy: Y(p), r: 5, class: 'dot-start'});
+  add(s, 'circle', {cx: X(c), cy: Y(c), r: 9, class: 'handle'});
+  label(s, X(a), D1.oy + 22, 'A', 'lbl-strong'); label(s, X(b), D1.oy + 22, 'B', 'lbl-strong');
+  label(s, X(c) + 16, Y(c) - 8, 'C', 'lbl-strong');
+  $('o1').textContent = `|AB| = 1,  |AC| = ${f(ac)},  |CB| = ${f(cb)}\n周の半分 Δ(ABC) = ${f(half)}\n遠回り分 g(C) = ${f(half - 1)}（Cにも読ませるための、1ビットあたりの追加費用）`;
+}
+['cx', 'cy'].forEach(i => $(i).addEventListener('input', demo1));
+$('p1').addEventListener('click', e => {
+  if (!e.target.dataset.x) return;
+  $('cx').value = e.target.dataset.x; $('cy').value = e.target.dataset.y; demo1();
+});
+let dragging = false;
+function dragC(e) {
+  const r = $('d1').getBoundingClientRect(), k = 440 / r.width;
+  $('cx').value = ((e.clientX - r.left) * k - D1.ox) / D1.unit;
+  $('cy').value = (D1.oy - (e.clientY - r.top) * k) / D1.unit;
+  demo1();
+}
+$('d1').addEventListener('pointerdown', e => { dragging = true; $('d1').setPointerCapture(e.pointerId); dragC(e); });
+$('d1').addEventListener('pointermove', e => { if (dragging) dragC(e); });
+['pointerup', 'pointercancel'].forEach(t => $('d1').addEventListener(t, () => { dragging = false; }));
+
+/* 操作2 */
+const inY = (i, j, k) => i === j && j === k;
+const inU = (i, j, k) => (i === 1 && j === k && j > 1) || (j === 1 && i === k && i > 1) || (k === 1 && i === j && i > 1);
+function demo2() {
+  const s = $('d2'); s.replaceChildren();
+  const d = +$('dd').value, w = Math.min(24, 420 / (d * d)), h = Math.min(20, 90 / d);
+  $('ddv').textContent = d;
+  const x0 = (440 - w * d * d) / 2;
+  [['Y（本物の3人共有）', inY, 22], ['U（2人用ワイヤ3つの和）', inU, 145]].forEach(([name, test, y0]) => {
+    label(s, x0, y0 - 6, name, 'lbl-strong', 'start');
+    for (let i = 1; i <= d; i++) for (let j = 1; j <= d; j++) for (let k = 1; k <= d; k++)
+      add(s, 'rect', {x: x0 + ((j - 1) * d + k - 1) * w, y: y0 + (i - 1) * h, width: w, height: h, class: test(i, j, k) ? 'cell1' : 'cell0'});
+    for (let j = 0; j <= d; j++) line(s, x0 + j * d * w, y0, x0 + j * d * w, y0 + d * h, 'axis');
+  });
+  $('o2').textContent = `カットランク（A | BC）：Y は ${d}、U も ${d}\n1の個数：Y は ${d}、U は ${3 * (d - 1)}`;
+}
+$('dd').addEventListener('input', demo2);
+
+/* 操作3 */
+const SHAPES = {
+  seg: [[-0.5, 0], [0.5, 0]],
+  eq: [[-0.5, -0.2887], [0.5, -0.2887], [0, 0.5774]],
+  flat: [[-0.6, -0.1], [0.6, -0.1], [0, 0.15]],
+  sq: [[-0.4, -0.4], [0.4, -0.4], [0.4, 0.4], [-0.4, 0.4]]
+};
+let shape = 'eq';
+const range = (pts, t) => { const v = pts.map(p => p[0] * Math.cos(t) + p[1] * Math.sin(t)); return [Math.min(...v), Math.max(...v)]; };
+const width = (pts, t) => { const [a, b] = range(pts, t); return b - a; };
+const halfPerimeter = pts => pts.reduce((a, p, i) => a + dist(p, pts[(i + 1) % pts.length]), 0) / 2;
+function meanWidth(pts, steps = 3600) {
+  let a = 0;
+  for (let i = 0; i < steps; i++) a += width(pts, (i + 0.5) * Math.PI / steps);
+  return a * Math.PI / steps / 2;
+}
+function demo3() {
+  const s = $('d3'); s.replaceChildren();
+  const deg = +$('th').value, t = deg * Math.PI / 180, pts = SHAPES[shape], U = 125, cx = 220, cy = 125, off = 0.72;
+  $('thv').textContent = deg + '°';
+  const u = [Math.cos(t), Math.sin(t)], nv = [Math.sin(t), -Math.cos(t)];
+  const on = a => [a * u[0] + off * nv[0], a * u[1] + off * nv[1]];
+  const X = p => cx + p[0] * U, Y = p => cy - p[1] * U;
+  const p0 = on(-0.9), p1 = on(0.9), [lo, hi] = range(pts, t), q0 = on(lo), q1 = on(hi);
+  line(s, X(p0), Y(p0), X(p1), Y(p1), 'axis');
+  add(s, pts.length > 2 ? 'polygon' : 'polyline', {class: 'tri', points: pts.map(p => `${X(p)},${Y(p)}`).join(' ')});
+  for (const p of pts) {
+    const q = on(p[0] * u[0] + p[1] * u[1]);
+    line(s, X(p), Y(p), X(q), Y(q), 'guide');
+    add(s, 'circle', {cx: X(p), cy: Y(p), r: 4, class: 'dot-start'});
+  }
+  line(s, X(q0), Y(q0), X(q1), Y(q1), 'shadow');
+  const gx = a => 50 + a / 180 * 350, gy = w => 370 - w * 80;
+  let path = `M ${gx(0)} ${gy(0)}`, curve = '';
+  for (let a = 0; a <= 180; a++) { const y = gy(width(pts, a * Math.PI / 180)); path += ` L ${gx(a)} ${y}`; curve += `${gx(a)},${y} `; }
+  add(s, 'path', {class: 'area', d: path + ` L ${gx(180)} ${gy(0)} Z`});
+  add(s, 'polyline', {class: 'sum', points: curve});
+  line(s, gx(0), gy(0), gx(180), gy(0), 'axis'); line(s, gx(0), gy(0), gx(0), gy(1.2), 'axis');
+  line(s, gx(deg), gy(0), gx(deg), gy(width(pts, t)), 'arrow');
+  add(s, 'circle', {cx: gx(deg), cy: gy(width(pts, t)), r: 5, class: 'dot'});
+  label(s, gx(0), 390, '0°'); label(s, gx(90), 390, '90°'); label(s, gx(180), 390, '180°');
+  label(s, gx(0) - 8, gy(1) + 4, '1', 'lbl', 'end'); label(s, gx(0), gy(1.2) - 6, '影の長さ', 'lbl');
+  $('o3').textContent = `この向きの影の長さ W = ${f(width(pts, t))}\nグラフの面積の半分 Δ = ${f(meanWidth(pts))}\n${shape === 'seg' ? '線分の長さ' : '周の長さの半分'}    = ${f(halfPerimeter(pts))}`;
+  for (const b of $('p3').children) b.setAttribute('aria-pressed', b.dataset.s === shape);
+}
+$('th').addEventListener('input', demo3);
+$('p3').addEventListener('click', e => { if (e.target.dataset.s) { shape = e.target.dataset.s; demo3(); } });
+
+/* 操作4 */
+const rankBound = (r, b, q, e) => (1 - e * e) * r * (q - log2(1 + e / Math.sqrt(1 - e * e))) / (q + b);
+function impostor(r, q) {
+  let sq = 0;
+  for (let i = 0; i < r; i++) for (let j = i + 1; j < r; j++) sq += Math.pow(2, 2 * q * (i - j));
+  const b = q * (r - 1), e = Math.sqrt(sq / r);
+  return {b, e, bound: rankBound(r, b, q, e)};
+}
+function demo4() {
+  const s = $('d4'); s.replaceChildren();
+  const r = +$('rr').value, q = +$('qq').value, w = 396 / r, h = Math.min(48, 280 / r), y0 = (300 - h * r) / 2;
+  $('rrv').textContent = r; $('qqv').textContent = q;
+  for (let i = 0; i < r; i++) for (let j = 0; j < r; j++) {
+    const x = 22 + j * w, y = y0 + i * h, k = q * (i - j);
+    add(s, 'rect', {x, y, width: w, height: h, class: i === j ? 'cZ' : i > j ? 'cG' : 'cL'});
+    const t = label(s, x + w / 2, y + h / 2 + 5, i === j ? '1' : '2', 'lbl-strong');
+    if (i !== j) add(t, 'tspan', {dy: -6, 'font-size': '10'}, String(k).replace('-', '−'));
+  }
+  const {b, e, bound} = impostor(r, q);
+  $('o4').textContent = `Zの実際のランク = 1（単位行列のランクは ${r}）\n相対ノルム誤差 ε = ${e.toExponential(2)}\n分母に使ったビット数 b = ${b}、b/(b+q) = ${f(b / (b + q))}\n定理が保証するランクの下限 = ${f(bound)}\nもし同じ ε, q で b = 0 なら、下限 = ${f(rankBound(r, 0, q, e))}`;
+}
+['rr', 'qq'].forEach(i => $(i).addEventListener('input', demo4));
+
+/* 操作5：一辺1の正三角形、n ビットの3人共有 */
+const wireBound = (n, b, q, e, lm) => { const t = log2(1 + 3 * e) + b / (b + q); return {t, c: 1.5 * n - 4.5 * n * t - 1.5 * (log2(3) + lm)}; };
+function demo5() {
+  const s = $('d5'); s.replaceChildren();
+  const n = +$('v5n').value, b = +$('v5b').value, q = +$('v5q').value, ee = +$('v5e').value, lm = +$('v5m').value;
+  const {t, c} = wireBound(n, b, q, Math.pow(10, ee), lm), claim = 1.4 * n;
+  $('v5nv').textContent = n; $('v5bv').textContent = b; $('v5qv').textContent = q;
+  $('v5ev').textContent = Math.pow(10, ee).toPrecision(2); $('v5mv').textContent = '2^' + lm;
+  const X = v => 30 + Math.max(0, Math.min(1, (v / n - 1) / 0.5)) * 380;
+  line(s, 30, 60, 410, 60, 'axis');
+  for (const k of [1, 1.1, 1.2, 1.3, 1.4, 1.5]) { line(s, X(k * n), 56, X(k * n), 64, 'axis'); label(s, X(k * n), 80, f(k, 1) + 'n'); }
+  if (t < 1 && c > n) add(s, 'rect', {x: X(c), y: 54, width: X(1.5 * n) - X(c), height: 12, class: 'bar-alt', opacity: 0.35});
+  line(s, X(claim), 36, X(claim), 70, 'ng-line'); label(s, X(claim), 28, '主張');
+  if (t < 1) { line(s, X(c), 44, X(c), 76, 'sum'); label(s, X(c), 102, c < n ? '下限（1.0n未満）' : '下限', 'lbl-strong', c < 1.1 * n ? 'start' : 'middle'); }
+  let msg = `α + β = ${f(t, 5)}\n`;
+  if (t >= 1) msg += 'α + β が 1 以上なので、定理は使えない。';
+  else msg += `下限 = 1.5n − 4.5n(α+β) − 1.5 log(3m)\n     = ${f(1.5 * n, 0)} − ${f(4.5 * n * t, 1)} − ${f(1.5 * (log2(3) + lm), 1)} = ${f(c, 1)}\n主張 = ${f(claim, 0)}\n判定：${c > claim ? '主張は成り立たない（反証できた）' : 'この不等式では反証できない'}`;
+  $('o5').textContent = msg;
+}
+['v5n', 'v5b', 'v5q', 'v5e', 'v5m'].forEach(i => $(i).addEventListener('input', demo5));
+
+/* 操作6 */
+function factor(n, sign, out) {
+  for (let p = 2; p * p <= n; p++) while (n % p === 0) { out.set(p, (out.get(p) || 0) + sign); n /= p; }
+  if (n > 1) out.set(n, (out.get(n) || 0) + sign);
+}
+function places(a, b) {
+  const v = new Map(); factor(a, 1, v); factor(b, -1, v);
+  const rows = [['∞', log2(a / b)]];
+  [...v].filter(([, e]) => e !== 0).sort((x, y) => x[0] - y[0]).forEach(([p, e]) => rows.push([String(p), -e * log2(p)]));
+  return rows;
+}
+function demo6() {
+  const s = $('d6'); s.replaceChildren();
+  const a = +$('nu').value, b = +$('de').value, ok = n => Number.isInteger(n) && n >= 1 && n <= 100000;
+  if (!ok(a) || !ok(b)) { $('o6').textContent = '1から100000までの整数を入れてください。'; return; }
+  const rows = places(a, b), mx = Math.max(1, ...rows.map(r => Math.abs(r[1]))), mid = 115, k = 80 / mx, step = 390 / rows.length;
+  line(s, 25, mid, 415, mid, 'axis');
+  rows.forEach(([p, v], i) => {
+    const x = 25 + step * (i + 0.5), bw = Math.min(46, step * 0.6), h = Math.abs(v) * k;
+    add(s, 'rect', {x: x - bw / 2, y: v >= 0 ? mid - h : mid, width: bw, height: h, class: v >= 0 ? 'bar' : 'neg'});
+    label(s, x, v >= 0 ? mid - h - 6 : mid + h + 14, f(v, 2));
+    label(s, x, 230, p, 'lbl-strong');
+  });
+  const sum = rows.reduce((t, r) => t + r[1], 0);
+  $('o6').textContent = `${rows.map(r => `log|x|_${r[0]} = ${f(r[1], 3)}`).join('\n')}\n合計 = ${f(Math.abs(sum), 3)}（書いていない素数では 0）`;
+}
+['nu', 'de'].forEach(i => $(i).addEventListener('input', demo6));
+
+/* 自己チェック：本に載っている数値と一致するか */
+const near = (a, b, e = 1e-3) => Math.abs(a - b) < e;
+for (const k in SHAPES) console.assert(near(meanWidth(SHAPES[k]), k === 'seg' ? 1 : halfPerimeter(SHAPES[k])), '影の公式', k);
+console.assert(near(rankBound(100, 1, 9, 0.1), 87.732), 'ランクの下限');
+console.assert(near(impostor(3, 40).bound, 1), 'ごまかし行列の極限');
+console.assert(wireBound(1000, 1, 99, 0.001, 10).c > 1418 && wireBound(1000, 10, 99, 0.001, 10).c < 1100, 'ワイヤの下限');
+console.assert(near(places(45, 28).reduce((t, r) => t + r[1], 0), 0), '積公式');
+
+demo1(); demo2(); demo3(); demo4(); demo5(); demo6();
+</script>
+</body>
+</html>
