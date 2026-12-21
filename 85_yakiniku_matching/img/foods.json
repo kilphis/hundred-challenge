@@ -1,0 +1,98 @@
+[
+  {
+    "id": "karubi",
+    "name": "カルビ",
+    "kind": "meat",
+    "file": "karubi.svg"
+  },
+  {
+    "id": "rosu",
+    "name": "ロース",
+    "kind": "meat",
+    "file": "rosu.svg"
+  },
+  {
+    "id": "tan",
+    "name": "タン",
+    "kind": "meat",
+    "file": "tan.svg"
+  },
+  {
+    "id": "harami",
+    "name": "ハラミ",
+    "kind": "meat",
+    "file": "harami.svg"
+  },
+  {
+    "id": "horumon",
+    "name": "ホルモン",
+    "kind": "meat",
+    "file": "horumon.svg"
+  },
+  {
+    "id": "liver",
+    "name": "レバー",
+    "kind": "meat",
+    "file": "liver.svg"
+  },
+  {
+    "id": "chicken",
+    "name": "とりもも",
+    "kind": "meat",
+    "file": "chicken.svg"
+  },
+  {
+    "id": "butabara",
+    "name": "豚バラ",
+    "kind": "meat",
+    "file": "butabara.svg"
+  },
+  {
+    "id": "sausage",
+    "name": "ウインナー",
+    "kind": "meat",
+    "file": "sausage.svg"
+  },
+  {
+    "id": "ebi",
+    "name": "エビ",
+    "kind": "seafood",
+    "file": "ebi.svg"
+  },
+  {
+    "id": "piman",
+    "name": "ピーマン",
+    "kind": "veg",
+    "file": "piman.svg"
+  },
+  {
+    "id": "tamanegi",
+    "name": "玉ねぎ",
+    "kind": "veg",
+    "file": "tamanegi.svg"
+  },
+  {
+    "id": "shiitake",
+    "name": "しいたけ",
+    "kind": "veg",
+    "file": "shiitake.svg"
+  },
+  {
+    "id": "corn",
+    "name": "とうもろこし",
+    "kind": "veg",
+    "file": "corn.svg"
+  },
+  {
+    "id": "gohan",
+    "name": "ごはん",
+    "kind": "side",
+    "file": "gohan.svg"
+  },
+  {
+    "id": "lemon",
+    "name": "レモン",
+    "kind": "side",
+    "file": "lemon.svg"
+  }
+]

@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>焼肉画面の見た目 4案</title>
+<style>
+:root{--bg:#fbf6ef;--ink:#2b2622;--mute:#7a6f66;--line:#eadfce;--red:#d9462b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Yu Gothic",system-ui,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:26px;margin:0 0 4px}
+h2{font-size:18px;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 18px}
+.states{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 26px}
+.st{display:flex;flex-direction:column;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-width:92px}
+.st svg{width:64px;height:44px}
+.st b{font-size:14px}
+.st span{font-size:11px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:20px}
+.opt{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}
+.opt svg{width:100%;height:auto;display:block;border-radius:12px}
+.opt p{margin:8px 2px 0;font-size:14px;color:var(--mute)}
+.tag{display:inline-block;background:var(--red);color:#fff;border-radius:99px;padding:0 10px;font-weight:700;margin-right:6px}
+</style>
+</head>
+<body>
+<main>
+<h1>焼肉画面の見た目 4案</h1>
+<p class="sub">どれも同じ場面です(4人・網に7段階の肉・牛脂ゲージ)。好きな案(混ぜてもよい)を教えてください。</p>
+<div class="states" id="states"></div>
+<div class="grid" id="grid"></div>
+</main>
+<script>
+// 肉の7段階。色はここだけ。
+const STATES = [
+  { id: "raw",     name: "生",           note: "ピンク。食べると減点",   fill: "#f2929f", edge: "#c85a6b", sear: 0 },
+  { id: "rare",    name: "レア",         note: "赤い。まだ早い",         fill: "#d95a6c", edge: "#a63448", sear: 0 },
+  { id: "medium",  name: "ミディアム",   note: "ふちが色づく",           fill: "#c47a58", edge: "#8d4a30", sear: 1 },
+  { id: "perfect", name: "パーフェクト", note: "照り。最高得点",         fill: "#a8683a", edge: "#6e3c1c", sear: 2 },
+  { id: "burnt",   name: "焦げ",         note: "黒ずむ。少し減点",       fill: "#6b4128", edge: "#3a2010", sear: 3 },
+  { id: "mad",     name: "マヂ焦げ",     note: "ほぼ黒。煙が出る",       fill: "#33231a", edge: "#150d08", sear: 3 },
+  { id: "coal",    name: "炭",           note: "灰色。食べたら大減点",   fill: "#1f1e1e", edge: "#000",    sear: 0, ash: true },
+]
+const S = Object.fromEntries(STATES.map((s) => [s.id, s]))
+
+// 肉1枚(原点中心)
+function meat(x, y, rot, id, k = 1, outline = 0) {
+  const s = S[id]
+  const sw = outline ? outline : 1.4
+  let g = `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k})">`
+  g += `<path d="M-24,-11 Q-12,-21 6,-17 Q26,-14 26,1 Q24,17 4,19 Q-19,20 -25,5 Z" fill="${s.fill}" stroke="${s.edge}" stroke-width="${sw}" stroke-linejoin="round"/>`
+  if (id === "raw" || id === "rare") g += `<path d="M-16,-6 Q-2,-12 14,-6" stroke="#fff" stroke-opacity=".55" stroke-width="3" fill="none" stroke-linecap="round"/>`
+  if (s.sear >= 1) for (let i = 0; i < s.sear * 2 - 1; i++) g += `<path d="M${-16 + i * 9},-12 L${-8 + i * 9},14" stroke="${s.edge}" stroke-width="2.4" stroke-opacity=".7" stroke-linecap="round"/>`
+  if (id === "perfect") g += `<ellipse cx="-6" cy="-6" rx="9" ry="3.4" fill="#fff" opacity=".35" transform="rotate(-18 -6 -6)"/>`
+  if (s.ash) for (const [a, b] of [[-12, -4], [4, 6], [12, -6], [-4, 10], [-18, 6], [16, 8]]) g += `<circle cx="${a}" cy="${b}" r="1.8" fill="#bdb8b0" opacity=".85"/>`
+  return g + `</g>`
+}
+
+// 炎(原点=根もと、sは大きさ)
+function flame(x, y, s = 1, big = false, outline = "") {
+  const o = outline ? `stroke="${outline}" stroke-width="3" stroke-linejoin="round"` : ""
+  return `<g transform="translate(${x} ${y}) scale(${s})">
+    <path d="M0,0 C-26,-10 -22,-40 -8,-58 C-8,-44 2,-40 4,-52 C14,-40 30,-22 22,-6 C18,0 8,2 0,0Z" fill="#ff7a1a" ${o}/>
+    <path d="M0,-2 C-14,-8 -12,-26 -2,-36 C0,-28 8,-26 8,-18 C14,-10 8,-2 0,-2Z" fill="#ffc83d"/>
+    ${big ? `<path d="M-34,-6 C-52,-30 -30,-60 -22,-92 C-14,-70 0,-76 -2,-104 C20,-84 44,-48 28,-16 C22,-4 -20,0 -34,-6Z" fill="#ff4a1a" ${o} opacity=".95"/>` : ""}
+  </g>`
+}
+
+// トング(根もと→先)
+function tongs(x1, y1, x2, y2, col = "#c9ccd1", w = 4) {
+  const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), nx = -dy / L * 4, ny = dx / L * 4
+  return `<g stroke="${col}" stroke-width="${w}" stroke-linecap="round" fill="none">
+    <path d="M${x1 - nx / 2},${y1 - ny / 2} L${x2 - nx},${y2 - ny}"/><path d="M${x1 + nx / 2},${y1 + ny / 2} L${x2 + nx},${y2 + ny}"/></g>
+    <circle cx="${x1}" cy="${y1}" r="${w * 1.5}" fill="${col}"/>`
+}
+
+const gauge = (x, y, w, v, col = "#ff7a1a", bg = "#0003", txt = "#fff") => `
+  <g transform="translate(${x} ${y})"><rect width="${w}" height="12" rx="6" fill="${bg}"/><rect width="${w * v}" height="12" rx="6" fill="${col}"/>
+  <text x="0" y="-5" font-size="12" font-weight="700" fill="${txt}">牛脂ゲージ</text></g>`
+
+const tag = (x, y, name, pts, bg = "#fff", ink = "#2b2622", me = false) => `
+  <g transform="translate(${x} ${y})"><rect x="-46" y="-15" width="92" height="30" rx="15" fill="${bg}" stroke="${me ? "#d9462b" : "#0002"}" stroke-width="${me ? 2.5 : 1}"/>
+  <text x="-34" y="5" font-size="13" font-weight="700" fill="${ink}">${name}</text><text x="40" y="5" font-size="12" text-anchor="end" fill="${ink}" opacity=".7">${pts}</text></g>`
+
+const layout = [ // 網の上の7枚(中心からの相対)
+  [-70, -46, 20, "raw"], [-8, -64, -10, "rare"], [58, -40, 30, "medium"],
+  [-82, 20, -25, "perfect"], [0, 4, 8, "perfect"], [74, 24, -15, "burnt"],
+  [-30, 70, 12, "mad"], [40, 74, -30, "coal"],
+]
+
+// ---- 案1: 真上・丸い網 ----
+function opt1() {
+  const cx = 280, cy = 205
+  let g = `<svg viewBox="0 0 560 410"><rect width="560" height="410" fill="#ead6b4"/>
+    <g opacity=".18" stroke="#8a5a2b" stroke-width="2">${Array.from({ length: 9 }, (_, i) => `<path d="M0,${i * 48 + 10} Q280,${i * 48 - 6} 560,${i * 48 + 10}"/>`).join("")}</g>
+    <circle cx="${cx}" cy="${cy}" r="172" fill="#2a2321"/><circle cx="${cx}" cy="${cy}" r="160" fill="#ff6a2a" opacity=".55"/>
+    <circle cx="${cx}" cy="${cy}" r="150" fill="#3a3330"/>
+    <circle cx="${cx}" cy="${cy}" r="140" fill="#ff7a3a" opacity=".35"/>
+    <g stroke="#8c8580" stroke-width="3" stroke-linecap="round">${Array.from({ length: 17 }, (_, i) => { const y = cy - 136 + i * 17, h = Math.sqrt(140 * 140 - (y - cy) ** 2); return `<line x1="${cx - h}" y1="${y}" x2="${cx + h}" y2="${y}"/>` }).join("")}</g>`
+  layout.forEach(([dx, dy, r, id]) => (g += meat(cx + dx * 0.95, cy + dy * 0.95, r, id, 1.1)))
+  g += flame(cx - 110, cy + 112, .5) + flame(cx + 118, cy - 96, .38)
+  g += tag(cx, 36, "あおい", "◎ 3", "#fff", "#2b2622", true) + tag(70, cy, "けん", "◎ 1") + tag(490, cy, "みさ", "◎ 2") + tag(cx, 378, "りく", "◎ 0")
+  g += tongs(cx - 40, 56, cx - 18, 118, "#e8eaee", 4) + tongs(104, cy + 8, 178, cy + 22) + tongs(456, cy - 4, 394, cy - 20) + tongs(cx + 30, 356, cx + 16, 290)
+  g += gauge(20, 392, 170, .35, "#ff7a1a", "#0002", "#2b2622") + `</svg>`
+  return g
+}
+
+// ---- 案2: 四角い網 + 手前に各自の取り皿 ----
+function opt2() {
+  let g = `<svg viewBox="0 0 560 410"><rect width="560" height="410" fill="#f3efe7"/>
+    <rect x="12" y="12" width="536" height="386" rx="18" fill="#fff" stroke="#e6dccb" stroke-width="2"/>
+    <rect x="86" y="46" width="388" height="214" rx="12" fill="#2a2321"/><rect x="98" y="58" width="364" height="190" rx="8" fill="#ff6a2a" opacity=".5"/>
+    <g stroke="#8c8580" stroke-width="3">${Array.from({ length: 26 }, (_, i) => `<line x1="${102 + i * 14.5}" y1="58" x2="${102 + i * 14.5}" y2="248"/>`).join("")}</g>
+    <rect x="98" y="58" width="364" height="190" rx="8" fill="none" stroke="#5c534e" stroke-width="3"/>`
+  layout.forEach(([dx, dy, r, id], i) => (g += meat(280 + dx * 1.15, 153 + dy * 0.78, r, id, 1.15)))
+  g += flame(150, 240, .45) + flame(430, 240, .5)
+  g += tongs(520, 40, 420, 100, "#e8eaee", 5)
+  const plates = [["あおい", 80, "perfect,medium"], ["けん", 230, "burnt"], ["みさ", 380, "perfect,perfect"], ["りく", 500, "raw"]]
+  const px = [88, 218, 348, 468]
+  plates.forEach(([n, , eaten], i) => {
+    const x = px[i], y = 330
+    g += `<circle cx="${x}" cy="${y}" r="42" fill="#fff" stroke="#d8cdbb" stroke-width="3"/><circle cx="${x}" cy="${y}" r="30" fill="#faf5ec" stroke="#eadfce"/>`
+    eaten.split(",").forEach((id, j) => (g += meat(x - 8 + j * 14, y - 4 + j * 6, j * 22 - 12, id, .55)))
+    g += `<text x="${x}" y="${y + 62}" text-anchor="middle" font-size="13" font-weight="700" fill="#2b2622">${n}</text>`
+  })
+  g += gauge(20, 278, 150, .55, "#ff7a1a", "#0001", "#2b2622") + `</svg>`
+  return g
+}
+
+// ---- 案3: 斜め俯瞰・夜の店 ----
+function opt3() {
+  let g = `<svg viewBox="0 0 560 410"><defs>
+    <radialGradient id="bg3" cx="50%" cy="58%" r="70%"><stop offset="0" stop-color="#6a2a14"/><stop offset=".55" stop-color="#2a1a16"/><stop offset="1" stop-color="#120d0c"/></radialGradient>
+    <radialGradient id="glow3" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffb347" stop-opacity=".9"/><stop offset="1" stop-color="#ff5a1a" stop-opacity="0"/></radialGradient></defs>
+    <rect width="560" height="410" fill="url(#bg3)"/>
+    <ellipse cx="280" cy="230" rx="260" ry="130" fill="url(#glow3)" opacity=".7"/>
+    <ellipse cx="280" cy="250" rx="228" ry="104" fill="#201816"/>
+    <ellipse cx="280" cy="240" rx="212" ry="94" fill="#3a2e2a"/>
+    <ellipse cx="280" cy="240" rx="198" ry="84" fill="#ff7a3a" opacity=".55"/>
+    <g stroke="#9a928c" stroke-width="2.4" opacity=".9">${Array.from({ length: 21 }, (_, i) => { const t = (i - 10) / 10, x1 = 280 + t * 196, h = 84 * Math.sqrt(1 - t * t); return `<line x1="${x1}" y1="${240 - h}" x2="${x1}" y2="${240 + h}"/>` }).join("")}</g>`
+  layout.forEach(([dx, dy, r, id]) => (g += meat(280 + dx * 1.7, 240 + dy * 0.82, r, id, 1.0)))
+  g += flame(150, 270, .65) + flame(420, 262, .55) + flame(300, 200, .4)
+  // 湯気・煙
+  g += `<g fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="4" stroke-linecap="round"><path d="M236,196 q-10,-18 4,-34 q12,-16 -2,-34"/><path d="M366,226 q10,-18 -2,-34 q-12,-16 4,-34"/></g>
+    <g fill="#222" opacity=".5"><circle cx="270" cy="296" r="9"/><circle cx="262" cy="276" r="7"/><circle cx="276" cy="262" r="5"/></g>`
+  g += tag(280, 40, "あおい", "◎ 3", "#fff3e0", "#2b2622", true) + tag(66, 250, "けん", "◎ 1", "#fff3e0") + tag(494, 250, "みさ", "◎ 2", "#fff3e0") + tag(280, 384, "りく", "◎ 0", "#fff3e0")
+  g += tongs(250, 60, 262, 150, "#f2f3f6", 4) + tongs(112, 256, 190, 262, "#f2f3f6", 4) + tongs(448, 248, 380, 252, "#f2f3f6", 4) + tongs(300, 362, 292, 318, "#f2f3f6", 4)
+  g += gauge(20, 384, 160, .35, "#ffb347", "#fff3", "#ffe9c7") + `</svg>`
+  return g
+}
+
+// ---- 案4: ポップなイラスト調(太い輪郭)・大炎上シーン ----
+function opt4() {
+  const cx = 280, cy = 215, O = "#2b2622"
+  let g = `<svg viewBox="0 0 560 410"><rect width="560" height="410" fill="#ffe9a8"/>
+    <g fill="#ffd36b">${Array.from({ length: 14 }, (_, i) => `<circle cx="${(i * 97) % 560}" cy="${(i * 61) % 410}" r="${14 + (i % 3) * 6}"/>`).join("")}</g>
+    <circle cx="${cx}" cy="${cy}" r="158" fill="#fff" stroke="${O}" stroke-width="6"/>
+    <circle cx="${cx}" cy="${cy}" r="138" fill="#4d4642" stroke="${O}" stroke-width="5"/>
+    <g stroke="#b8b0a8" stroke-width="5" stroke-linecap="round">${[-90, -60, -30, 0, 30, 60, 90].map((y) => { const h = Math.sqrt(128 * 128 - y * y); return `<line x1="${cx - h}" y1="${cy + y}" x2="${cx + h}" y2="${cy + y}"/>` }).join("")}</g>`
+  layout.forEach(([dx, dy, r, id]) => (g += meat(cx + dx * 0.92, cy + dy * 0.92, r, id, 1.15, 3.2)))
+  // 大炎上
+  g += flame(cx - 8, cy + 40, 1.9, true, O) + flame(cx - 96, cy + 78, 1.0, false, O) + flame(cx + 92, cy + 66, 1.15, false, O)
+  g += `<g transform="translate(${cx} 40) rotate(-4)"><rect x="-96" y="-24" width="192" height="46" rx="23" fill="#ff4a1a" stroke="${O}" stroke-width="5"/>
+    <text x="0" y="9" text-anchor="middle" font-size="28" font-weight="900" fill="#fff" stroke="${O}" stroke-width="1">大炎上!!</text></g>`
+  g += tag(56, 130, "けん", "◎ 1", "#fff", O) + tag(504, 130, "みさ", "◎ 2", "#fff", O) + tag(56, 320, "あおい", "◎ 3", "#fff", O, true) + tag(504, 320, "りく", "◎ 0", "#fff", O)
+  g += `<g fill="${O}" font-weight="800" font-size="15"><text x="280" y="392" text-anchor="middle">トングでたたいて消せ! 8/12</text></g>`
+  g += `<rect x="150" y="398" width="260" height="8" rx="4" fill="#0002"/><rect x="150" y="398" width="173" height="8" rx="4" fill="#ff4a1a"/>`
+  g += tongs(100, 128, 180, 180, "#9aa0a8", 7) + tongs(460, 128, 390, 176, "#9aa0a8", 7) + tongs(100, 316, 188, 280, "#9aa0a8", 7)
+  g += `</svg>`
+  return g
+}
+
+document.getElementById("states").innerHTML = STATES.map((s) =>
+  `<div class="st"><svg viewBox="-34 -26 68 52">${meat(0, 0, 0, s.id, 1.1)}</svg><b>${s.name}</b><span>${s.note}</span></div>`).join("")
+
+const notes = [
+  ["A", "真上・丸い網(明るい木のテーブル)", "炭火の赤がすき間から透ける。席は4方向、各自のトングが網へ伸びる。いまの明るい配色とつながる。"],
+  ["B", "真上・四角い網+各自の取り皿", "食べた肉が自分の皿に残るので、点数と「何を食べたか」が見える。誰が取ったかが一番わかりやすい。"],
+  ["C", "斜め俯瞰・夜の店", "網がだ円に見え、炭の光が顔を照らす雰囲気重視。湯気・煙が出せる。暗めなので明るい配色の方針とは別。"],
+  ["D", "ポップな太線イラスト(大炎上シーン)", "輪郭が太く、大炎上が一番派手。ゲームらしくて、状態が一目でわかる。これは大炎上中の様子。"],
+]
+document.getElementById("grid").innerHTML = [opt1, opt2, opt3, opt4].map((f, i) =>
+  `<div class="opt"><h2><span class="tag">${notes[i][0]}</span>${notes[i][1]}</h2>${f()}<p>${notes[i][2]}</p></div>`).join("")
+</script>
+</body>
+</html>

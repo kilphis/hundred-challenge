@@ -1,0 +1,17 @@
+/* 注文メニュー(2026-12-21)。引き出しは画面に固定。網の絵の上に重なるが、肉の操作は止めない */
+.gl{display:grid;gap:10px}
+.chip.od{border-style:dashed;display:inline-flex;align-items:baseline}
+.chip.od em{font-style:normal;color:var(--peach);margin-left:8px;font-variant-numeric:tabular-nums}
+#menubtn.on{background:var(--ink);border-color:var(--ink)}
+.menu{position:fixed;top:70px;right:0;bottom:0;width:min(360px,92vw);overflow:auto;z-index:8;background:var(--card);border-left:1px solid var(--line);box-shadow:-14px 0 40px #0009;padding:22px 22px 30px}
+.menu[hidden]{display:none}
+.mh{display:flex;justify-content:space-between;align-items:center;font-size:22px}
+.mi{font-size:14px;color:var(--mute);margin:8px 0 14px;line-height:1.7}
+.warn{background:#3a2a1a;border:1px solid var(--org);color:var(--peach);border-radius:12px;padding:8px 12px;font-size:13px;margin:0 0 12px}
+.mlist{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.mlist li{display:flex;align-items:center;gap:14px;background:var(--card2);border-radius:18px;padding:10px 14px}
+.mlist li div{flex:1;line-height:1.35;font-size:18px}
+.mlist li small{display:block;font-size:12px}
+.mlist button{padding:8px 20px;border-color:var(--org);color:var(--org)}
+.mlist button:hover:not(:disabled){background:var(--org);color:#1a1613}
+.gbar>.row{margin-left:auto} /* 折り返しても右寄せ(左下の音量の部品に重ならない) */

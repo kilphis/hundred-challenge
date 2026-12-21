@@ -86,6 +86,8 @@
 | 80 | 切り貼り予告状(新聞の切り抜き風の書き置きを作り、後から開いた人が読む。Cloudflare Workers + D1)| [`80_chosenjo/chosenjo/index.html`](https://kilphis.github.io/hundred-challenge/80_chosenjo/chosenjo/index.html) |
 | 81 | 余白問答(どの HTML にも疑問を書き込み、手元の Claude に聞く専用ブラウザ。Tauri v2)| `cd 81_yohaku_mondo && ./run.sh` |
 | 82 | 影の長さクイズ(光の向きを変えて影の長さを測り、隠れた図形を当てる。Rust → WASM)| `cd 82_shadow_quiz && ./run.sh` |
+| 83 | ハムクラフト(鼻歌を録音して音程を検出し、5トラックの曲にして WAV・MIDI で書き出す。Svelte 5 + TypeScript)| [`83_hamcraft/web/index.html`](https://kilphis.github.io/hundred-challenge/83_hamcraft/web/index.html) |
+| 85 | 焼肉マッチング(仲間を部屋に集め、同じ網を囲んで焼いて食べる。Go + WebSocket)| `cd 85_yakiniku_matching && ./run.sh` |
 
 ブラウザで動く日は表のリンクから遊べる(GitHub Pages)。
 

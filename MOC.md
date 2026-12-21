@@ -88,6 +88,10 @@ tags: [100日チャレンジ]
 > - [x] Day 77 [[70_hundred_challenge/77_snipflow/okimochi|77_snipflow]] — snipflow(Latex Suite 風スニペットで式を打つタイピング。ページ埋め・誘爆よけ・リズム。Rust + GPUI)
 > - [x] Day 78 [[70_hundred_challenge/78_receipt_fridge/okimochi|78_receipt_fridge]] — レシート冷蔵庫(レシートの写真から品目と金額を読み取り、写真と見比べて確認する。Swift + SwiftUI + Vision)
 > - [x] Day 79 [[70_hundred_challenge/79_butterfly/okimochi|79_butterfly]] — バタフライ演算クイズ(FFT のバタフライ図と行列の積を対応させる。素の JS)
+> - [ ] Day 80 [[70_hundred_challenge/80/okimochi|80]] — 切り貼り予告状(新聞の切り抜き風の書き置きを作り、後から開いた人が読む。Cloudflare Workers + D1)
 > - [x] Day 80 [[70_hundred_challenge/80_chosenjo/okimochi|80_chosenjo]] — 切り貼り予告状(新聞の切り抜き風の書き置きを作り、後から開いた人が読む。Cloudflare Workers + D1)
 > - [x] Day 81 [[70_hundred_challenge/81_yohaku_mondo/okimochi|81_yohaku_mondo]] — 余白問答(どの HTML にも疑問を書き込み、手元の Claude に聞く専用ブラウザ。Tauri v2)
 > - [x] Day 82 [[70_hundred_challenge/82_shadow_quiz/okimochi|82_shadow_quiz]] — 影の長さクイズ(光の向きを変えて影の長さを測り、隠れた図形を当てる。Rust → WASM)
+> - [ ] Day 83 [[70_hundred_challenge/83_hamcraft/okimochi|83_hamcraft]] — ハムクラフト(鼻歌を録音して音程を検出し、5トラックの曲にして WAV・MIDI で書き出す。Svelte 5 + TypeScript)
+> - [ ] Day 84 [[70_hundred_challenge/84/okimochi|84]] — 84
+> - [ ] Day 85 [[70_hundred_challenge/85_yakiniku_matching/okimochi|85_yakiniku_matching]] — 焼肉マッチング(仲間を部屋に集め、同じ網を囲んで焼いて食べる。Go + WebSocket)

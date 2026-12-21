@@ -1,0 +1,83 @@
+/* 手触り(押す・つかむ・食べる・焼ける)。動きの長さ・大きさはここ。js 側は feel.js */
+
+/* ボタン: 押すとへこみ、主ボタンは近づくと光る */
+button{transition:transform .08s ease-out,background .15s,border-color .15s,box-shadow .15s}
+button:not(:disabled):active{transform:translateY(2px) scale(.97)}
+button.primary:not(:disabled):hover{box-shadow:0 6px 24px rgba(255,106,61,.38)}
+button.primary:not(:disabled):active{box-shadow:none}
+button.ghost:not(:disabled):hover{border-color:var(--org)}
+
+/* 待機: 入ってきた人がぽんと出る */
+.plist li.pop-in{animation:slidein .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes slidein{from{opacity:0;transform:translateX(-28px) scale(.94)}}
+
+/* 音量の部品(左下) */
+.snd{position:fixed;left:14px;bottom:14px;z-index:8;display:flex;align-items:center;gap:8px;background:rgba(29,24,20,.88);border:1px solid var(--line);border-radius:99px;padding:4px 14px 4px 4px;opacity:.55;transition:opacity .2s}
+.snd:hover,.snd:focus-within{opacity:1}
+.snd button{padding:0;width:34px;height:34px;border:0;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
+.snd button:not(:disabled):active{transform:scale(.9)}
+.snd .x{display:none}
+.snd button[data-off="1"] .w{display:none}
+.snd button[data-off="1"] .x{display:inline}
+.snd input{width:84px;padding:0;margin:0;border:0;background:transparent;accent-color:var(--org)}
+
+/* 焼き場: 肉 */
+body.dragging,body.dragging .pc{cursor:grabbing}
+.lf{transform-box:fill-box;transform-origin:center;transition:transform .12s ease-out}
+.pc:hover .lf{transform:scale(1.07)}
+.pc.lift .lf{transform:scale(1.15)}              /* つかんでいる */
+.pc.lift.fresh .lf{animation:lift .22s ease-out}  /* つかんだ瞬間だけ「ぐっ」と持ち上がる */
+@keyframes lift{0%{transform:scale(1)}55%{transform:scale(1.26)}100%{transform:scale(1.15)}}
+.pc.ret .lf{animation:ret .3s cubic-bezier(.3,1.2,.5,1)} /* 元の場所へ飛んで戻り、ぺたっと潰れる */
+@keyframes ret{0%{transform:translate(var(--fx),var(--fy)) scale(1.15)}60%{transform:translate(0,0) scale(1.1,.9)}100%{transform:none}}
+.shd{pointer-events:none}
+
+/* 焼き場: 席・トング・炭 */
+.sc{transform-box:fill-box;transform-origin:center}
+.sc.bump{animation:bump .42s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bump{0%{transform:scale(1)}30%{transform:scale(1.14)}100%{transform:scale(1)}}
+#gsvg .pn{transition:transform .1s ease-out}
+#gsvg .tg.hold .pn{transform:scaleY(.2)}             /* つかんでいる間は先を閉じる */
+
+/* もぐもぐ(食べた直後。トングを持てない間。長さは defs.go の ChewMs) */
+#gsvg .tg{transition:transform .45s cubic-bezier(.3,1.4,.5,1),opacity .2s} /* style.css の動きに、薄くなる動きを足す */
+#gsvg .tg.rest{opacity:.45}                           /* トングは手元に引っ込めて置く */
+#gsvg .tg.rest .pn{transform:scaleY(.15)}
+.sc .av{transform-box:fill-box;transform-origin:50% 85%}
+.sc.chewing .av{animation:chew .27s ease-in-out infinite alternate}   /* アバターが噛む */
+@keyframes chew{from{transform:scale(1.07,.88)}to{transform:scale(.97,1.05)}}
+.sc .chr,.sc .mg{opacity:0;pointer-events:none}
+.sc.chewing .chr{opacity:1;animation:chr var(--cd,1.8s) linear var(--cdl,0s) forwards}  /* 輪が減りきったら、またトングを持てる */
+@keyframes chr{from{stroke-dashoffset:0}to{stroke-dashoffset:100}}
+.sc .mg{transform-box:fill-box;transform-origin:center}
+.sc.chewing .et{opacity:0}                          /* 「食べた N枚」の行に「もぐもぐ…」を出す */
+.sc.chewing .mg{opacity:1;animation:mg .54s ease-in-out infinite}
+@keyframes mg{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.sc.shake{animation:shake .32s ease-in-out}                         /* もぐもぐ中につかもうとした */
+@keyframes shake{20%{transform:translateX(-7px)}50%{transform:translateX(6px)}80%{transform:translateX(-3px)}}
+body.chewing #gsvg .pc,body.chewing #gsvg .pb{cursor:not-allowed}
+body.chewing .pc:hover .lf{transform:none}
+body.chewing #gsvg .pb:hover{filter:none}
+.halo{animation:halo 2.6s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes halo{from{opacity:.8;transform:scale(.985)}to{opacity:1;transform:scale(1.015)}}
+.gone{transform-box:fill-box;transform-origin:center;animation:gone .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes gone{from{opacity:0;transform:scale(.3)}}
+
+/* 粒と文字(#fx) */
+#fx .cr{animation:cr .65s ease-out forwards}
+@keyframes cr{to{transform:translate(var(--dx),var(--dy));opacity:0}}
+#fx .stm{opacity:0;animation:stm 1.8s ease-out forwards}
+@keyframes stm{20%{opacity:.3}100%{opacity:0;transform:translate(var(--dx),-72px) scale(1.9)}}
+#fx .rg{animation:rg .6s ease-out forwards}
+@keyframes rg{0%{opacity:.95;transform:scale(.4)}100%{opacity:0;transform:scale(2.4)}}
+#fx .pp{font-weight:900;paint-order:stroke;stroke:#1a1613;stroke-width:7px;stroke-linejoin:round;animation:pp 1.05s ease-out forwards}
+@keyframes pp{0%{opacity:0;transform:translateY(10px) scale(.6)}15%{opacity:1;transform:translateY(-6px) scale(1.18)}30%{transform:translateY(-12px) scale(1)}100%{opacity:0;transform:translateY(-54px)}}
+
+/* 机の上の大皿 */
+#gsvg .serve{animation:serve .75s cubic-bezier(.2,.9,.3,1.05) both;animation-delay:var(--dl,0s)} /* 机のはしから運ばれてくる */
+@keyframes serve{from{transform:translate(var(--sx),var(--sy));opacity:0}55%{opacity:1}to{transform:none;opacity:1}}
+#gsvg .pb{cursor:grab}
+#gsvg .pb:hover{filter:brightness(1.12)}
+#gsvg .pb.empty{cursor:default;opacity:.5;filter:none}
+body.dragging #gsvg .pb{cursor:grabbing}
+@media (prefers-reduced-motion:reduce){.lf,.sc,.sc *,.halo,.serve,#fx *{animation:none!important;transition:none!important}}

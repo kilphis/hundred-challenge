@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>day85 焼肉マッチング — 公開計画書</title>
+<style>
+  :root{--bg:#fbf8f3;--card:#fff;--ink:#2b2622;--mute:#7a6f66;--line:#e8dfd3;--accent:#d9462b;--accent2:#f2b134;--ok:#2e8b57;--warn:#c7790a;--ng:#b3261e}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Hiragino Sans","Yu Gothic",system-ui,sans-serif}
+  main{max-width:920px;margin:0 auto;padding:32px 20px 80px}
+  h1{font-size:28px;margin:0 0 4px}
+  .sub{color:var(--mute);margin:0 0 28px}
+  h2{font-size:21px;margin:44px 0 12px;padding-left:12px;border-left:6px solid var(--accent)}
+  h3{font-size:17px;margin:22px 0 6px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:12px 0}
+  .lead{background:#fff4e6;border-color:#f3d3a6}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14.5px}
+  th,td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+  th{background:#f6efe4;font-weight:600}
+  tr:last-child td{border-bottom:none}
+  .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid currentColor;margin-right:4px;white-space:nowrap}
+  .ok{color:var(--ok)}.warn{color:var(--warn)}.ng{color:var(--ng)}
+  code{background:#f3ece1;padding:1px 6px;border-radius:5px;font-size:.9em}
+  ul,ol{margin:6px 0;padding-left:1.4em}
+  li{margin:3px 0}
+  .small{font-size:13.5px;color:var(--mute)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:700px){.grid{grid-template-columns:1fr}}
+  .step{display:grid;grid-template-columns:70px 1fr;gap:12px;align-items:start}
+  .step b.n{background:var(--accent);color:#fff;border-radius:8px;text-align:center;padding:2px 0}
+  svg{max-width:100%;height:auto}
+  .decide{background:#eef7f1;border-color:#bfe0cb}
+  textarea{width:100%;min-height:54px;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;background:#fff}
+  .foods{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin:10px 0}
+  .foods figure{margin:0;text-align:center;font-size:13px}
+  .foods img{width:100%;max-width:96px}
+  @media(max-width:700px){.foods{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<h1>🥩 焼肉マッチング — 公開計画書</h1>
+<p class="sub">day85(2026-12-21)／テーマ「マッチング」／焼肉だけ・PCブラウザ・サーバーあり。「ネットに公開しようと思ったらどうなる？」への答え。<br>
+金額・無料枠の数字は私の記憶ベースの概算。<b>公開の直前に各社の公式ページで確認する</b>(§8)。</p>
+
+<div class="card lead">
+<b>先に結論(3行)</b>
+<ul>
+  <li>公開すると、ローカルの「動けばいい」から<b>「見知らぬ人が触る・勝手に落ちない・お金が青天井にならない」</b>に条件が変わる。変わる点は9つ(§2)。</li>
+  <li>焼肉アプリの中心は<b>「部屋」</b>(10人未満・数時間で使い捨て)。サーバーは「部屋ごとに状態を持ち、全員の画面へ即座に配る」ことだけ得意であればいい。</li>
+  <li>公開先は<b>A: Cloudflare Workers + Durable Objects</b>(公開が一番ラク・無料枠で足りる)か、<b>B: Go + WebSocket を Fly.io に置く</b>(新しい技術。月数百円〜)のどちらか。§3で比べ、§7で決める。</li>
+</ul>
+</div>
+
+<h2>1. 作るものと「公開」の前提</h2>
+<div class="grid">
+<div class="card">
+<h3>アプリの形(ここまでのユーザー回答)</h3>
+<ul>
+  <li>料理は<b>焼肉だけ</b>(鍋・すき焼きは今回やらない)</li>
+  <li>遊ぶ端末は<b>PCブラウザ</b>。タブを複数開いて試す</li>
+  <li>サーバーを使い、全員の画面がリアルタイムでそろう</li>
+  <li>ブラウザアプリなので<b>開発モード <code>--develop</code></b>付き(百チャレの決まり)</li>
+</ul>
+</div>
+<div class="card">
+<h3>「マッチング」の中身(案・要確認)</h3>
+<p>回答は「焼肉だけ」までで、マッチングの形は未回答。仮に<b>「好みの一致で注文を決める」</b>で進める:</p>
+<ol>
+  <li>誰かが部屋を作り、コードとURLを配る</li>
+  <li>各自が肉(カルビ・タン・ハラミ・ホルモン…)に ◎食べたい／○いい／×無理 を付ける</li>
+  <li>サーバーが集計し、<b>全員が×でない上位</b>を「今日の注文」として全員に出す</li>
+</ol>
+<p class="small">「人と人を組み合わせる」型(知らない人同士で卓を組む)は、公開すると<b>知らない人と会う</b>ことになり安全面が重い。今回は避ける。</p>
+</div>
+</div>
+
+<h3>投票に出す食材(イラスト16点)</h3>
+<div class="card">
+<div class="foods"><figure><img src="img/karubi.svg" alt="カルビ"><figcaption>カルビ</figcaption></figure><figure><img src="img/rosu.svg" alt="ロース"><figcaption>ロース</figcaption></figure><figure><img src="img/tan.svg" alt="タン"><figcaption>タン</figcaption></figure><figure><img src="img/harami.svg" alt="ハラミ"><figcaption>ハラミ</figcaption></figure><figure><img src="img/horumon.svg" alt="ホルモン"><figcaption>ホルモン</figcaption></figure><figure><img src="img/liver.svg" alt="レバー"><figcaption>レバー</figcaption></figure><figure><img src="img/chicken.svg" alt="とりもも"><figcaption>とりもも</figcaption></figure><figure><img src="img/butabara.svg" alt="豚バラ"><figcaption>豚バラ</figcaption></figure><figure><img src="img/sausage.svg" alt="ウインナー"><figcaption>ウインナー</figcaption></figure><figure><img src="img/ebi.svg" alt="エビ"><figcaption>エビ</figcaption></figure><figure><img src="img/piman.svg" alt="ピーマン"><figcaption>ピーマン</figcaption></figure><figure><img src="img/tamanegi.svg" alt="玉ねぎ"><figcaption>玉ねぎ</figcaption></figure><figure><img src="img/shiitake.svg" alt="しいたけ"><figcaption>しいたけ</figcaption></figure><figure><img src="img/corn.svg" alt="とうもろこし"><figcaption>とうもろこし</figcaption></figure><figure><img src="img/gohan.svg" alt="ごはん"><figcaption>ごはん</figcaption></figure><figure><img src="img/lemon.svg" alt="レモン"><figcaption>レモン</figcaption></figure></div>
+<p class="small">肉10(カルビ・ロース・タン・ハラミ・ホルモン・レバー・とりもも・豚バラ・ウインナー・エビ)＋野菜4＋ごはん・レモン。画面の投票カードに使う。<code>tools/gen_food.py</code> で生成(SVG・外部素材なし)。一覧は <code>img/sheet.html</code>。</p>
+</div>
+
+<h2>2. 公開すると何が変わるか(ローカルとの差)</h2>
+<table>
+<tr><th style="width:24%">変わること</th><th>ローカルだと</th><th>公開すると起きる／やること</th></tr>
+<tr><td><b>① 常時稼働とURL</b></td><td><code>./run.sh</code> で動く。自分のPCだけ</td><td>PCを閉じても動く場所が要る。HTTPS 必須(ブラウザの WebSocket は <code>wss://</code> が要る)</td></tr>
+<tr><td><b>② 接続が切れる</b></td><td>切れない</td><td>回線・スリープ・タブ放置で WebSocket は普通に切れる。<b>自動再接続＋再接続したら状態を丸ごと再送</b>する作りにする</td></tr>
+<tr><td><b>③ 部屋の状態の置き場</b></td><td>サーバー1台のメモリ</td><td>サーバーが複数・再起動する環境では、<b>「この部屋は誰が持っているか」</b>が決まっていないと、人によって見える状態が割れる。Aはこれが仕組みで解決、Bは1台に固定して解決</td></tr>
+<tr><td><b>④ 荒らし・不正入力</b></td><td>自分しかいない</td><td>ニックネームに <code>&lt;script&gt;</code>、巨大メッセージ、1人で何百部屋、投票の連打。<b>全部サーバー側で検証</b>(§5)</td></tr>
+<tr><td><b>⑤ 部屋コードの推測</b></td><td>気にしない</td><td>短い番号だと他人の部屋に入れる。<b>推測しにくいコード</b>と、入室の試行回数制限</td></tr>
+<tr><td><b>⑥ 掃除</b></td><td>止めれば消える</td><td>使い終わった部屋が残り続ける。<b>最後の操作から一定時間で自動削除</b>(TTL)</td></tr>
+<tr><td><b>⑦ お金</b></td><td>0円</td><td>無料枠を超えると止まる(A)か、請求が出る(B)。<b>上限・アラート</b>を先に決める</td></tr>
+<tr><td><b>⑧ 個人情報</b></td><td>なし</td><td>持たない方針にする: アカウントなし・メール/位置情報なし・ニックネームだけ。部屋ごと消えるので「消してください」が起きない</td></tr>
+<tr><td><b>⑨ 公開の手順</b></td><td>push だけ</td><td>この repo の GitHub Pages は<b>静的ファイルだけ</b>。サーバーは別の場所へ別途デプロイ。<b>push しても本番は更新されない</b>(day80 と同じ。<code>deploy.sh</code> まで走らせて初めて更新)</td></tr>
+</table>
+
+<h2>3. 公開先の選択肢</h2>
+<table>
+<tr><th style="width:17%"></th><th>A. Cloudflare Workers<br>+ Durable Objects</th><th>B. Go + WebSocket<br>を Fly.io に</th><th>C. Elixir/Phoenix<br>(Fly.io)</th><th>D. 自分のMac<br>+ Cloudflare Tunnel</th></tr>
+<tr><td><b>部屋の持ち方</b></td><td>部屋1つ = DO 1つ。同じ部屋の人は必ず同じDOにつながる</td><td>1台のGoプロセスのメモリ(1台運用)</td><td>1プロセス内。LiveView が同期を肩代わり</td><td>手元のプロセス</td></tr>
+<tr><td><b>費用の目安</b></td><td><span class="tag ok">無料枠で足りる見込み</span>無料プランでも使える。超えると止まる(請求は出ない側)</td><td><span class="tag warn">月数百円〜</span>常駐VMの従量。カード登録が要る</td><td><span class="tag warn">B と同程度</span></td><td><span class="tag ok">0円</span></td></tr>
+<tr><td><b>切断への強さ</b></td><td>Hibernation API で、誰も喋っていない間は眠ってもWebSocketは保てる</td><td>常駐なので素直</td><td>再接続・状態復元が標準で得意</td><td><span class="tag ng">Macがスリープすると全員落ちる</span></td></tr>
+<tr><td><b>公開の手間</b></td><td><span class="tag ok">小</span> day80 の <code>deploy.sh</code> をほぼ流用。ログイン済み</td><td><span class="tag warn">中</span> flyctl・Dockerfile・シークレット・リージョン決め</td><td><span class="tag warn">中〜大</span> 言語もFWも初見。公開は Fly 前提</td><td><span class="tag warn">小〜中</span> Tunnel 設定。URL の安定が課題</td></tr>
+<tr><td><b>荒らし対策</b></td><td>day80 で使った Rate Limit が使える。DDoS 緩衝もある</td><td>自前で制限を書く</td><td>自前</td><td>家のMacが矢面に立つ(通信は Tunnel 経由)</td></tr>
+<tr><td><b>新しさ(百チャレの決まり)</b></td><td><span class="tag warn">基盤は day80 と同じ</span>ただし「状態を持つ DO + WebSocket」は初。フロントを変えれば決まりの範囲で言える</td><td><span class="tag ok">Go・Fly.io とも初</span></td><td><span class="tag ok">最も新しい</span></td><td>–</td></tr>
+<tr><td><b>向く人</b></td><td>公開まで1日で確実に終えたい</td><td>新しい言語を触りたい。サーバーの仕事をちゃんと見たい</td><td>リアルタイム設計そのものを学びたい</td><td>友達数人で一晩だけ</td></tr>
+</table>
+
+<h3>A の構成(私の本命)</h3>
+<div class="card">
+<svg viewBox="0 0 760 230" role="img" aria-label="Aの構成図">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#7a6f66"/></marker></defs>
+  <g font-size="14" fill="#2b2622">
+    <rect x="10" y="20" width="150" height="46" rx="10" fill="#fff" stroke="#e8dfd3"/><text x="85" y="48" text-anchor="middle">ブラウザのタブ ①</text>
+    <rect x="10" y="92" width="150" height="46" rx="10" fill="#fff" stroke="#e8dfd3"/><text x="85" y="120" text-anchor="middle">ブラウザのタブ ②</text>
+    <rect x="10" y="164" width="150" height="46" rx="10" fill="#fff" stroke="#e8dfd3"/><text x="85" y="192" text-anchor="middle">ブラウザのタブ ③</text>
+    <rect x="270" y="80" width="170" height="70" rx="12" fill="#fff4e6" stroke="#f3d3a6"/><text x="355" y="108" text-anchor="middle" font-weight="600">Worker</text><text x="355" y="130" text-anchor="middle" font-size="12.5">入口・入室の検証・制限</text>
+    <rect x="550" y="40" width="200" height="140" rx="12" fill="#eef7f1" stroke="#bfe0cb"/><text x="650" y="68" text-anchor="middle" font-weight="600">Durable Object</text><text x="650" y="90" text-anchor="middle" font-size="12.5">= 部屋 K7QX2M(1部屋1つ)</text>
+    <text x="650" y="116" text-anchor="middle" font-size="12.5">参加者 / 好みの票 / 集計</text><text x="650" y="138" text-anchor="middle" font-size="12.5">全員へ WebSocket で配信</text><text x="650" y="160" text-anchor="middle" font-size="12.5">3時間操作が無ければ自動削除</text>
+  </g>
+  <g stroke="#7a6f66" stroke-width="1.6" fill="none" marker-end="url(#ar)">
+    <path d="M160 43 L268 100"/><path d="M160 115 L268 115"/><path d="M160 187 L268 130"/>
+    <path d="M440 115 L548 110"/>
+  </g>
+  <text x="215" y="36" font-size="12" fill="#7a6f66">wss://</text>
+  <text x="458" y="100" font-size="12" fill="#7a6f66">部屋コードで転送</text>
+</svg>
+<p class="small">静的な画面(HTML/JS)は Worker の静的アセットとして同じオリジンから配る(day80 と同じ。CORS が要らない)。サーバーのコードは「入室」「票を入れる」「集計して配る」の3種類のメッセージ処理だけで済む。</p>
+</div>
+
+<h2>4. 焼肉マッチングの設計(公開を見据えた最小形)</h2>
+<div class="grid">
+<div class="card">
+<h3>部屋の状態(DO が持つもの)</h3>
+<ul>
+  <li><code>code</code>: 部屋コード(6文字・紛らわしい文字を除く英数)</li>
+  <li><code>members</code>: id・ニックネーム・接続中か(最大10人)</li>
+  <li><code>votes[member][肉]</code>: ◎/○/×</li>
+  <li><code>phase</code>: 集まり中 → 投票中 → 結果</li>
+  <li><code>lastActive</code>: 掃除用の時刻</li>
+</ul>
+</div>
+<div class="card">
+<h3>メッセージ(最初はこの5種)</h3>
+<ul>
+  <li><code>join {name}</code> 入室</li>
+  <li><code>vote {item, mark}</code> 票</li>
+  <li><code>start</code> / <code>reveal</code> 部屋主だけ</li>
+  <li>サーバー→全員 <code>state {…}</code>(毎回<b>全状態</b>を送る。差分にしない)</li>
+</ul>
+<p class="small">全状態を毎回送れば、再接続も遅れて入った人も同じ処理で済む(§2 ②)。10人×肉20種なら1回数KBで十分軽い。</p>
+</div>
+</div>
+<div class="card">
+<h3>集計(マッチング本体)</h3>
+<p>肉ごとに <b>×が1人でもいたら除外</b> → 残りを <b>◎の数、同数なら○の数</b> で並べる → 上位N品が「今日の注文」。全員×でない肉が少なすぎるときは「妥協案」として×1人だけのものを別枠で出す。ここはサーバー側の純関数にしてテストを書く(ブラウザの表示と切り離せる)。</p>
+<p class="small">候補の肉の一覧・点数の付け方は <code>defs</code> 系の1ファイルに集める(調整はそのファイルだけ読めば済む形にする、百チャレの決まり)。</p>
+</div>
+
+<h2>5. 公開用の安全策(最低限これだけ)</h2>
+<table>
+<tr><th style="width:26%">リスク</th><th>対策</th></tr>
+<tr><td>他人の部屋に入られる</td><td>部屋コードは <code>crypto.getRandomValues</code> で6文字(30種^6 ≈ 7億通り)。入室の失敗は IP ごとに回数制限</td></tr>
+<tr><td>ニックネーム経由のスクリプト混入</td><td>表示は <code>textContent</code> のみ(<code>innerHTML</code> に入れない)。長さは12文字まで。サーバー側でも切る</td></tr>
+<tr><td>巨大・大量メッセージ</td><td>1メッセージ 2KB 上限。1接続あたり毎秒の件数に上限。超えたら切断</td></tr>
+<tr><td>部屋の作り放題</td><td>IP ごとの部屋作成を制限(Rate Limit)。1部屋10人まで</td></tr>
+<tr><td>部屋が残り続ける</td><td>最後の操作から3時間で DO を削除(alarm)。誰もいなければ早めに消す</td></tr>
+<tr><td>勝手に部屋を進められる</td><td>部屋主の印(トークン)を作成時に発行し、<code>start</code>/<code>reveal</code> はサーバーで検査。クライアントの自己申告は信用しない</td></tr>
+<tr><td>検索に出てほしくない</td><td><code>noindex</code> を付ける。部屋の一覧ページは作らない</td></tr>
+<tr><td>お金が増える</td><td>無料プランなら上限で止まる。有料にするなら Budget アラートを先に設定(§6)</td></tr>
+</table>
+
+<h2>6. 費用と上限</h2>
+<table>
+<tr><th>案</th><th>想定</th><th>暴走したとき</th></tr>
+<tr><td>A</td><td>1部屋10人・1時間・投票数十回なら、1日に数十部屋でも無料枠(リクエスト数・DO実行時間)の内に収まる見込み</td><td>無料プランは枠を超えると<b>エラーになって止まる</b>(請求は出ない)。日をまたげば戻る</td></tr>
+<tr><td>B</td><td>最小のVM1台で月数百円〜。リージョンは東京</td><td>従量なので<b>請求が出る</b>。Fly の支出アラートを設定。使わない日は止められる</td></tr>
+</table>
+<p class="small">どちらも「友達数人で使う」規模の話。URL をSNSで拡散するなら、B は台数・上限を決めてから。</p>
+
+<h2>7. 段取り(1日の中でここまで)</h2>
+<div class="card">
+<div class="step"><b class="n">0</b><div><b>決める</b> — §9の決めること。公開先A/B、マッチングの形、フロントの技術。</div></div>
+<div class="step"><b class="n">1</b><div><b>ローカルで動く</b> — サーバーを手元で起動し、タブ3つで入室→投票→集計が全員に出る。集計の純関数のテストを先に書く。</div></div>
+<div class="step"><b class="n">2</b><div><b>切断に強くする</b> — タブを閉じて開き直す・オフラインにして戻す。同じ状態に戻ることを確かめる。</div></div>
+<div class="step"><b class="n">3</b><div><b>安全策を入れる</b> — §5の表を上から。送信サイズ・連打・長い名前を、わざと送って弾かれることを確認。</div></div>
+<div class="step"><b class="n">4</b><div><b>開発モード</b> — <code>--develop</code>(操作履歴をJSONに保存・メモ欄)。day63 の <code>_devkit/</code> を使う。</div></div>
+<div class="step"><b class="n">5</b><div><b>公開</b> — <code>./deploy.sh</code> → 本番URLで、PCの2タブ＋<b>スマホの回線(Wi-Fi 外)から1回</b>入れることを確認。結果を README の「実行」欄に URL で書く。</div></div>
+</div>
+<p class="small">公開後の確認は <code>curl</code> で公開URLが 200 を返すこと。日フォルダの改名で壊れないよう、スクリプトは自分の場所から相対で書く。生成物(<code>.wrangler</code>・<code>node_modules</code>・<code>target</code> など)は <code>.gitignore</code> へ(Pages ビルドを壊さないため、シンボリックリンクも置かない)。</p>
+
+<h2>8. 公開の直前に公式で確かめること</h2>
+<ul>
+  <li>Cloudflare: Durable Objects が使える無料プランの条件・1日あたりの上限(リクエスト数／実行時間)。WebSocket メッセージが何リクエストに数えられるか</li>
+  <li>Fly.io: 新規アカウントの無料枠の有無、最小VMの月額、カード登録の要否</li>
+  <li>day80 で使った Rate Limit(10秒/60秒だけ選べる)が DO 経由の WebSocket にも使えるか。使えなければ DO の中で自前カウント</li>
+</ul>
+
+<h2 id="decide">9. 決めること</h2>
+<div class="card decide">
+<h3>① 公開先は A か B か</h3>
+<p><b>私の推し: A。</b>理由は、公開が一番ラクで切断対策も仕組みで済み、無料で試せるから。「新しい技術を使う」を優先するなら <b>B(Go + Fly.io)</b>。C(Elixir)は設計の勉強としては面白いが、1日で公開まで持ち込むには重い。</p>
+<textarea placeholder="A / B / C / D、理由があれば"></textarea>
+<h3>② マッチングの形</h3>
+<p>仮案: 「肉への ◎○× を集計して今日の注文を決める」。別案: 「焼き係(奉行)・飲み物係など<b>役割</b>もくじ引きで決める」を足す。</p>
+<textarea placeholder="仮案のまま／役割も足す／その他"></textarea>
+<h3>③ フロントの技術</h3>
+<p>day83 が Svelte、day79 が素の JS。公開先が A なら、画面側を <b>Lit</b>(Web Components)や <b>htmx</b> に変える手がある(未使用)。素の JS でよければそれで。</p>
+<textarea placeholder="Lit / htmx / 素のJS / その他"></textarea>
+<h3>④ 公開の範囲</h3>
+<p>URL を知っている人だけ使える(一覧なし)で進める。スマホ回線での最終確認は §7-5 の1回だけにする。</p>
+<textarea placeholder="これでよい／変えたい点"></textarea>
+</div>
+
+</main>
+</body>
+</html>
