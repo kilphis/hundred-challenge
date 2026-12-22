@@ -31,7 +31,7 @@ tags: [100日チャレンジ]
 > - [x] Day 21 [[70_hundred_challenge/21_mouse_climb/okimochi|21_mouse_climb]] — ネズミの壁のぼり(Three.js)
 > - [x] Day 22 [[70_hundred_challenge/22_tda_tutorial/okimochi|22_tda_tutorial]] — TDA 分析チュートリアル(Three.js)
 > - [x] Day 23 [[70_hundred_challenge/23_task_board/okimochi|23_task_board]] — 画像解析タスク看板
-> - [ ] Day 24 [[70_hundred_challenge/24/okimochi|24]] — (欠番)
+> - [ ] Day 24 [[70_hundred_challenge/24/okimochi|24]] — お休み(作らなかった)
 > - [x] Day 25 [[70_hundred_challenge/25_tashousen/okimochi|25_tashousen]] — 多将戦(Rust + macroquad)
 > - [x] Day 26 [[70_hundred_challenge/26_boids/okimochi|26_boids]] — Boids で並列処理を学ぶ(Rust + macroquad + rayon)
 > - [x] Day 27 [[70_hundred_challenge/27_vtuber/okimochi|27_vtuber]] — VTuber アバター(PixiJS)
@@ -93,5 +93,9 @@ tags: [100日チャレンジ]
 > - [x] Day 81 [[70_hundred_challenge/81_yohaku_mondo/okimochi|81_yohaku_mondo]] — 余白問答(どの HTML にも疑問を書き込み、手元の Claude に聞く専用ブラウザ。Tauri v2)
 > - [x] Day 82 [[70_hundred_challenge/82_shadow_quiz/okimochi|82_shadow_quiz]] — 影の長さクイズ(光の向きを変えて影の長さを測り、隠れた図形を当てる。Rust → WASM)
 > - [ ] Day 83 [[70_hundred_challenge/83_hamcraft/okimochi|83_hamcraft]] — ハムクラフト(鼻歌を録音して音程を検出し、5トラックの曲にして WAV・MIDI で書き出す。Svelte 5 + TypeScript)
-> - [ ] Day 84 [[70_hundred_challenge/84/okimochi|84]] — 84
+> - [ ] Day 84 [[70_hundred_challenge/84/okimochi|84]] — お休み(Android アプリを検討しただけで、作らなかった)
 > - [ ] Day 85 [[70_hundred_challenge/85_yakiniku_matching/okimochi|85_yakiniku_matching]] — 焼肉マッチング(仲間を部屋に集め、同じ網を囲んで焼いて食べる。Go + WebSocket)
+> - [x] Day 86 [[70_hundred_challenge/86_sparrow_flight/okimochi|86_sparrow_flight]] — スズメの飛行(自分がスズメになって東京駅の上を飛ぶ。羽ばたきのリズムで飛び方が変わる。TypeScript + three.js + PLATEAU)
+> - [x] Day 87 [[70_hundred_challenge/87_sparrow_dot/okimochi|87_sparrow_dot]] — ドット絵のスズメ(WASD で飛ばす。Python + pygame-ce)
+> - [x] Day 88 [[70_hundred_challenge/88_shogi_host/okimochi|88_shogi_host]] — 将棋ホスト(自分がホストになって友人と将棋を指す。Rust + axum + WebSocket)
+> - [ ] Day 89 [[70_hundred_challenge/89/okimochi|89]] — 89

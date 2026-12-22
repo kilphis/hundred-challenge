@@ -1,0 +1,4 @@
+target/
+feedback/*.tmp
+.DS_Store
+games/
