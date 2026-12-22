@@ -1,0 +1,5 @@
+node_modules
+dist
+.vite
+img/play_*.png
+img/pose_*.png

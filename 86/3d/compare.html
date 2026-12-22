@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>日86 3D: 見た目の比較(静止画4案)</title>
+<style>
+body{margin:0;font-family:-apple-system,"Hiragino Sans",sans-serif;background:#f6f4ef;color:#222}
+header{padding:20px 28px 4px}h1{font-size:20px;margin:0 0 6px}p{margin:4px 0;color:#555;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:16px 28px 28px}
+figure{margin:0;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 1px 6px #0002}
+img{width:100%;display:block}
+figcaption{padding:10px 14px 14px;font-size:14px;line-height:1.6}
+b.k{display:inline-block;background:#222;color:#fff;border-radius:4px;padding:0 8px;margin-right:6px}
+.w{color:#a60}
+</style></head><body>
+<header><h1>スズメの舞台(東京駅・丸の内の上空)— 見た目の比較</h1>
+<p>同じ場所・同じ視点で、見た目だけ変えた4案。PLATEAU の千代田区データを使っています(静止画。鳥はまだ入っていません)。</p>
+<p>地面が無いので、建物の下には色つきの平面を敷いています。道路や線路は入っていません。</p></header>
+<div class="grid">
+<figure><img src="img/look_A.png"><figcaption><b class="k">A</b>昼・写実(配信の質感)<br>PLATEAU が持つ壁・屋根の写真の質感をそのまま使う。実在の街を飛んでいる感じが一番強い。<br><span class="w">重い: 読み込める範囲は半径およそ280m。</span></figcaption></figure>
+<figure><img src="img/look_B.png"><figcaption><b class="k">B</b>白い模型・朝のもや<br>質感を捨てて白一色にする。建物の形と影が主役になり、背後から追うスズメの色と輪郭がはっきり見える。<br>半径およそ650m まで読める。<br><span class="w">この静止画は灰色が強い。選ばれたら明るさを調整します。</span></figcaption></figure>
+<figure><img src="img/look_C.png"><figcaption><b class="k">C</b>夕焼け(配信の質感)<br>Aと同じ質感で、低い夕日と霧で雰囲気を出す。<br><span class="w">Aと同じ重さ(半径およそ280m)。</span></figcaption></figure>
+<figure><img src="img/look_D.png"><figcaption><b class="k">D</b>色でぬった箱の街(高さで色)<br>建物を単純な箱にして、低い所は暖色、高い所は寒色。上昇と滑空の高さが色でわかる。<br>一番軽い(半径およそ800m)。<br><span class="w">この静止画は色が「タイルの塊」単位で決まるため、ほぼ青一色。これを選ぶ場合は、建物ごと・頂点の高さごとに塗り分けます。</span></figcaption></figure>
+</div></body></html>
