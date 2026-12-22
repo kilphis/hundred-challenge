@@ -11,6 +11,7 @@ const out = await page.evaluate(() => {
   let t = 0; const dt = 1 / 60;
   // 台本: [開始秒, 終了秒, 羽ばたき間隔]  間隔 0=押さない
   const plan = [[0, 3, 0.2], [3, 6, 0], [6, 8, 0.13], [8, 11, 0], [11, 15, 0.3], [15, 18, 0]];
+  f.onEvent = (e) => { if (e.type !== 'flap') log.push(`  ${t.toFixed(2)}s event ${JSON.stringify(e)}`); };
   let next = 0;
   for (let step = 0; step < 18 * 60; step++) {
     t = step * dt;

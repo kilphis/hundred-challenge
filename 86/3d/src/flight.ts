@@ -10,6 +10,13 @@ import type { Pose } from './bird';
 export type Mode = 'burst' | 'flutter' | 'slow' | 'glide' | 'stall';
 export const MODE_LABEL: Record<Mode, string> = { burst: 'バタッ', flutter: 'パタパタ', slow: 'ゆっくり', glide: 'ヒューン', stall: '失速' };
 
+// 外へ知らせる出来事(効果音・エフェクト用)
+export type FlightEvent =
+  | { type: 'flap'; mode: 'burst' | 'flutter' | 'slow' }
+  | { type: 'good'; combo: number }     // 前の間隔とそろった羽ばたき
+  | { type: 'miss'; combo: number }     // リズムが崩れた(それまでのコンボ数)
+  | { type: 'launch'; power: number };  // いいリズムのあと羽ばたきをやめた=弾丸の加速(0〜1)
+
 export type Steer = { turn: number; pitch: number }; // -1〜1。turn は左が +
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -22,6 +29,8 @@ export class Flight {
   private lastTap = -99; private stroke = -1; private strokeDur = 0.2;
   private yawRate = 0; fold = 0; private tail = 0.4;
   private pendingKick = 0;
+  combo = 0; private prevDt = 0; private wasFlapping = false;
+  onEvent: (e: FlightEvent) => void = () => {};
 
   constructor() { this.reset(); }
   reset() {
@@ -29,16 +38,35 @@ export class Flight {
     this.pos.set(s.x, s.y, s.z);
     this.yaw = (s.yawDeg * Math.PI) / 180; this.pitch = 0; this.speed = F.vStart;
     this.roll = 0; this.yawRate = 0; this.lastTap = -99; this.stroke = -1; this.fold = 0;
+    this.combo = 0; this.prevDt = 0; this.wasFlapping = false;
   }
 
   /** Space が押された瞬間(長押しの繰り返しは数えない) */
   tap(now: number) {
-    const dt = Math.max(0.06, now - this.lastTap); // 同じフレームに2回来ても割り算が壊れないように
+    const gap = now - this.lastTap;
+    const dt = Math.max(0.06, gap); // 同じフレームに2回来ても割り算が壊れないように
     this.lastTap = now;
+    this.judge(dt);
     this.rate = dt < 1.2 ? this.rate * 0.4 + (1 / dt) * 0.6 : F.firstRate;
     this.strokeDur = clamp(dt * 0.9, 0.12, 0.3);
     this.stroke = 0;
     this.pendingKick += this.flapMode() === 'burst' ? F.kick.burst : this.flapMode() === 'flutter' ? F.kick.flutter : F.kick.slow;
+    this.onEvent({ type: 'flap', mode: this.flapMode() });
+  }
+  /** 前の羽ばたきとの間隔がそろっていれば「いいリズム」。続くほどコンボが増える */
+  private judge(dt: number) {
+    if (dt >= 1.2) { this.combo = 0; this.prevDt = 0; return; }
+    if (this.prevDt > 0) {
+      if (Math.abs(dt - this.prevDt) <= Math.max(F.goodMin, this.prevDt * F.goodTol)) {
+        this.combo++;
+        this.pendingKick += F.goodKick * (1 + 0.1 * Math.min(this.combo, F.launch.comboMax));
+        this.onEvent({ type: 'good', combo: this.combo });
+      } else {
+        if (this.combo >= 2) this.onEvent({ type: 'miss', combo: this.combo });
+        this.combo = 0;
+      }
+    }
+    this.prevDt = dt;
   }
   private flapMode(): 'burst' | 'flutter' | 'slow' {
     return this.rate >= F.burstRate ? 'burst' : this.rate >= F.flutterRate ? 'flutter' : 'slow';
@@ -51,6 +79,14 @@ export class Flight {
 
   update(dt: number, now: number, steer: Steer): Pose {
     const flapping = now - this.lastTap <= F.foldDelay;
+    // 羽ばたきをやめた瞬間、いいリズムが続いていたら弾丸の加速(ヒューン)
+    if (this.wasFlapping && !flapping && this.combo >= F.launch.minCombo) {
+      const power = Math.min(this.combo, F.launch.comboMax) / F.launch.comboMax;
+      this.speed += F.launch.base + F.launch.perCombo * Math.min(this.combo, F.launch.comboMax);
+      this.onEvent({ type: 'launch', power });
+    }
+    if (this.wasFlapping && !flapping) { this.combo = 0; this.prevDt = 0; }
+    this.wasFlapping = flapping;
     let target: number, drag: number;
     if (flapping) {
       this.mode = this.flapMode();

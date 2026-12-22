@@ -18,7 +18,7 @@ export function createHud(onLook: () => void, onResume: () => void) {
   <div id="hud">
     <div class="box tl"><div class="mode" id="h-mode">-</div><div id="h-stat"></div></div>
     <div class="box tr" id="h-look"></div>
-    <div class="box bl">Space: 羽ばたき(リズムで変わる)　速く連打=バタッ / 一定=パタパタ / やめる=ヒューン<br>A D: 旋回　W S: 上下　L: 昼↔夕焼け　R: やり直し　Esc: 一時停止</div>
+    <div class="box bl">Space: 羽ばたき(リズムで変わる)　速く連打=バタッ / 一定=パタパタ / やめる=ヒューン<br>間隔をそろえて連打(いいリズム)→ やめる = 弾丸の加速<br>A D: 旋回　W S: 上下　L: 昼↔夕焼け　R: やり直し　Esc: 一時停止</div>
   </div>
   <div id="pause"><div class="card"><div style="font-size:18px;font-weight:700">一時停止</div><button id="p-resume">再開(Esc)</button></div></div>`);
   const $ = (id: string) => document.getElementById(id)!;

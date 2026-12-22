@@ -7,6 +7,8 @@ import { Flight } from './flight';
 import { createInput } from './input';
 import { createChase } from './camera';
 import { createHud } from './hud';
+import { createFx } from './fx';
+import { createAudio } from './audio';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -21,6 +23,14 @@ const bird = createBird();
 world.scene.add(bird.root);
 
 const flight = new Flight();
+const fx = createFx(world.scene, camera);
+const audio = createAudio();
+flight.onEvent = (e) => {
+  if (e.type === 'flap') audio.flap();
+  else if (e.type === 'good') { fx.good(flight, e.combo); audio.good(e.combo); }
+  else if (e.type === 'miss') fx.miss();
+  else if (e.type === 'launch') { fx.launch(flight, e.power); audio.launch(e.power); }
+};
 const chase = createChase(camera);
 let simTime = 0, paused = false;
 const reset = () => { flight.reset(); chase.snap(); };
@@ -31,7 +41,7 @@ const pause = (on: boolean) => {
 // 開発モードのメモ欄は、serve.py が差し込むと最初から出ているので、ゲーム中は隠す(ポーズで出る)
 addEventListener('load', () => setTimeout(() => (window as any).__devkit?.showMemo?.(false), 0));
 const input = createInput({
-  onTap: () => { if (!paused) flight.tap(simTime); },
+  onTap: () => { audio.start(); if (!paused) flight.tap(simTime); },
   onLook: () => world.nextLook(),
   onReset: () => reset(),
   onPause: () => pause(!paused),
@@ -56,7 +66,9 @@ renderer.setAnimationLoop((t) => {
     // 向き: yaw(Y) → pitch(X) → roll(Z)。羽ばたいている間は頭を少し起こす
     bird.root.rotation.order = 'YXZ';
     bird.root.rotation.set(flight.pitch + (1 - pose.fold) * 0.22, flight.yaw, flight.roll);
-    chase(flight, dt);
+    const f = fx.update(flight, dt);
+    audio.wind(f.k);
+    chase(flight, dt, f.punch);
   }
   world.follow(camera.position);
   camera.updateMatrixWorld();
