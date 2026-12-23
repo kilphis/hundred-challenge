@@ -41,8 +41,11 @@ export async function lobby(host, sleep, bad) {
   const errs = [];
   const tap = (e) => { const m = JSON.parse(e.data); if (m.t === 'err') errs.push(m.code); };
   host.ws.addEventListener('message', tap);
-  host.send({ t: 'host', op: 'setopt', key: 'deck', action: o.choices.at(-1).id }); await sleep(300);
-  if (host.state.settings.options[0].value !== o.choices.at(-1).id) bad('setopt が反映されない');
+  const want = process.argv.includes('--deck') ? process.argv[process.argv.indexOf('--deck') + 1] : o.choices.at(-1).id; // --deck <id> で帳を指定
+  if (!o.choices.some((c) => c.id === want)) { bad(`帳 ${want} が選べない`); return; }
+  host.send({ t: 'host', op: 'setopt', key: 'deck', action: want }); await sleep(300);
+  if (host.state.settings.options[0].value !== want) bad('setopt が反映されない');
+  console.log(`選んだ帳: ${want}(${o.choices.find((c) => c.id === want).label})`);
   host.send({ t: 'host', op: 'setopt', key: 'deck', action: 'no-such-deck' }); await sleep(300);
   if (!errs.includes('bad_input')) bad(`知らない帳が bad_input で断られない ${errs}`);
   host.ws.removeEventListener('message', tap);

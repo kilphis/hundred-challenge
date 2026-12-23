@@ -6,6 +6,7 @@ import gleam/list
 import gleam/set
 import gleam/string
 import quiz.{Def2En, En2Ja, Ja2En}
+import gleam/result
 import simplifile
 import util
 
@@ -183,16 +184,34 @@ pub fn windows_disjoint_test() {
   assert set.size(set.from_list(keys)) == list.length(keys)
 }
 
-/// 手元に授業の帳(data/)があるときだけ: 全語×全形式の問題が作れる(無ければ何もしない)
+/// 手元に授業の帳(data/)があるときだけ: 全語×全形式の問題が作れる。6-1 と 6-2 を合わせた帳でも(無ければ何もしない)
 pub fn real_deck_if_present_test() {
-  case simplifile.read("data/unit6_1.json") {
-    Error(_) -> Nil
-    Ok(text) -> {
-      let assert Ok(d) = deck.parse("unit6_1", "t", text)
+  let read = fn(f) {
+    case simplifile.read("data/" <> f) {
+      Ok(t) -> result.replace_error(deck.parse_words(t), Nil)
+      Error(_) -> Error(Nil)
+    }
+  }
+  case read("unit6_1.json"), read("unit6_2.json") {
+    Ok(a), Ok(b) -> {
+      let assert Ok(d) = deck.make("all", "all", list.append(a, b))
       list.each(quiz.pairs(d, forms()), fn(p) {
         let #(q, _) = quiz.make(d, p, 5)
         assert set.size(set.from_list(q.choices)) == 4
+        assert list.length(q.choices) == 4
       })
     }
+    _, _ -> Nil
   }
+}
+
+/// 帳を合わせる(files)と id の重なりは連番で区別され、語数は足し算になる
+pub fn merge_decks_test() {
+  let assert Ok(a) = deck.parse_words(good)
+  let assert Ok(d) = deck.make("m", "m", list.append(a, a))
+  assert list.length(d.words) == 12
+  let ids = list.map(d.words, fn(w) { w.id })
+  assert set.size(set.from_list(ids)) == 12
+  assert list.contains(ids, "a-2")
+  let assert Error(_) = deck.make("m", "m", list.take(a, 3))
 }

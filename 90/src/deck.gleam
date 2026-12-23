@@ -103,39 +103,82 @@ fn check(w: Word) -> Result(Word, String) {
   }
 }
 
-/// 帳の JSON(語の配列)を読む。必須欄の欠け・語数不足は Error
-pub fn parse(id: String, title: String, text: String) -> Result(Deck, String) {
+/// 語の配列の JSON を読む。必須欄(id word ja)の欠けは Error
+pub fn parse_words(text: String) -> Result(List(Word), String) {
   use words <- result.try(
     json.parse(text, decode.list(word_decoder()))
     |> result.map_error(fn(_) { "JSON が読めない(語の配列で id word ja が要る)" }),
   )
-  use words <- result.try(list.try_map(words, check))
+  list.try_map(words, check)
+}
+
+/// 帳の JSON(語の配列)を読む。必須欄の欠け・語数不足は Error
+pub fn parse(id: String, title: String, text: String) -> Result(Deck, String) {
+  use words <- result.try(parse_words(text))
+  make(id, title, words)
+}
+
+/// 語を集めて帳にする。語数不足は Error。id の重なる語(合わせた帳で起こる)は後のものに連番を付けて区別する
+pub fn make(id: String, title: String, words: List(Word)) -> Result(Deck, String) {
+  let words = uniq_ids(words)
   case list.length(words) < defs.wq_min_words {
     True -> Error("語が少ない(" <> string.inspect(list.length(words)) <> "語。" <> string.inspect(defs.wq_min_words) <> "語以上が要る)")
     False -> Ok(Deck(id, title, words))
   }
 }
 
+fn uniq_ids(words: List(Word)) -> List(Word) {
+  let #(out, _) =
+    list.fold(words, #([], []), fn(acc, w) {
+      let #(done, seen) = acc
+      let id = fresh(w.id, seen, 2)
+      #([Word(..w, id: id), ..done], [id, ..seen])
+    })
+  list.reverse(out)
+}
+
+fn fresh(id: String, seen: List(String), k: Int) -> String {
+  case list.contains(seen, id) {
+    False -> id
+    True -> {
+      let cand = id <> "-" <> string.inspect(k)
+      case list.contains(seen, cand) {
+        True -> fresh(id, seen, k + 1)
+        False -> cand
+      }
+    }
+  }
+}
+
+/// 登録簿の1行。file が1つ、または files で複数の JSON を合わせた帳(例 6-1 と 6-2)にできる
 type Entry {
-  Entry(id: String, title: String, file: String)
+  Entry(id: String, title: String, files: List(String))
 }
 
 fn entry_decoder() -> decode.Decoder(Entry) {
   use id <- decode.field("id", decode.string)
   use title <- decode.field("title", decode.string)
-  use file <- decode.field("file", decode.string)
-  decode.success(Entry(id, title, file))
+  use file <- decode.optional_field("file", "", decode.string)
+  use files <- decode.optional_field("files", [], decode.list(decode.string))
+  decode.success(Entry(id, title, case files {
+    [] -> [file]
+    fs -> fs
+  }))
 }
 
 fn load_entry(dir: String, e: Entry) -> Result(Deck, Nil) {
-  let res = case simplifile.read(dir <> "/" <> e.file) {
-    Error(_) -> Error("ファイルが読めない")
-    Ok(text) -> parse(e.id, e.title, text)
-  }
+  let res =
+    list.try_map(e.files, fn(f) {
+      case simplifile.read(dir <> "/" <> f) {
+        Error(_) -> Error(f <> " が読めない")
+        Ok(text) -> parse_words(text) |> result.map_error(fn(why) { f <> ": " <> why })
+      }
+    })
+    |> result.try(fn(lists) { make(e.id, e.title, list.flatten(lists)) })
   case res {
     Ok(d) -> Ok(d)
     Error(why) -> {
-      io.println("単語帳 " <> e.id <> "(" <> e.file <> ") を飛ばした: " <> why)
+      io.println("単語帳 " <> e.id <> " を飛ばした: " <> why)
       Error(Nil)
     }
   }
