@@ -129,7 +129,7 @@ export function createWordquiz() {
 
   function drawBar() {
     if (!v) return;
-    const bar = $(".wq-bar"), fill = bar.firstChild, total = extra.totalMs ?? v.totalMs ?? T.moveMs;
+    const bar = $(".wq-bar"), fill = bar.firstChild, total = v.totalMs ?? extra.totalMs ?? T.moveMs; // 形式ごとに違うので view の総時間が先
     let left = v.paused ? v.remainMs ?? 0 : v.deadlineAt ? v.deadlineAt - ctx.now() : total;
     if (v.status !== "playing") left = total;
     left = Math.max(0, Math.min(total, left));

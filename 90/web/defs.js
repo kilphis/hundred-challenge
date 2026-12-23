@@ -47,11 +47,12 @@ export const D = {
   },
 
   // ロビーの「選べる設定」(settings.options の key → 見出し)
-  optNames: { deck: "単語帳" },
+  optNames: { deck: "単語帳", form: "出題形式" },
 
   // 単語クイズ。規則の値(need・totalMs)は view から読む。ここは表示と偽サーバー(mock)だけ
   wordquiz: {
     moveMs: 12000, // バーの全長の既定(view の totalMs が優先)
+    defMoveSec: 20, // 定義→英の制限(表示だけ。サーバーの wq_move_def_ms と同じ)
     warnMs: 4000, // 残りがこれ未満でバーが赤くなり、1秒ごとに warn 音
     optTimeoutMs: 2500, // 押したのにサーバーから答えが来ないとき、手元の「押した」表示を戻すまで
     tapBuzzMs: 15,
@@ -63,7 +64,8 @@ export const D = {
       voidN: (n) => `点なし ×${n}`, bothFoul: "どちらもお手つき(点なし)", timeout: "時間切れ(点なし)",
       won: (sec) => `先に正解! ${sec}秒`, missed: (name, sec) => `${name} が先に正解 ${sec}秒 … あー、先に取られた`, first: (name, sec) => `${name} が先に正解! ${sec}秒`,
     },
-    mock: { introMs: 1600, moveMs: 12000, need: 3, voidCap: 3, revealHold: 2000, botMinMs: 2500, botMaxMs: 9000, botAccPct: 70, deckLabel: "練習帳(12語)" }, // サーバーと同じ値(偽サーバー用)
+    mock: { introMs: 1600, moveMs: 12000, moveDefMs: 20000, botDefMinMs: 4000, botDefMaxMs: 14000, need: 3, voidCap: 3, revealHold: 2000, botMinMs: 2500, botMaxMs: 9000, botAccPct: 70, deckLabel: "練習帳(12語)",
+      formChoices: [{ id: "mix", label: "混ぜる" }, { id: "en2ja", label: "英→和" }, { id: "ja2en", label: "和→英" }, { id: "def2en", label: "定義→英" }] }, // サーバーと同じ値(偽サーバー用)
   },
 
   // メイクテン。規則の値は src/defs.gleam の m10_* と同じ(サーバーと同じ)。mock と表示の値は画面側だけ
@@ -100,6 +102,15 @@ export const D = {
     watching: "👁 観戦中",
     paused: (name, sec) => `${name} さんの接続を待っています${sec != null ? `(あと ${sec} 秒)` : ""}`,
     champion: "優勝",
+    // 参加者 ⇄ 観戦者(ロビーだけ。抽選のあとは変えられない)
+    roles: {
+      pick: "どちらで入る?", player: "参加する", spectator: "観戦する",
+      playersTitle: "参加者", spectatorsTitle: "観戦者",
+      toPlayer: "参加者になる", toSpectator: "観戦者になる",
+      full: (n) => `参加者がいっぱいです(${n}人まで)`,
+      noSpectators: "観戦者はまだいません",
+      lateNote: "抽選のあとに入ったので、観戦者として見られます",
+    },
   },
   // ホストの診断(web/diag.js)。接続待ちの原因を、サーバーが見た事実から言い当てる
   diag: {

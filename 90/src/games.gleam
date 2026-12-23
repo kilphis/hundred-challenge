@@ -12,6 +12,7 @@ import deck
 import make10
 import make10_view
 import minigame.{type BotPlan, type Ctx, type Opt, type Step, BotPlan, Choice, Opt, Step}
+import quiz
 import rps
 import rps_view
 import wordquiz
@@ -150,6 +151,22 @@ pub fn options(id: String, opts: Dict(String, String)) -> List(Opt) {
         Ok(v) -> deck.find(v).id
         Error(_) -> deck.find("").id
       }
+      // 出題形式: いまの帳で遊べる形式だけ並べる。選択済みの形式が使えなくなっていたら「混ぜる」を示す
+      let usable =
+        list.filter(defs.wq_form_choices, fn(c) {
+          case quiz.form_of(c.0) {
+            Ok(f) -> quiz.usable(deck.find(cur), f)
+            Error(_) -> True
+          }
+        })
+      let form = case dict.get(opts, "form") {
+        Ok(v) ->
+          case list.any(usable, fn(c) { c.0 == v }) {
+            True -> v
+            False -> "mix"
+          }
+        Error(_) -> "mix"
+      }
       [
         Opt(
           "deck",
@@ -158,6 +175,7 @@ pub fn options(id: String, opts: Dict(String, String)) -> List(Opt) {
             Choice(d.id, d.title <> "(" <> int.to_string(list.length(d.words)) <> "語)")
           }),
         ),
+        Opt("form", form, list.map(usable, fn(c) { Choice(c.0, c.1) })),
       ]
     }
     _ -> []
@@ -168,6 +186,7 @@ pub fn options(id: String, opts: Dict(String, String)) -> List(Opt) {
 pub fn opt_ok(id: String, key: String, value: String) -> Bool {
   case id, key {
     "wordquiz", "deck" -> deck.has(value)
+    "wordquiz", "form" -> list.any(defs.wq_form_choices, fn(c) { c.0 == value })
     _, _ -> False
   }
 }

@@ -9,6 +9,7 @@ import gleam/list
 import gleam/option.{None, Some}
 import gleam/string
 import minigame.{Ctx}
+import quiz
 import util
 import wordquiz.{type State, Playing, Reveal}
 import wordquiz_view
@@ -227,7 +228,7 @@ pub fn log_test() {
 /// 予告帯の間は押せない(制限時間は帯が消えてから数える)。帯が消えた瞬間から押せる
 pub fn intro_blocks_input_test() {
   let s = start()
-  assert s.started == defs.wq_intro_ms && s.until == defs.wq_intro_ms + defs.wq_move_ms
+  assert s.started == defs.wq_intro_ms && s.until == defs.wq_intro_ms + quiz.move_ms(s.q.form)
   let early = pick(s, 0, s.q.answer, -1)
   assert early.state == s && early.cues == []
   assert pick(s, 1, wrong(s), -500).state == s
@@ -243,5 +244,47 @@ pub fn intro_blocks_input_test() {
   // 全員に同じ startAt が見える
   list.each([Some(0), Some(1), None], fn(side) {
     assert string.contains(view_str(s, side), "\"startAt\":" <> string.inspect(defs.wq_intro_ms))
+  })
+}
+
+/// 制限時間は形式ごと: 定義→英は長く、和→英・英→和は短い。view の totalMs も同じ。ボットの間合いも形式で変わる
+pub fn move_ms_by_form_test() {
+  assert defs.wq_move_def_ms > defs.wq_move_ms
+  assert quiz.move_ms(quiz.Def2En) == defs.wq_move_def_ms
+  assert quiz.move_ms(quiz.En2Ja) == defs.wq_move_ms && quiz.move_ms(quiz.Ja2En) == defs.wq_move_ms
+  // 試合(slot)ごとに窓が違うので、slot を変えて全形式を通す。2問目(next_question)も同じ
+  let forms =
+    util.seq(1, 30)
+    |> list.flat_map(fn(seed) {
+      let s = wordquiz.init(ctx(seed, seed))
+      let v = wordquiz.tick(s, s.until).state
+      let n2 = wordquiz.tick(v, v.until).state
+      list.map([s, n2], fn(x) {
+        assert x.move_ms == quiz.move_ms(x.q.form)
+        assert x.until == x.started + x.move_ms
+        assert string.contains(view_str(x, None), "\"totalMs\":" <> string.inspect(x.move_ms))
+        let assert Ok(plan) = wordquiz.bot_plan(x, 1)
+        let #(lo, hi) = quiz.bot_range(x.q.form)
+        assert plan.min_ms == lo && plan.max_ms == hi && hi < x.move_ms
+        x.q.form
+      })
+    })
+  assert list.contains(forms, quiz.Def2En) && list.contains(forms, quiz.En2Ja) && list.contains(forms, quiz.Ja2En)
+}
+
+/// 出題形式を1つに決めると、その試合の全問がその形式。制限時間もその形式の値
+pub fn fixed_form_test() {
+  list.each(["en2ja", "ja2en", "def2en"], fn(key) {
+    list.each([0, 3, 7], fn(slot) {
+      let s = wordquiz.init(Ctx(9, 0, 123, slot, dict.from_list([#("deck", "sample"), #("form", key)])))
+      let v = wordquiz.tick(s, s.until).state
+      let n2 = wordquiz.tick(v, v.until).state
+      let v2 = wordquiz.tick(n2, n2.until).state
+      let n3 = wordquiz.tick(v2, v2.until).state
+      list.each([s, n2, n3], fn(x) {
+        assert quiz.form_name(x.q.form) == key
+        assert x.move_ms == quiz.move_ms(x.q.form)
+      })
+    })
   })
 }

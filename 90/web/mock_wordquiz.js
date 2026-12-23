@@ -18,21 +18,23 @@ export const WORDS = [
 
 /** env = { cfg, OFFSET, at(ms, fn), push(...cues), person(pid), endMatch(m, winner, reason) } */
 export function createMockWordquiz(env) {
-  const { cfg, OFFSET, at, push, person, endMatch } = env;
+  const { cfg, OFFSET, at, push, person, endMatch, opt } = env;
 
   /** 1問を作る。同じ品詞を優先して誤答3つ(自作の帳なので除外規則は省く) */
   function makeQ(g) {
-    const w = WORDS[g.bag[g.n % g.bag.length]], form = FORMS[g.n % FORMS.length];
+    const w = WORDS[g.bag[g.n % g.bag.length]], pool = FORMS.includes(opt("form")) ? [opt("form")] : FORMS, form = pool[g.n % pool.length]; // 出題形式の設定(混ぜる=3形式を順に)
     const others = shuffle(WORDS.filter((x) => x !== w)).sort((x, y) => (y.pos === w.pos) - (x.pos === w.pos)).slice(0, 3);
     const xs = shuffle([w, ...others]), label = (x) => (form === "en2ja" ? x.ja : x.word);
     g.q = { w, form, choices: xs.map(label), answer: xs.indexOf(w),
       prompt: form === "en2ja" ? w.word : form === "ja2en" ? w.ja : w.def.replaceAll(w.word, "＿＿"), hint: form === "en2ja" ? `(${w.pos}) ${w.ipa}` : `(${w.pos})` };
   }
+  const moveOf = (g) => (g.q.form === "def2en" ? M.moveDefMs : M.moveMs); // 定義→英だけ長い(サーバーと同じ)
   function newRound(m) {
     const g = m.g;
     const startAt = Date.now() + OFFSET + M.introMs; // 出題形式の帯が消えて回答が開く時刻(サーバー時刻)。制限時間はここから
-    Object.assign(g, { n: g.n + 1, status: "playing", result: null, ms: null, foul: { a: false, b: false }, mine: { a: null, b: null }, paused: false, startAt, deadline: startAt + M.moveMs });
-    makeQ(g); arm(m);
+    g.n += 1; makeQ(g);
+    Object.assign(g, { status: "playing", result: null, ms: null, foul: { a: false, b: false }, mine: { a: null, b: null }, paused: false, startAt, deadline: startAt + moveOf(g) });
+    arm(m);
   }
   const start = (m) => { m.g = { n: 0, wins: { a: 0, b: 0 }, voids: 0, bag: shuffle(WORDS.map((_, i) => i)) }; newRound(m); };
 
@@ -44,7 +46,7 @@ export function createMockWordquiz(env) {
     for (const s of ["a", "b"]) {
       const who = person(m[s].pid), auto = who && !who.bot && cfg.auto;
       if (!who?.bot && !auto) continue;
-      at(M.introMs * cfg.speed + rnd(M.botMinMs, M.botMaxMs) * (auto ? 0.4 : 1), () => {
+      at(M.introMs * cfg.speed + (g.q.form === "def2en" ? rnd(M.botDefMinMs, M.botDefMaxMs) : rnd(M.botMinMs, M.botMaxMs)) * (auto ? 0.4 : 1), () => {
         if (!live(s)) return;
         const wrong = [0, 1, 2, 3].filter((i) => i !== g.q.answer);
         input(m, s, { op: "pick", n: g.n, i: Math.random() * 100 < M.botAccPct ? g.q.answer : wrong[Math.floor(Math.random() * 3)] });
@@ -86,7 +88,7 @@ export function createMockWordquiz(env) {
     return { game: "wordquiz", n: g.n, status: rev ? (done ? "done" : "revealing") : "playing", side, form: q.form, prompt: q.prompt, hint: q.hint, choices: q.choices,
       mine: side ? g.mine[side] : null, foul: [g.foul.a, g.foul.b], answer: rev ? q.answer : null, word: rev ? { word: w.word, pos: w.pos, ipa: w.ipa, ja: w.ja, def: w.def } : null,
       result: rev ? g.result : null, ms: rev && g.result !== "timeout" ? g.ms : null, wins: [g.wins.a, g.wins.b], need: M.need, voids: g.voids,
-      startAt: g.startAt, totalMs: M.moveMs, deadlineAt: g.paused ? 0 : g.deadline, remainMs: g.paused ? g.remain : 0, paused: g.paused };
+      startAt: g.startAt, totalMs: moveOf(g), deadlineAt: g.paused ? 0 : g.deadline, remainMs: g.paused ? g.remain : 0, paused: g.paused };
   }
   return { start, arm, input, view };
 }

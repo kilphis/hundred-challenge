@@ -166,14 +166,16 @@ host の操作はホスト(`hostPid` の人)だけが効く。それ以外は `e
   "result":null, "ms":null,                 // 公開後 "a"|"b"|"timeout"(点なし)と、取った側のかかった ms
   "wins":[1,0], "need":3, "voids":0,
   "startAt":1766450001600,                  // 回答が開く時刻。問題の最初に出題形式の帯(下)が出て、startAt で消える。制限時間は startAt から
-  "totalMs":12000, "deadlineAt":1766450013600, "remainMs":0, "paused":false }  // deadlineAt = startAt + totalMs
+  "totalMs":12000, "deadlineAt":1766450013600, "remainMs":0, "paused":false }  // deadlineAt = startAt + totalMs。totalMs は形式ごと(定義→英 20000、和→英・英→和 12000)
 ```
+- **制限時間は形式ごと**: 定義→英は定義文を読む分だけ長く 20 秒(`wq_move_def_ms`)、和→英・英→和は 12 秒(`wq_move_ms`)。バーの全長は view の `totalMs`(画面は `settings.moveSec` ではなくこちらを使う)。`settings.moveSec` は 12 のまま(ロビーの規則の一行は「制限 12 秒(定義は 20 秒)」と出す)。ボットの間合いも形式で変わる(定義→英は 4〜14 秒、ほかは 2.5〜9 秒)
 - **出題形式の帯**(cue ではなく view の `startAt` で表す): 問題が替わると、`startAt` まで(`wq_intro_ms` = 1.6 秒)は両者とも押せない(サーバーは `startAt` より前の `pick` を黙って無視)。画面は `playing` かつ `now < startAt` の間、画面中央に形式の帯(`form` ごとの文言は画面の defs。英→和「意味を選べ!」・和→英「英単語を選べ!」・定義→英「定義から単語を答えよ!」)を出し、問題文と選択肢は `startAt` で出す。帯の有無が state だけで決まるので、再接続した人にも残りの間だけ同じ帯が出て、見逃しても表は正しい。ボットの間合いも `startAt` から数える
 - `in` の `data`: `{"op":"pick","n":1,"i":2}`(`n` は画面が付ける)。**選択肢の文字でなく番号を送る**。公開中・切断中・古い `n`・範囲外・ロック中は黙って無視
 - cue は既存の `reveal` を使い回す: `{"type":"reveal","match":"r0m1","n":1,"game":"wordquiz","result":"a","answer":0,"word":"Complex"}`。`result` が `timeout` なら点なし
 - `log` の要素: `{"n":1,"form":"en2ja","word":"Complex","pos":"adj.","ja":"複雑な","result":"a","ms":2410,"foul":[false,true]}`
 - `settings.need` / `settings.moveSec` は選ばれたゲームの値(単語クイズ 3 と 12)
-- **`settings.options`**(新。選べる設定の無いゲームは `[]`): `[{"key":"deck","value":"unit6_1","choices":[{"id":"unit6_1","label":"Unit 6-1 The Lazy Brain(13語)"}]}]`。`value` が選択中。いまは単語クイズの `deck`(単語帳)だけ
+- **`settings.options`**(新。選べる設定の無いゲームは `[]`): `[{"key":"deck","value":"unit6_1","choices":[{"id":"unit6_1","label":"Unit 6-1 The Lazy Brain(13語)"}]}]`。`value` が選択中。いまは単語クイズの `deck`(単語帳)と `form`(出題形式)
+- **`form`(出題形式)**: `value` は `mix`(既定。3形式を混ぜる)| `en2ja` | `ja2en` | `def2en`。`choices` は `[{"id":"mix","label":"混ぜる"},{"id":"en2ja","label":"英→和"},…]`。**いまの単語帳で遊べない形式は `choices` に出ない**(その形式の問題が `wq_min_words`(6)本に満たない。例: 定義が無い語ばかりの帳の「定義→英」)。選んだあとで帳を替えて使えなくなったら、`value` は `mix` に見え、実際の出題も混ぜる。1つに決めると、その試合の全問がその形式(予告帯の文言も毎問同じ)
 - ホストの設定選び(ロビーだけ): `{"t":"host","op":"setopt","key":"deck","action":"unit6_1"}`(`action` が値)。エラーは `bad_input`(知らない key・値)・`not_in_lobby`。選んだ設定は「もう一度」でも残る
 
 #### `cue`(演出のきっかけ。`seq` は部屋の通し番号。画面が見逃しても `state` で表は必ず合う)

@@ -76,6 +76,13 @@ pub fn setopt_test() {
   let j = view.state_json(r2, p, 0)
   assert string.contains(j, "\"options\":[{\"key\":\"deck\",\"value\":\"sample\"")
   assert string.contains(j, "\"id\":\"sample\"")
+  // 出題形式: 既定は「混ぜる」。選べて、知らない値は断る。選んだ値は settings.options に出る
+  assert string.contains(j, "{\"key\":\"form\",\"value\":\"mix\"")
+  assert string.contains(j, "{\"id\":\"def2en\",\"label\":\"定義→英\"}")
+  assert flow.set_opt(r, "form", "zzz") == Error("bad_input")
+  let assert Ok(r3) = flow.set_opt(r2, "form", "ja2en")
+  let assert Ok(p3) = room.find(r3, r3.host_pid)
+  assert string.contains(view.state_json(r3, p3, 0), "{\"key\":\"form\",\"value\":\"ja2en\"")
   // じゃんけんには設定が無い
   let rps_room = room.new("TEST", "ホスト", True, 1, 0)
   let assert Ok(p2) = room.find(rps_room, rps_room.host_pid)

@@ -57,6 +57,40 @@ pub fn pairs(d: Deck, forms: List(Form)) -> List(Pair) {
   })
 }
 
+/// 形式ごとの制限時間(ms)
+pub fn move_ms(f: Form) -> Int {
+  case f {
+    Def2En -> defs.wq_move_def_ms
+    _ -> defs.wq_move_ms
+  }
+}
+
+/// 形式ごとのボットの回答時間の幅(ms)
+pub fn bot_range(f: Form) -> #(Int, Int) {
+  case f {
+    Def2En -> #(defs.wq_bot_def_min_ms, defs.wq_bot_def_max_ms)
+    _ -> #(defs.wq_bot_min_ms, defs.wq_bot_max_ms)
+  }
+}
+
+/// ロビーで選んだ出題形式(key)の形式の一覧。mix・未知の値は混ぜる。
+/// 選んだ形式の問題がその帳で wq_min_words 本に満たない(定義が無い語ばかり等)ときも混ぜる
+pub fn forms_for(d: Deck, key: String) -> List(Form) {
+  case form_of(key) {
+    Ok(f) ->
+      case usable(d, f) {
+        True -> [f]
+        False -> default_forms()
+      }
+    Error(_) -> default_forms()
+  }
+}
+
+/// その帳で、この形式だけで遊べるか
+pub fn usable(d: Deck, f: Form) -> Bool {
+  list.length(pairs(d, [f])) >= defs.wq_min_words
+}
+
 pub fn default_forms() -> List(Form) {
   list.filter_map(defs.wq_forms, form_of)
 }

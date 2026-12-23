@@ -38,8 +38,10 @@ export function createNet(o = {}) {
   };
   // ゲームごとの [先取点, 制限秒]。新しいゲームはここと mocks に1行ずつ足す
   const RULES = { rps: [1, 12], make10: [D.make10.need, D.make10.moveMs / 1000], wordquiz: [D.wordquiz.mock.need, D.wordquiz.mock.moveMs / 1000] };
+  const optVals = {}; // ロビーで選んだ設定(key → 値)。「もう一度」でも残る
   const settingsOf = (game) => ({ game, maxPlayers: 16, need: RULES[game][0], moveSec: RULES[game][1], awayWaitSec: 60,
-    options: game === "wordquiz" ? [{ key: "deck", value: "sample", choices: [{ id: "sample", label: D.wordquiz.mock.deckLabel }] }] : [] });
+    options: (game === "wordquiz" ? [{ key: "deck", value: "sample", choices: [{ id: "sample", label: D.wordquiz.mock.deckLabel }] },
+      { key: "form", value: "mix", choices: D.wordquiz.mock.formChoices }] : []).map((o) => ({ ...o, value: optVals[o.key] ?? o.value })) });
   const mockOf = () => mocks[room.settings.game]; // rps は本体(このファイル)が持つので undefined
   const meOf = (m) => (m.a.pid === "p0" ? "a" : m.b.pid === "p0" ? "b" : null);
   const person = (pid) => room.people.find((p) => p.pid === pid);
@@ -66,7 +68,7 @@ export function createNet(o = {}) {
   }
   const cue = (type, extra = {}) => emit("cue", { t: "cue", seq, type, at: Date.now() + OFFSET, ...extra });
   const push = (...cues) => { seq++; cues.forEach(([ty, ex]) => cue(ty, ex)); emit("state", stateMsg()); };
-  const env = { cfg, OFFSET, at, push, person, endMatch: (...a) => endMatch(...a) };
+  const env = { cfg, OFFSET, at, push, person, endMatch: (...a) => endMatch(...a), opt: (k) => room.settings.options.find((o) => o.key === k)?.value };
   const mocks = { make10: createMock10(env), wordquiz: createMockWordquiz(env) };
 
   // ---- 試合 ----
@@ -165,7 +167,7 @@ export function createNet(o = {}) {
   net.host = (op, ex = {}) => {
     if (op === "draw") draw();
     else if (op === "setgame") { if (room.phase === "lobby" && ex.action in RULES) { cfg.game = ex.action; room.settings = settingsOf(ex.action); push(); } }
-    else if (op === "setopt") { if (room.phase === "lobby" && room.settings.options.some((o) => o.key === ex.key && o.choices.some((c) => c.id === ex.action))) push(); }
+    else if (op === "setopt") { if (room.phase === "lobby" && room.settings.options.some((o) => o.key === ex.key && o.choices.some((c) => c.id === ex.action))) { optVals[ex.key] = ex.action; room.settings = settingsOf(room.settings.game); push(); } }
     else if (op === "again") { reset(); for (let i = 1; i < cfg.n; i++) addBot(); push(); }
     else if (op === "addbot") addBot();
     else if (op === "rmbot" || op === "kick") { room.people = room.people.filter((p) => p.pid !== ex.pid); push(); }

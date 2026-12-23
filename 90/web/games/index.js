@@ -22,7 +22,7 @@ export const games = {
   },
   wordquiz: {
     name: "単語クイズ", create: createWordquiz, normalize: normalizeWordquiz,
-    ruleText: (s) => `単語クイズ · 早押し ${s.need}点先取 · 制限 ${s.moveSec} 秒`,
+    ruleText: (s) => `単語クイズ · 早押し ${s.need}点先取 · 制限 ${s.moveSec} 秒(定義は ${D.wordquiz.defMoveSec} 秒)`,
     logLine: (r, { a, b }) => `${r.n}問目 ${esc(r.word)} ${esc(r.ja)} ${r.result === "timeout" ? "点なし" : `${esc((r.result === "a" ? a : b)?.name)}が先に正解${r.ms != null ? ` ${(r.ms / 1000).toFixed(1)}秒` : ""}`}`,
   },
 };

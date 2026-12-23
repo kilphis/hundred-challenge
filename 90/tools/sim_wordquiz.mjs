@@ -1,12 +1,16 @@
 // sim.mjs の --game wordquiz の分担: 人間役(選択肢をでたらめに1つ押す)と、単語クイズ固有の検査。
 // 検査: playing の間 answer/word/result/ms が null・選択肢は4つで重複なし・全員が同じ問題と並びを見る・mine は自分が押した番号だけ(観戦は null)・
 //       公開後は answer と word と result がある・終局後の log の形・reveal cue・settings.options と setopt。
+let wantForm = null; // --form <mix|en2ja|ja2en|def2en>: 選んだ形式だけが出るか
 const shared = new Map(); // `${試合}:${n}` → 最初に見た人の問題(JSON)。全員が同じ問題を見ているかの検査
 
 /** 試合 mt の game g を、クライアント c が受け取ったとき */
 export function onWordquiz(c, mt, g, bad) {
   const key = `${mt.id}:${g.n}`;
   if (!Array.isArray(g.choices) || g.choices.length !== 4 || new Set(g.choices).size !== 4) bad(`${c.name}: 選択肢が4つで重複なしでない ${JSON.stringify(g.choices)}`);
+  if (wantForm && wantForm !== 'mix' && g.form !== wantForm) bad(`${c.name}: 出題形式 ${wantForm} を選んだのに ${g.form} が出た`);
+  if (g.totalMs !== (g.form === 'def2en' ? 20000 : 12000)) bad(`${c.name}: 形式 ${g.form} の制限時間が違う ${g.totalMs}`);
+  if (g.status === 'playing' && !g.paused && g.deadlineAt - g.startAt !== g.totalMs) bad(`${c.name}: deadlineAt - startAt が totalMs と違う`);
   const q = JSON.stringify([g.form, g.prompt, g.hint, g.choices]);
   if (!shared.has(key)) shared.set(key, q); else if (shared.get(key) !== q) bad(`${c.name}: 同じ問題の見え方が人によって違う ${key}`);
   if (g.status === 'playing') {
@@ -48,6 +52,18 @@ export async function lobby(host, sleep, bad) {
   console.log(`選んだ帳: ${want}(${o.choices.find((c) => c.id === want).label})`);
   host.send({ t: 'host', op: 'setopt', key: 'deck', action: 'no-such-deck' }); await sleep(300);
   if (!errs.includes('bad_input')) bad(`知らない帳が bad_input で断られない ${errs}`);
+  // 出題形式(--form で指定。無ければ混ぜる)
+  const f = s.options.find((x) => x.key === 'form');
+  if (!f || f.value !== 'mix') bad(`出題形式の既定が mix でない ${JSON.stringify(f)}`);
+  wantForm = process.argv.includes('--form') ? process.argv[process.argv.indexOf('--form') + 1] : null;
+  if (wantForm) {
+    host.send({ t: 'host', op: 'setopt', key: 'form', action: wantForm }); await sleep(300);
+    const now = host.state.settings.options.find((x) => x.key === 'form');
+    if (now.value !== wantForm) bad(`出題形式 ${wantForm} が反映されない(${now.value}。この帳で遊べない形式は選択肢に出ない)`);
+    else console.log(`選んだ出題形式: ${wantForm}`);
+  }
+  host.send({ t: 'host', op: 'setopt', key: 'form', action: 'zzz' }); await sleep(300);
+  if (errs.filter((e) => e === 'bad_input').length < 2) bad('知らない出題形式が bad_input で断られない');
   host.ws.removeEventListener('message', tap);
 }
 

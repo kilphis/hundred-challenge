@@ -215,3 +215,19 @@ pub fn merge_decks_test() {
   assert list.contains(ids, "a-2")
   let assert Error(_) = deck.make("m", "m", list.take(a, 3))
 }
+
+/// ロビーの出題形式: 選んだ形式だけ。mix・知らない値は混ぜる。定義が無い帳で「定義→英」を選んでも混ぜる(遊べないので)
+pub fn forms_for_test() {
+  let d = deck.sample()
+  assert quiz.forms_for(d, "en2ja") == [En2Ja]
+  assert quiz.forms_for(d, "ja2en") == [Ja2En]
+  assert quiz.forms_for(d, "def2en") == [Def2En]
+  assert quiz.forms_for(d, "mix") == quiz.default_forms()
+  assert quiz.forms_for(d, "zzz") == quiz.default_forms()
+  let nodef =
+    list.map(["a", "b", "c", "d", "e", "f", "g"], fn(i) { mk(i, "n.", "", "訳" <> i) })
+  let assert Ok(d2) = deck.make("nd", "nd", nodef)
+  assert !quiz.usable(d2, Def2En) && quiz.usable(d2, En2Ja)
+  assert quiz.forms_for(d2, "def2en") == quiz.default_forms()
+  assert list.length(quiz.pairs(d2, quiz.default_forms())) == 14
+}

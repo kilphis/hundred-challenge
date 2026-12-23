@@ -10,6 +10,7 @@ import gleam/dynamic/decode
 import gleam/json
 import gleam/list
 import gleam/option.{type Option, None, Some}
+import gleam/result
 import minigame.{type BotPlan, type Ctx, type Step, BotPlan, Cue, Outcome, Step, get, int_max0, nothing, put}
 import quiz.{type Pair, type Question}
 import rng
@@ -59,14 +60,15 @@ pub fn init(ctx: Ctx) -> State {
     Error(_) -> deck.find("")
   }
   let need = defs.wq_need
-  let window = quiz.window(quiz.bag(d, quiz.default_forms(), ctx.tseed), ctx.slot, 2 * need - 1)
+  let forms = quiz.forms_for(d, result.unwrap(dict.get(ctx.opts, "form"), "mix"))
+  let window = quiz.window(quiz.bag(d, forms, ctx.tseed), ctx.slot, 2 * need - 1)
   let assert Ok(#(pair, rest, used)) = quiz.next(window, window, [])
   let #(q, r2) = quiz.make(d, pair, ctx.seed)
   State(
     phase: Playing,
     n: 1,
     need: need,
-    move_ms: defs.wq_move_ms,
+    move_ms: quiz.move_ms(q.form),
     deck: d,
     window: window,
     rest: rest,
@@ -76,7 +78,7 @@ pub fn init(ctx: Ctx) -> State {
     mine: #(None, None),
     wins: #(0, 0),
     voids: 0,
-    until: ctx.now + defs.wq_intro_ms + defs.wq_move_ms,
+    until: ctx.now + defs.wq_intro_ms + quiz.move_ms(q.form),
     paused: False,
     remaining: 0,
     paused_at: 0,
@@ -221,9 +223,10 @@ fn next_question(s: State, now: Int) -> State {
     rest: rest,
     used: used,
     q: q,
+    move_ms: quiz.move_ms(q.form),
     foul: #(False, False),
     mine: #(None, None),
-    until: now + defs.wq_intro_ms + s.move_ms,
+    until: now + defs.wq_intro_ms + quiz.move_ms(q.form),
     started: now + defs.wq_intro_ms,
     shown: None,
     rng: r2,
@@ -245,7 +248,10 @@ pub fn pause(s: State, on: Bool, now: Int) -> State {
 /// ボットが動く計画。押せない状態なら Error(started は予告帯が消える時刻なので、ボットの間合いも帯のあとから)
 pub fn bot_plan(s: State, side: Int) -> Result(BotPlan, Nil) {
   case s.phase, s.paused, get(s.foul, side) {
-    Playing, False, False -> Ok(BotPlan(s.started, s.n, defs.wq_bot_min_ms, defs.wq_bot_max_ms, 0, 1))
+    Playing, False, False -> {
+      let #(lo, hi) = quiz.bot_range(s.q.form)
+      Ok(BotPlan(s.started, s.n, lo, hi, 0, 1))
+    }
     _, _, _ -> Error(Nil)
   }
 }
