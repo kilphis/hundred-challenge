@@ -9,7 +9,7 @@ import util
 
 fn lobby(n_players: Int) -> Room {
   let r0 = room.new("TEST", "ホスト", True, 1, 0)
-  list.fold(util.seq(2, n_players), r0, fn(acc, i) {
+  list.fold(util.seq(2, n_players + 1), r0, fn(acc, i) {
     room.add_person(acc, "h" <> string.inspect(i), room.Player, False, 0).0
   })
 }
