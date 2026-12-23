@@ -1,5 +1,5 @@
 #!/bin/zsh
-# 二人羽織の作文を起動する。使い方: ./run.sh [--check [--quick]] [--replay JSON] [--model NAME]
+# 二人羽織の作文を起動する。使い方: ./run.sh [--check [--quick]] [--replay JSON] [--model NAME] [--web [--port 8089] [--develop] [--open]]
 cd "${0:A:h}"
 
 # ローカル LLM(Ollama)に届かなければ、自分で起動する。自分が起動したときだけ、終了時に止める。

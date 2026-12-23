@@ -274,6 +274,15 @@ M0〜M6 は完了。`uv run pytest -q` は 14 件緑、`./run.sh --check` で実
 - 選び方: `./run.sh --mode essay`、または最初の1文を書く前だけ `Ctrl+O`(Ctrl+M は端末で Enter と同じ信号なので使えない)。型は `settings.mode` に保存。`mode` の無い古い JSON は物語。
 - 確認: `uv run pytest -q` 17 件緑、`--replay` 一致、実モデルで常体・敬体の両方の書き出しに文体が合うことを確認。
 
+### ブラウザ版(2026-12-23、ユーザー要望「htmlverも欲しい」)
+
+端末版の置き換えでなく切替の追加。`./run.sh --web`(`--port 8089` `--develop` `--open` `--mode essay`)。
+- 中身は同じ `story.py`(規則)・`ollama_client.py`・`defs.py`。新規は `web.py`(標準ライブラリの http.server のみ、依存は増やさない)と `web/`(index.html・style.css・app.js)。
+- 状態はサーバーの1つの Story(ひとり用)。`/api/state` と操作(submit / pick / cancel / foresight / mode / undo / new)の POST、3案は SSE(`/api/gen`)で流す。保存は端末版と同じ `stories/`。
+- 画面は端末版と同じ規則: 案が出るのは自分の文の確定直後だけ、案は3つ、書き換えは自分の字数に数える。キーも同じ(1-4 / e→番号 / Esc / Ctrl+Z)。日本語入力の変換中の Enter では確定しない。
+- `--develop` は `_devkit/dev.js` を差し込み、`/devkit/save`・`/devkit/log/<id>` に答える(記録は `feedback/`)。
+- 確認: `uv run pytest -q` 20 件緑(tests/test_web.py は HTTP で実際に叩く)、`./run.sh --web --fake` は偽モデルで画面の動作確認用。
+
 ## 10. やらないこと
 
 - MLX 版の実装(クライアントの差し替え口は残すが、実装しない)
@@ -281,6 +290,6 @@ M0〜M6 は完了。`uv run pytest -q` は 14 件緑、`./run.sh --check` で実
 - 音声入力・読み上げ・効果音
 - 物語の自動採点・講評・AI による推敲提案
 - 画像生成・挿絵
-- ブラウザ版・開発モード(`--develop`)。端末アプリのため対象外。履歴の JSON 再生だけは入れる
+- (取り下げ: ブラウザ版は 2026-12-23 にユーザー要望で追加。下の「ブラウザ版」節)
 - モデルのダウンロード・ファインチューニング(取り込み済みモデルだけを使う)
 - 案を無制限に引き直す機能(規則 1 に反する)

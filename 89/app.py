@@ -324,7 +324,15 @@ def main() -> None:
     ap.add_argument("--model", default=defs.MODEL)
     ap.add_argument("--mode", default=defs.MODE_DEFAULT, choices=list(defs.MODES),
                     help="型: story(物語) / essay(小論文)")
+    ap.add_argument("--web", action="store_true", help="ブラウザ版を起動する")
+    ap.add_argument("--port", type=int, default=8089, help="--web のポート")
+    ap.add_argument("--develop", action="store_true", help="--web で開発モード(操作の記録・メモ欄)")
+    ap.add_argument("--open", action="store_true", help="--web でブラウザを開く")
+    ap.add_argument("--fake", action="store_true", help="--web で偽のモデルを使う(動作確認用)")
     a = ap.parse_args()
+    if a.web:
+        from web import serve
+        return serve(a.model, a.mode, a.port, a.develop, a.open, a.fake)
     if a.check:
         sys.exit(asyncio.run(check(a.model, a.mode)))
     if a.replay:

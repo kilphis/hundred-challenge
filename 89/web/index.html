@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>二人羽織の作文</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <h1>二人羽織の作文</h1>
+  <span id="model" class="dim"></span>
+  <select id="mode" title="型は最初の1文の前だけ変えられます"></select>
+  <label class="chk"><input type="checkbox" id="foresight"> 先書き</label>
+  <span id="turn" class="dim"></span>
+  <div id="ratio" title="あなた / AI の文字数の割合"><div id="ratio-user"></div><span id="ratio-text"></span></div>
+  <button id="theme" class="ghost" title="明るい/暗い">◐</button>
+</header>
+
+<main>
+  <section id="story-pane">
+    <h2 id="pane-title">物語</h2>
+    <div id="story"></div>
+  </section>
+
+  <section id="cands-pane">
+    <h2>3案</h2>
+    <div id="cands"></div>
+    <div id="locked" class="dim"></div>
+    <div id="slow" class="warn" hidden></div>
+  </section>
+
+  <section id="input-pane">
+    <h2 id="input-label">あなたの文</h2>
+    <div class="row">
+      <input id="input" type="text" autocomplete="off" spellcheck="false">
+      <button id="submit">確定</button>
+    </div>
+    <div id="need" class="dim"></div>
+    <div id="notice" class="warn"></div>
+  </section>
+</main>
+
+<footer>
+  <span id="hint" class="dim"></span>
+  <span class="spacer"></span>
+  <button id="cancel" class="ghost" hidden>中止して自分の文を書く (Esc)</button>
+  <button id="undo" class="ghost">取り消し</button>
+  <button id="finish">おわり</button>
+</footer>
+
+<dialog id="summary">
+  <h2>おわり</h2>
+  <div id="summary-body"></div>
+  <div class="row end">
+    <button id="back" class="ghost">続ける</button>
+    <button id="again">新しい物語</button>
+  </div>
+</dialog>
+<script src="/app.js"></script>
+</body>
+</html>
