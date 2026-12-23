@@ -27,6 +27,23 @@ class Client {
   onMake10(mt, g) {
     const key = `${mt.id}:${g.n}`;
     g.progress.forEach((v) => this.seenProg.add(v));
+    // 場面用の項目: 玉はその側の合体の回数ぶん減る・HP は need - 相手の勝ち数・段階は 0〜2・自分の玉は自分の問題と記録から作れる値
+    if (![0, 1, 2].includes(g.tier)) bad(`${this.name}: tier が不正 ${g.tier}`);
+    if (!g.orbs || g.orbs.some((o, i) => o.length !== 4 - g.progress[i])) bad(`${this.name}: orbs の枚数が progress と合わない ${JSON.stringify(g.orbs)} ${JSON.stringify(g.progress)}`);
+    if (JSON.stringify(g.hp) !== JSON.stringify([g.need - g.wins[1], g.need - g.wins[0]])) bad(`${this.name}: hp が need - 相手の勝ち数でない ${JSON.stringify(g.hp)} ${JSON.stringify(g.wins)}`);
+    const my = g.side === 'b' ? 1 : 0;
+    if (g.orbs && g.side !== null && g.mine !== null) {
+      const cs = M10.replay(g.nums, g.mine);
+      if (!cs || JSON.stringify(cs.map(M10.show)) !== JSON.stringify(g.orbs[my])) bad(`${this.name}: 自分の orbs が nums+mine の再生と違う ${JSON.stringify(g.orbs[my])}`);
+    }
+    if (g.status === 'playing' && g.orbs) {
+      // 相手の最初の4つ(合体前だけ分かる)の答えも JSON に載っていない
+      const opp = g.orbs[1 - my];
+      if (opp.length === 4 && g.side !== null) {
+        const nums = opp.map(Number), oans = M10.solve(nums);
+        if (oans && JSON.stringify(mt).includes(M10.expr(nums, oans))) bad(`${this.name}: 相手の答えの式が JSON に載っている ${mt.id}`);
+      }
+    }
     if (g.status === 'playing') {
       if (g.expr !== null || g.result !== null) bad(`${this.name}: playing なのに expr/result が来た ${mt.id}`);
       const ans = M10.solve(g.nums);
@@ -86,7 +103,7 @@ await sleep(600);
 if (game !== 'rps') { host.send({ t: 'host', op: 'setgame', action: game }); await sleep(400); }
 const lob = host.state;
 if (lob.settings.game !== game) bad(`setgame が効いていない game=${lob.settings.game}`);
-if (game === 'make10' && (lob.settings.need !== 3 || lob.settings.moveSec !== 45)) bad(`settings が違う ${JSON.stringify(lob.settings)}`);
+if (game === 'make10' && (lob.settings.need !== 2 || lob.settings.moveSec !== 45)) bad(`settings が違う ${JSON.stringify(lob.settings)}`);
 console.log(`ロビー: people=${lob.people.length} phase=${lob.phase}`);
 if (lob.people.length !== humans + bots) bad(`人数が合わない ${lob.people.length}`);
 // 非ホストの host 操作は拒否される
@@ -96,7 +113,7 @@ const t0 = Date.now();
 host.send({ t: 'host', op: 'draw' });
 
 let dropped = null, returned = false;
-const deadline = Date.now() + (game === 'make10' ? 600000 : 240000); // メイクテンは3問先取で長い
+const deadline = Date.now() + (game === 'make10' ? 600000 : 240000); // メイクテンは2先取(HP 2)
 while (Date.now() < deadline && host.state?.phase !== 'finished') {
   await sleep(300);
   if (drop && !dropped) {
@@ -121,9 +138,9 @@ if (drop) {
 }
 if (game === 'make10') {
   const logs = ms.filter((m) => m.reason === 'played').flatMap((m) => m.log ?? []);
-  if (!logs.length || logs.some((r) => !r.expr || !r.nums || !['a', 'b', 'timeout'].includes(r.result))) bad('終局後の log の形が違う'); else console.log(`log ${logs.length} 件 OK`);
+  if (!logs.length || logs.some((r) => !r.expr || !Array.isArray(r.nums?.[0]) || ![0, 1, 2].includes(r.tier) || !['a', 'b', 'timeout'].includes(r.result))) bad('終局後の log の形が違う'); else console.log(`log ${logs.length} 件 OK`);
   if (![1, 2, 3].every((k) => host.seenProg.has(k))) bad(`合体の回数が 1→2→3 と段階的に見えていない ${[...host.seenProg]}`);
-  if (!host.cues.some((c) => c.type === 'reveal' && c.game === 'make10' && c.expr)) bad('make10 の reveal cue が出ていない');
+  if (!host.cues.some((c) => c.type === 'reveal' && c.game === 'make10' && c.expr && Array.isArray(c.hp) && [0, 1, 2].includes(c.tier))) bad('make10 の reveal cue が出ていない');
 }
 const seqs = host.cues.map((c) => c.seq); if (seqs.some((s, i) => i && s <= seqs[i - 1])) bad('cue の seq が増えていない');
 const types = [...new Set(host.cues.map((c) => c.type))]; console.log('出た cue:', types.join(' '));

@@ -69,8 +69,8 @@ pub const m10_count = 4
 /// 1問の制限時間(ms)
 pub const m10_move_ms = 45_000
 
-/// 先に取る問題数
-pub const m10_need = 3
+/// 先に取る問題数 = HP。相手に当てた数が HP に達すると勝ち(HP 2 = 2先取)
+pub const m10_need = 2
 
 /// 連続でこの回数、時間切れが続いたらコインで決める
 pub const m10_timeout_cap = 2
@@ -87,3 +87,13 @@ pub const m10_bot_max_ms = 30_000
 pub const m10_retry = 100
 
 pub const m10_fallback = [1, 2, 3, 4]
+
+// ---- メイクテンの難易度(解の数の段階。tools/gen_tiers.mjs と同じ値) ----
+/// 段階の数: 0=易 1=中 2=難
+pub const m10_tiers = 3
+
+/// 解の数がこれ以下なら難(2)
+pub const m10_tier_hard_max = 6
+
+/// 解の数がこれ以上なら易(0)。その間は中(1)
+pub const m10_tier_easy_min = 22

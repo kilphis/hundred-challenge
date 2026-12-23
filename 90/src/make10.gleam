@@ -1,7 +1,9 @@
-//// メイクテン(2つ目の対戦部品)。同じ4つの数を2人に配り、先に10を作った方がその問題を取る。
+//// メイクテン(2つ目の対戦部品)。同じ難易度の段階で、2人に別々の4つの数を配る。
+//// 先に自分の問題で 10 を作った方の 10 が相手へ飛び、相手の HP が1減る(HP = need - 相手の勝ち数)。
 //// 入力: {"op":"steps","n":1,"steps":[{"a":0,"o":"+","b":1},…]}(自分の合体の記録を丸ごと。冪等)
 ////       {"op":"pass","n":1}(その問題を自分だけ降りる)
 //// 答え(answer)は公開(Reveal)まで状態の外へ出さない。出口は make10_view だけ。
+//// 相手のいまの玉(合体後の札)は見える(問題が別なので、覗き見で得にならない)。
 
 import defs
 import gleam/dynamic.{type Dynamic}
@@ -10,6 +12,7 @@ import gleam/json
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import make10_logic.{type Merge, Merge}
+import make10_tier
 import minigame.{type Step, Cue, Outcome, Step}
 import rng
 
@@ -18,9 +21,16 @@ pub type Phase {
   Reveal
 }
 
-/// 終わった1問。result は "a" | "b" | "timeout"
+/// 終わった1問。result は "a" | "b" | "timeout"。
+/// exprs は [a側, b側] の式: 解けたときは勝者の式(2つとも同じ)、時間切れは各自の問題の答えの一例
 pub type Round {
-  Round(n: Int, nums: List(Int), result: String, expr: String)
+  Round(
+    n: Int,
+    tier: Int,
+    nums: #(List(Int), List(Int)),
+    result: String,
+    exprs: #(String, String),
+  )
 }
 
 pub type State {
@@ -29,8 +39,11 @@ pub type State {
     n: Int,
     need: Int,
     move_ms: Int,
-    nums: List(Int),
-    answer: List(Merge),
+    /// 難易度の段階(0易 1中 2難)。2人の問題は同じ段階
+    tier: Int,
+    /// [a側, b側] の問題と答え(別々)
+    nums: #(List(Int), List(Int)),
+    answer: #(List(Merge), List(Merge)),
     merges: #(List(Merge), List(Merge)),
     passed: #(Bool, Bool),
     wins: #(Int, Int),
@@ -50,14 +63,15 @@ pub type State {
 }
 
 pub fn init(seed: Int, now: Int) -> State {
-  let #(nums, ans, r2) = make10_logic.new_problem(seed)
+  let d = make10_tier.new_round(seed)
   State(
     phase: Playing,
     n: 1,
     need: defs.m10_need,
     move_ms: defs.m10_move_ms,
-    nums: nums,
-    answer: ans,
+    tier: d.tier,
+    nums: d.nums,
+    answer: d.answer,
     merges: #([], []),
     passed: #(False, False),
     wins: #(0, 0),
@@ -70,8 +84,13 @@ pub fn init(seed: Int, now: Int) -> State {
     shown: None,
     decided: None,
     log: [],
-    rng: r2,
+    rng: d.seed,
   )
+}
+
+/// 残り HP [a, b] = need - 相手の勝ち数
+pub fn hp(s: State) -> #(Int, Int) {
+  #(s.need - s.wins.1, s.need - s.wins.0)
 }
 
 pub fn get(t: #(a, a), side: Int) -> a {
@@ -150,7 +169,7 @@ pub fn input(s: State, side: Int, data: Dynamic, now: Int) -> Step(State) {
 
 /// 合体の記録を検証して置き換える。3個で 10 になれば、その問題を取る
 fn accept(s: State, side: Int, ms: List(Merge), now: Int) -> Step(State) {
-  case make10_logic.replay(s.nums, ms) {
+  case make10_logic.replay(get(s.nums, side), ms) {
     Error(_) -> nothing(s)
     Ok(cards) -> {
       let s2 = State(..s, merges: put(s.merges, side, ms))
@@ -167,7 +186,7 @@ pub fn bot_move(s: State, side: Int, now: Int) -> Step(State) {
   case s.phase, s.paused, get(s.passed, side) {
     Playing, False, False -> {
       let k = list.length(get(s.merges, side)) + 1
-      accept(s, side, list.take(s.answer, k), now)
+      accept(s, side, list.take(get(s.answer, side), k), now)
     }
     _, _, _ -> nothing(s)
   }
@@ -178,7 +197,9 @@ fn reveal_cue(s: State, rec: Round) -> minigame.Cue {
     #("n", json.int(s.n)),
     #("game", json.string("make10")),
     #("result", json.string(rec.result)),
-    #("expr", json.string(rec.expr)),
+    #("expr", json.string(rec.exprs.0)),
+    #("hp", json.preprocessed_array([json.int(hp(s).0), json.int(hp(s).1)])),
+    #("tier", json.int(s.tier)),
   ])
 }
 
@@ -192,19 +213,24 @@ fn resolve(s: State, side: Int, now: Int) -> Step(State) {
     0 -> "a"
     _ -> "b"
   }
-  let rec = Round(s.n, s.nums, who, make10_logic.expr(s.nums, get(s.merges, side)))
+  let text = make10_logic.expr(get(s.nums, side), get(s.merges, side))
+  let rec = Round(s.n, s.tier, s.nums, who, #(text, text))
   let decided = case wins.0 >= s.need, wins.1 >= s.need {
     True, _ -> Some(Outcome(0, "played", wins))
     _, True -> Some(Outcome(1, "played", wins))
     _, _ -> None
   }
   let s2 = reveal(State(..s, wins: wins, timeouts: 0, decided: decided), rec, now)
-  Step(s2, [reveal_cue(s, rec)], None)
+  Step(s2, [reveal_cue(s2, rec)], None)
 }
 
 /// どちらも解けなかった。答えの例を見せ、連続 m10_timeout_cap 回ならコインで決める
 fn timeout_round(s: State, now: Int) -> Step(State) {
-  let rec = Round(s.n, s.nums, "timeout", make10_logic.expr(s.nums, s.answer))
+  let rec =
+    Round(s.n, s.tier, s.nums, "timeout", #(
+      make10_logic.expr(s.nums.0, s.answer.0),
+      make10_logic.expr(s.nums.1, s.answer.1),
+    ))
   let timeouts = s.timeouts + 1
   let #(decided, r2) = case timeouts >= defs.m10_timeout_cap {
     True -> {
@@ -214,7 +240,7 @@ fn timeout_round(s: State, now: Int) -> Step(State) {
     False -> #(None, s.rng)
   }
   let s2 = reveal(State(..s, timeouts: timeouts, decided: decided, rng: r2), rec, now)
-  Step(s2, [reveal_cue(s, rec)], None)
+  Step(s2, [reveal_cue(s2, rec)], None)
 }
 
 fn reveal(s: State, rec: Round, now: Int) -> State {
@@ -235,20 +261,21 @@ pub fn tick(s: State, now: Int) -> Step(State) {
       case s.decided {
         Some(o) -> Step(s, [], Some(o))
         None -> {
-          let #(nums, ans, r2) = make10_logic.new_problem(s.rng)
+          let d = make10_tier.new_round(s.rng)
           nothing(
             State(
               ..s,
               phase: Playing,
               n: s.n + 1,
-              nums: nums,
-              answer: ans,
+              tier: d.tier,
+              nums: d.nums,
+              answer: d.answer,
               merges: #([], []),
               passed: #(False, False),
               until: now + s.move_ms,
               started: now,
               shown: None,
-              rng: r2,
+              rng: d.seed,
             ),
           )
         }

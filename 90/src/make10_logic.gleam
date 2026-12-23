@@ -18,7 +18,7 @@ pub type Merge {
 const ops = ["+", "-", "*", "/"]
 
 /// 札から a・b 番目を取り、残りを返す
-fn take2(xs: List(x), m: Merge) -> Result(#(x, x, List(x)), Nil) {
+pub fn take2(xs: List(x), m: Merge) -> Result(#(x, x, List(x)), Nil) {
   case m.a == m.b {
     True -> Error(Nil)
     False -> {

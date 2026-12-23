@@ -1,0 +1,18 @@
+/* メイクテン対戦の場面(make10_scene.js)。表示専用。幅は親に合わせて縮む(スマホ幅 360 でも収まる) */
+.m10s { position: relative; width: 100%; line-height: 0; user-select: none; -webkit-user-select: none; pointer-events: none; }
+.m10s-svg { display: block; width: 100%; height: auto; aspect-ratio: 900 / 480; border-radius: 12px; }
+.m10s-theme { position: absolute; right: 6px; bottom: 6px; pointer-events: auto; font: 700 11px/1 system-ui, sans-serif; padding: 5px 10px; border: 0; border-radius: 99px; background: rgba(255, 255, 255, .62); color: #444; opacity: .75; cursor: pointer; touch-action: manipulation; }
+.m10s[data-theme="night"] .m10s-theme, .m10s[data-theme="neon"] .m10s-theme { background: rgba(0, 0, 0, .45); color: #ddd; }
+
+/* 玉: 位置は style.transform(px)。最初の1フレームは動かさず、そのあと位置の変化をなめらかに */
+.m10s .orb.t { transition: transform .4s cubic-bezier(.3, 1.4, .5, 1); }
+.m10s .pop { animation: m10s-pop .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+.m10s .bob { animation: m10s-bob 3.9s ease-in-out infinite; }
+.m10s .orb.gone { opacity: 0; transition: opacity .26s; }
+.m10s .orb.gone .pop { animation: none; transform: scale(.3); transition: transform .26s; }
+.m10s .orbs { transition: opacity .3s; } .m10s .orbs.dim { opacity: .25; }
+.m10s .pip .on { opacity: 0; transition: opacity .3s; } .m10s .pip.on .on { opacity: 1; }
+@keyframes m10s-pop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes m10s-bob { 0%, 100% { transform: translateY(-5px); } 50% { transform: translateY(5px); } }
+html.calm .m10s .bob, html.calm .m10s .pop { animation: none; }
+html.calm .m10s .orb.t, html.calm .m10s .orbs, html.calm .m10s .pip .on { transition: none; }
