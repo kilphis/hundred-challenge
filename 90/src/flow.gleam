@@ -10,7 +10,7 @@ import gleam/int
 import gleam/json
 import gleam/list
 import gleam/option.{type Option, None, Some}
-import minigame.{type Cue, type Step, Outcome}
+import minigame.{type Cue, type Step, Ctx, Outcome}
 import rng
 import room.{type Room, Finished, Lobby, Out, Player, Room, Running}
 
@@ -53,6 +53,7 @@ pub fn draw(r: Room, now: Int) -> Result(Room, String) {
           phase: Running,
           bracket: Some(br),
           games: dict.new(),
+          tseed: { seed * 48_271 + 11 } % 2_147_483_647,
           away_since: dict.new(),
           round_started: -1,
           next_start_at: now + defs.draw_hold_ms,
@@ -91,7 +92,7 @@ pub fn start_round(r: Room, round: Int, now: Int) -> Room {
           False -> acc
           True -> {
             let #(seed, acc1) = next_seed(acc)
-            let g = games.init(acc1.game_id, seed, now)
+            let g = games.init(acc1.game_id, Ctx(seed, now, acc1.tseed, slot_of(br, m.id), acc1.opts))
             let br2 = case acc1.bracket {
               Some(b) -> bracket.set_state(b, m.id, Playing)
               None -> br
@@ -246,6 +247,22 @@ pub fn rule(r: Room, mid: String, action: String, now: Int) -> Room {
           }
         _ -> r
       }
+  }
+}
+
+/// 不戦でない試合の通し番号(その試合より前にある、不戦でない試合の数)。単語クイズが大会内で問題をずらすのに使う
+fn slot_of(br: bracket.Bracket, mid: String) -> Int {
+  br.matches
+  |> list.take_while(fn(x) { x.id != mid })
+  |> list.count(fn(x) { x.reason != "bye" })
+}
+
+/// ロビーでゲームごとの設定を選ぶ(例 単語帳)。組み合わせを決めたあとは変えられない
+pub fn set_opt(r: Room, key: String, value: String) -> Result(Room, String) {
+  case r.phase == Lobby, games.opt_ok(r.game_id, key, value) {
+    False, _ -> Error("not_in_lobby")
+    True, False -> Error("bad_input")
+    True, True -> Ok(Room(..r, opts: dict.insert(r.opts, key, value)))
   }
 }
 

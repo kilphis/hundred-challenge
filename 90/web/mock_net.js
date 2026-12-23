@@ -1,9 +1,10 @@
 // 偽サーバー。net.js と同じ口で、ボット数人 + あなたで 抽選 → 優勝 まで自動で進む。
-// URL の ?n=人数(2〜16) ?speed=倍速 ?auto=1(あなたの手も自動) ?spec=観戦者数 ?seed= ?game=rps|make10 で変えられる(ロビーでホストが選んでもよい)。
+// URL の ?n=人数(2〜16) ?speed=倍速 ?auto=1(あなたの手も自動) ?spec=観戦者数 ?seed= ?game=rps|make10|wordquiz で変えられる(ロビーでホストが選んでもよい)。
 // 流す state / cue の形は PROTOCOL.md と同じ(cue を先に、そのあと state)。
 import { makeBracket, finish } from "./mock_bracket.js";
 import { D, roundName } from "./defs.js";
 import { createMock10 } from "./mock_make10.js";
+import { createMockWordquiz } from "./mock_wordquiz.js";
 import { store } from "./net.js";
 
 const NAMES = ["ぽん", "ちょき", "ぐう", "ぱあ", "もち", "たま", "ふく", "こま", "まる", "ひよ", "ねこ", "きつね", "たぬき", "うさぎ", "くま"];
@@ -19,7 +20,7 @@ export function createNet(o = {}) {
   const q = new URLSearchParams(location.search);
   const cfg = {
     n: Math.min(16, Math.max(2, +(q.get("n") || o.n || 8))), speed: +(q.get("speed") || 1),
-    auto: q.get("auto") === "1", spec: +(q.get("spec") || 0), seed: +(q.get("seed") || Date.now()), game: q.get("game") === "make10" ? "make10" : "rps",
+    auto: q.get("auto") === "1", spec: +(q.get("spec") || 0), seed: +(q.get("seed") || Date.now()), game: ["make10", "wordquiz"].includes(q.get("game")) ? q.get("game") : "rps",
   };
   const handlers = {};
   const net = { status: "idle", offset: OFFSET, pid: "p0", token: "mock", code: "MOCK", isHost: true, role: "player", lastSeq: 0, cfg,
@@ -35,13 +36,17 @@ export function createNet(o = {}) {
     room = { code: "MOCK", phase: "lobby", hostPid: "p0", settings: settingsOf(cfg.game),
       people: [{ pid: "p0", name: myName, color: 0, bot: false, role: "player", away: false }], bracket: null, round: -1, champion: null, nextStartAt: 0 };
   };
-  const settingsOf = (game) => ({ game, maxPlayers: 16, need: game === "make10" ? D.make10.need : 1, moveSec: game === "make10" ? D.make10.moveMs / 1000 : 12, awayWaitSec: 60 });
-  const is10 = () => room.settings.game === "make10";
+  // ゲームごとの [先取点, 制限秒]。新しいゲームはここと mocks に1行ずつ足す
+  const RULES = { rps: [1, 12], make10: [D.make10.need, D.make10.moveMs / 1000], wordquiz: [D.wordquiz.mock.need, D.wordquiz.mock.moveMs / 1000] };
+  const settingsOf = (game) => ({ game, maxPlayers: 16, need: RULES[game][0], moveSec: RULES[game][1], awayWaitSec: 60,
+    options: game === "wordquiz" ? [{ key: "deck", value: "sample", choices: [{ id: "sample", label: D.wordquiz.mock.deckLabel }] }] : [] });
+  const mockOf = () => mocks[room.settings.game]; // rps は本体(このファイル)が持つので undefined
   const meOf = (m) => (m.a.pid === "p0" ? "a" : m.b.pid === "p0" ? "b" : null);
   const person = (pid) => room.people.find((p) => p.pid === pid);
 
   function gameView(m, side) {
-    if (is10()) return mk.view(m, side);
+    const mo = mockOf();
+    if (mo) return mo.view(m, side);
     const g = m.g;
     const rev = g.status === "revealing";
     return { game: "rps", n: g.n, status: rev ? (g.result !== "draw" ? "done" : "revealing") : g.status, side,
@@ -61,17 +66,18 @@ export function createNet(o = {}) {
   }
   const cue = (type, extra = {}) => emit("cue", { t: "cue", seq, type, at: Date.now() + OFFSET, ...extra });
   const push = (...cues) => { seq++; cues.forEach(([ty, ex]) => cue(ty, ex)); emit("state", stateMsg()); };
-  const mk = createMock10({ cfg, OFFSET, at, push, person, endMatch: (...a) => endMatch(...a) });
+  const env = { cfg, OFFSET, at, push, person, endMatch: (...a) => endMatch(...a) };
+  const mocks = { make10: createMock10(env), wordquiz: createMockWordquiz(env) };
 
   // ---- 試合 ----
   function newRound(m) {
-    if (is10()) return mk.start(m);
+    if (mockOf()) return mockOf().start(m);
     const g = m.g;
     Object.assign(g, { n: g.n + 1, status: "choosing", sel: { a: null, b: null }, locked: { a: false, b: false }, result: null, paused: false, deadline: Date.now() + OFFSET + T(MOVE_MS) * cfg.speed });
     arm(m);
   }
   function arm(m) {
-    if (is10()) return mk.arm(m);
+    if (mockOf()) return mockOf().arm(m);
     const g = m.g, n = g.n;
     clearTimeout(g.dt);
     g.dt = at(g.paused ? 1e9 : (g.deadline - Date.now() - OFFSET) * cfg.speed, () => { if (g.n === n && g.status === "choosing" && !g.paused) timeout(m); });
@@ -116,7 +122,7 @@ export function createNet(o = {}) {
   function startRound(r) {
     const br = room.bracket; room.round = r;
     const ready = br.matches.filter((m) => m.round === r && m.state === "ready");
-    ready.forEach((m) => { m.state = "playing"; if (is10()) mk.start(m); else { m.g = { n: 0, drawCount: 0 }; newRound(m); } });
+    ready.forEach((m) => { m.state = "playing"; if (mockOf()) mockOf().start(m); else { m.g = { n: 0, drawCount: 0 }; newRound(m); } });
     room.nextStartAt = 0;
     push(["roundStart", { round: r, name: roundName(r, br.rounds) }], ...ready.map((m) => ["matchStart", { match: m.id, a: m.a.pid, b: m.b.pid }]));
   }
@@ -151,14 +157,15 @@ export function createNet(o = {}) {
   net.createRoom = async (name) => { if (name) myName = name; return "MOCK"; };
   net.sendIn = (match, data) => {
     const m = room?.bracket?.matches.find((x) => x.id === match), g = m?.g, s = m && meOf(m);
-    if (g && s && is10()) return mk.input(m, s, data);
+    if (g && s && mockOf()) return mockOf().input(m, s, data);
     if (!g || !s || g.n !== data.n || g.status !== "choosing" || g.paused || g.locked[s]) return;
     if (data.op === "pick" && HANDS.includes(data.hand)) { g.sel[s] = data.hand; push(); }
     else if (data.op === "lock" && g.sel[s]) lock(m, s);
   };
   net.host = (op, ex = {}) => {
     if (op === "draw") draw();
-    else if (op === "setgame") { if (room.phase === "lobby" && ["rps", "make10"].includes(ex.action)) { cfg.game = ex.action; room.settings = settingsOf(ex.action); push(); } }
+    else if (op === "setgame") { if (room.phase === "lobby" && ex.action in RULES) { cfg.game = ex.action; room.settings = settingsOf(ex.action); push(); } }
+    else if (op === "setopt") { if (room.phase === "lobby" && room.settings.options.some((o) => o.key === ex.key && o.choices.some((c) => c.id === ex.action))) push(); }
     else if (op === "again") { reset(); for (let i = 1; i < cfg.n; i++) addBot(); push(); }
     else if (op === "addbot") addBot();
     else if (op === "rmbot" || op === "kick") { room.people = room.people.filter((p) => p.pid !== ex.pid); push(); }

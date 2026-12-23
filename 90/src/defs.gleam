@@ -97,3 +97,35 @@ pub const m10_tier_hard_max = 6
 
 /// 解の数がこれ以上なら易(0)。その間は中(1)
 pub const m10_tier_easy_min = 22
+
+// ---- 単語クイズ(画面側は view から読む。値の二重持ちはしない) ----
+/// 先に取る点(3問先取)
+pub const wq_need = 3
+
+/// 1問の制限時間(ms)
+pub const wq_move_ms = 12_000
+
+/// 正解が出たあと、答えを見せるために次へ進まない時間(ms)
+pub const wq_reveal_hold_ms = 2_000
+
+/// 点なし(両者お手つき・時間切れ)がこの回数連続したらコインで決める
+pub const wq_void_cap = 3
+
+/// 選択肢の数
+pub const wq_choices = 4
+
+/// 出題の形式(混ぜる)。en2ja=英→和 ja2en=和→英 def2en=定義→英
+pub const wq_forms = ["en2ja", "ja2en", "def2en"]
+
+/// 選択肢に使える帳の最小の語数
+pub const wq_min_words = 6
+
+/// ボットが答えるまでの幅(ms)と正答率(%)
+pub const wq_bot_min_ms = 2_500
+
+pub const wq_bot_max_ms = 9_000
+
+pub const wq_bot_acc_pct = 70
+
+/// 定義の問題で、答えの語を伏せる記号
+pub const wq_blank = "＿＿"

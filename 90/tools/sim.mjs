@@ -1,5 +1,5 @@
 // 疑似クライアント: N 人(人間)+ M 人(ボット)で、組み合わせ → 優勝まで WebSocket で通しで遊ばせて検査する。
-// 使い方: node tools/sim.mjs [--port 8090] [--humans 8] [--bots 0] [--drop 1] [--game rps|make10]
+// 使い方: node tools/sim.mjs [--port 8090] [--humans 8] [--bots 0] [--drop 1] [--game rps|make10|wordquiz]
 //   --game make10  ホストが先に setgame を送り、人間役は make10_logic.js の solve の答えを 1〜5 秒後に段階的に送る。検査に「playing の間 expr/result が null・答えの式が JSON に無い・mine は自分が送った記録だけ・観戦に mine が無い」が加わる
 //   --drop 1  選手の1人を試合中に切って、14.5秒後に token で戻す(切断 → 一時停止 → 再開の確認)
 // 検査: 優勝が決まる / 全員が同じ優勝者を見る / 公開前に hands が来ない / mine は自分の手だけ / 一時停止の cue が出る
@@ -11,6 +11,7 @@ const problems = [];
 const bad = (m) => { problems.push(m); console.log('  NG', m); };
 const HANDS = ['rock', 'scissors', 'paper'];
 const M10 = game === 'make10' ? await import('../web/games/make10_logic.js') : null;
+const WQ = game === 'wordquiz' ? await import('./sim_wordquiz.mjs') : null; // 人間役と検査は別ファイル
 
 class Client {
   constructor(name) { this.name = name; this.token = null; this.pid = null; this.picks = {}; this.cues = []; this.state = null; this.frames = 0; this.sent = new Set(); this.seenProg = new Set(); this.want = {}; this.lastSteps = {}; this.resentAt = {}; }
@@ -75,6 +76,7 @@ class Client {
     for (const mt of m.bracket?.matches ?? []) {
       const g = mt.game; if (!g) continue;
       if (g.game === 'make10') { this.onMake10(mt, g); continue; }
+      if (g.game === 'wordquiz') { WQ.onWordquiz(this, mt, g, bad); continue; }
       if (g.status === 'choosing' && (g.hands !== null || g.result !== null)) bad(`${this.name}: 公開前に hands/result が来た ${mt.id}`);
       if (g.side === null && g.mine !== null) bad(`${this.name}: 観戦なのに mine が来た`);
       if (g.mine !== null && g.mine !== this.picks[`${mt.id}:${g.n}`]) bad(`${this.name}: 自分の手でない mine ${g.mine} (${mt.id} n=${g.n})`);
@@ -104,6 +106,7 @@ if (game !== 'rps') { host.send({ t: 'host', op: 'setgame', action: game }); awa
 const lob = host.state;
 if (lob.settings.game !== game) bad(`setgame が効いていない game=${lob.settings.game}`);
 if (game === 'make10' && (lob.settings.need !== 2 || lob.settings.moveSec !== 45)) bad(`settings が違う ${JSON.stringify(lob.settings)}`);
+if (game === 'wordquiz') await WQ.lobby(host, sleep, bad);
 console.log(`ロビー: people=${lob.people.length} phase=${lob.phase}`);
 if (lob.people.length !== humans + bots) bad(`人数が合わない ${lob.people.length}`);
 // 非ホストの host 操作は拒否される
@@ -113,7 +116,7 @@ const t0 = Date.now();
 host.send({ t: 'host', op: 'draw' });
 
 let dropped = null, returned = false;
-const deadline = Date.now() + (game === 'make10' ? 600000 : 240000); // メイクテンは2先取(HP 2)
+const deadline = Date.now() + (game !== 'rps' ? 600000 : 240000); // メイクテン・単語クイズは1試合が長い
 while (Date.now() < deadline && host.state?.phase !== 'finished') {
   await sleep(300);
   if (drop && !dropped) {
@@ -136,6 +139,7 @@ if (drop) {
   if (!returned) bad('切った人が戻れていない');
   else if (dropped.state?.you.pid !== dropped.pid) bad('戻った人が同じ席でない');
 }
+if (game === 'wordquiz') WQ.finish(host, ms, bad);
 if (game === 'make10') {
   const logs = ms.filter((m) => m.reason === 'played').flatMap((m) => m.log ?? []);
   if (!logs.length || logs.some((r) => !r.expr || !Array.isArray(r.nums?.[0]) || ![0, 1, 2].includes(r.tier) || !['a', 'b', 'timeout'].includes(r.result))) bad('終局後の log の形が違う'); else console.log(`log ${logs.length} 件 OK`);

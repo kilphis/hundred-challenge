@@ -1,0 +1,18 @@
+# Gleam のビルド生成物(日フォルダの改名で絶対パスが壊れるので、改名前に消される)
+build/
+# 優勝したときの記録(誰が勝ったか・手の履歴)
+results/
+# 開発モードの操作の記録(_devkit が書く)
+feedback/
+web/feedback/
+# 撮影・動画
+shots/*.tmp
+*.mov
+*.mp4
+
+# 授業資料(著作物)とそこから作った単語データ。公開 repo に載せない。
+# 抽出スクリプトと帳の登録簿(decks.json)だけは追跡する(単語の JSON・PDF は載せない)
+*.pdf
+data/*
+!data/*.py
+!data/decks.json

@@ -46,6 +46,24 @@ export const D = {
     revealMs: 900,
   },
 
+  // ロビーの「選べる設定」(settings.options の key → 見出し)
+  optNames: { deck: "単語帳" },
+
+  // 単語クイズ。規則の値(need・totalMs)は view から読む。ここは表示と偽サーバー(mock)だけ
+  wordquiz: {
+    moveMs: 12000, // バーの全長の既定(view の totalMs が優先)
+    warnMs: 4000, // 残りがこれ未満でバーが赤くなり、1秒ごとに warn 音
+    optTimeoutMs: 2500, // 押したのにサーバーから答えが来ないとき、手元の「押した」表示を戻すまで
+    tapBuzzMs: 15,
+    forms: { en2ja: "英語 → 日本語", ja2en: "日本語 → 英語", def2en: "英語の説明 → 英語" },
+    text: {
+      you: "あなた", matchPoint: "あと1点!", foul: "お手つき!", thinking: "考え中…", foulWait: "お手つき! 相手の答えを待っています",
+      voidN: (n) => `点なし ×${n}`, bothFoul: "どちらもお手つき(点なし)", timeout: "時間切れ(点なし)",
+      won: (sec) => `先に正解! ${sec}秒`, missed: (name, sec) => `${name} が先に正解 ${sec}秒 … あー、先に取られた`, first: (name, sec) => `${name} が先に正解! ${sec}秒`,
+    },
+    mock: { moveMs: 12000, need: 3, voidCap: 3, revealHold: 2000, botMinMs: 2500, botMaxMs: 9000, botAccPct: 70, deckLabel: "練習帳(12語)" }, // サーバーと同じ値(偽サーバー用)
+  },
+
   // メイクテン。規則の値は src/defs.gleam の m10_* と同じ(サーバーと同じ)。mock と表示の値は画面側だけ
   make10: {
     target: 10, low: 1, high: 9, count: 4, retry: 100, fallback: [1, 2, 3, 4], // サーバーと同じ

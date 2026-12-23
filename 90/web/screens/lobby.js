@@ -24,6 +24,7 @@ export function createLobby(el, app) {
       <section class="who"><h2>参加者 <span class="n"></span></h2><div class="plist"></div></section>
       <section class="wait" hidden><p>${D.text.wait}<span class="dots"></span></p></section>
       <section class="settings"><div class="row games" hidden>${Object.entries(games).map(([id, g]) => `<button data-a="game" data-g="${id}">${g.name}</button>`).join("")}</div><span class="rule"></span>
+        <div class="row opts" hidden></div>
         <div class="row bots" hidden><button data-a="bot" data-n="1">ボットを足す</button><button data-a="bot" data-n="3">+3</button></div>
       </section>
       <section class="claims" hidden></section>
@@ -42,6 +43,7 @@ export function createLobby(el, app) {
     else if (a === "secret") app.toast((await copyText(`${location.origin}/?k=${app.net.token}#${st.code}`)) ? "ホスト用の URL をコピーしました" : "コピーできませんでした");
     else if (a === "approve" || a === "deny") app.net.host(a, { conn: +b.dataset.conn });
     else if (a === "game") app.net.host("setgame", { action: b.dataset.g });
+    else if (a === "opt") app.net.host("setopt", { key: b.dataset.k, action: b.dataset.v });
     else if (a === "draw") app.net.host("draw");
     else if (a === "kick") app.net.host("kick", { pid: b.dataset.pid });
   });
@@ -52,7 +54,10 @@ export function createLobby(el, app) {
     st = s;
     const host = s.you?.isHost, players = s.people.filter((p) => p.role !== "spectator");
     $(".invite").hidden = !host; $(".bots").hidden = !host; $(".wait").hidden = !!host; $(".go").hidden = !host;
-    $(".rule").textContent = gameOf(s.settings.game).ruleText(s.settings);
+    const opts = s.settings.options ?? [], chosen = (o) => o.choices.find((c) => c.id === o.value)?.label ?? o.value;
+    $(".rule").textContent = gameOf(s.settings.game).ruleText(s.settings) + opts.map((o) => ` · ${D.optNames[o.key] ?? o.key}: ${chosen(o)}`).join("");
+    $(".opts").hidden = !host || !opts.length;
+    $(".opts").innerHTML = opts.map((o) => `<span class="small">${esc(D.optNames[o.key] ?? o.key)}</span>${o.choices.map((c) => `<button data-a="opt" data-k="${esc(o.key)}" data-v="${esc(c.id)}" class="${c.id === o.value ? "on" : ""}">${esc(c.label)}</button>`).join("")}`).join("");
     $(".games").hidden = !host;
     el.querySelectorAll("[data-a=game]").forEach((b) => b.classList.toggle("on", b.dataset.g === s.settings.game));
     const cl = $(".claims"); cl.hidden = !(host && s.claims?.length);

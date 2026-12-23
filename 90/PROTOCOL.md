@@ -148,6 +148,31 @@ host の操作はホスト(`hostPid` の人)だけが効く。それ以外は `e
 - `settings.need` / `settings.moveSec` は選ばれたゲームの値(メイクテン 2 と 45。HP 2)。
 - ホストのゲーム選択(ロビーだけ): `{"t":"host","op":"setgame","action":"make10"}`。エラーは `bad_input`(知らない id)・`not_in_lobby`。
 
+#### 単語クイズの `match.game`(`settings.game = "wordquiz"`)
+
+同じ問題・同じ4択が2人に同時に出る**早押し**。先に正解を押した方が1点、3点先取。お手つき(不正解)はその問題だけ自分をロック。両者お手つき・時間切れは点なしで新しい問題(連続 3 回でコイン)。
+
+```jsonc
+{ "game":"wordquiz", "n":1,                 // n = 何問目か(点なしで問題が替わると増える)
+  "status":"playing",                       // playing | revealing(公開中・まだ続く) | done(公開中・これで決着)
+  "side":"a",                               // 自分の側。選手でなければ null
+  "form":"en2ja",                           // en2ja | ja2en | def2en
+  "prompt":"Complex", "hint":"(adj.) ˈkəmˈpleks",
+  "choices":["複雑な","効率","実験","機能、働き"],   // 2人とも同じ並び。観戦者にも同じ
+  "mine":null,                              // 自分が押した番号。本人だけ(他は null)
+  "foul":[false,true],                      // お手つきでロック中 [a,b]。何を押したかは出ない
+  "answer":null, "word":null,               // 公開後だけ: 正解の番号 / {"word","pos","ipa","ja","def"}
+  "result":null, "ms":null,                 // 公開後 "a"|"b"|"timeout"(点なし)と、取った側のかかった ms
+  "wins":[1,0], "need":3, "voids":0,
+  "totalMs":12000, "deadlineAt":1766450012000, "remainMs":0, "paused":false }
+```
+- `in` の `data`: `{"op":"pick","n":1,"i":2}`(`n` は画面が付ける)。**選択肢の文字でなく番号を送る**。公開中・切断中・古い `n`・範囲外・ロック中は黙って無視
+- cue は既存の `reveal` を使い回す: `{"type":"reveal","match":"r0m1","n":1,"game":"wordquiz","result":"a","answer":0,"word":"Complex"}`。`result` が `timeout` なら点なし
+- `log` の要素: `{"n":1,"form":"en2ja","word":"Complex","pos":"adj.","ja":"複雑な","result":"a","ms":2410,"foul":[false,true]}`
+- `settings.need` / `settings.moveSec` は選ばれたゲームの値(単語クイズ 3 と 12)
+- **`settings.options`**(新。選べる設定の無いゲームは `[]`): `[{"key":"deck","value":"unit6_1","choices":[{"id":"unit6_1","label":"Unit 6-1 The Lazy Brain(13語)"}]}]`。`value` が選択中。いまは単語クイズの `deck`(単語帳)だけ
+- ホストの設定選び(ロビーだけ): `{"t":"host","op":"setopt","key":"deck","action":"unit6_1"}`(`action` が値)。エラーは `bad_input`(知らない key・値)・`not_in_lobby`。選んだ設定は「もう一度」でも残る
+
 #### `cue`(演出のきっかけ。`seq` は部屋の通し番号。画面が見逃しても `state` で表は必ず合う)
 
 ```jsonc

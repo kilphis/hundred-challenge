@@ -7,6 +7,7 @@ import gleam/dict
 import gleam/json.{type Json}
 import gleam/list
 import gleam/option.{type Option, None, Some}
+import minigame
 import room.{type Person, type Room}
 import util
 
@@ -115,6 +116,7 @@ pub fn state_json(r: Room, p: Person, now: Int) -> String {
       #("need", json.int(games.need_of(r.game_id))),
       #("moveSec", json.int(games.move_ms_of(r.game_id) / 1000)),
       #("awayWaitSec", json.int(defs.away_wait_ms / 1000)),
+      #("options", json.array(games.options(r.game_id, r.opts), opt_json)),
     ])),
     #("people", json.array(r.people, fn(x) { person_json(x, now) })),
     #("bracket", bracket_json(r, p.pid)),
@@ -180,4 +182,15 @@ pub fn record_json(r: Room) -> String {
     #("bracket", bracket_json(r, "")),
   ])
   |> json.to_string
+}
+
+/// ロビーで選べる設定の1項目(settings.options の要素)
+fn opt_json(o: minigame.Opt) -> json.Json {
+  json.object([
+    #("key", json.string(o.key)),
+    #("value", json.string(o.value)),
+    #("choices", json.array(o.choices, fn(c) {
+      json.object([#("id", json.string(c.id)), #("label", json.string(c.label))])
+    })),
+  ])
 }

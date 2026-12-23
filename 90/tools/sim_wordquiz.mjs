@@ -1,0 +1,55 @@
+// sim.mjs の --game wordquiz の分担: 人間役(選択肢をでたらめに1つ押す)と、単語クイズ固有の検査。
+// 検査: playing の間 answer/word/result/ms が null・選択肢は4つで重複なし・全員が同じ問題と並びを見る・mine は自分が押した番号だけ(観戦は null)・
+//       公開後は answer と word と result がある・終局後の log の形・reveal cue・settings.options と setopt。
+const shared = new Map(); // `${試合}:${n}` → 最初に見た人の問題(JSON)。全員が同じ問題を見ているかの検査
+
+/** 試合 mt の game g を、クライアント c が受け取ったとき */
+export function onWordquiz(c, mt, g, bad) {
+  const key = `${mt.id}:${g.n}`;
+  if (!Array.isArray(g.choices) || g.choices.length !== 4 || new Set(g.choices).size !== 4) bad(`${c.name}: 選択肢が4つで重複なしでない ${JSON.stringify(g.choices)}`);
+  const q = JSON.stringify([g.form, g.prompt, g.hint, g.choices]);
+  if (!shared.has(key)) shared.set(key, q); else if (shared.get(key) !== q) bad(`${c.name}: 同じ問題の見え方が人によって違う ${key}`);
+  if (g.status === 'playing') {
+    if (g.answer !== null || g.word !== null || g.result !== null || g.ms !== null) bad(`${c.name}: playing なのに answer/word/result/ms が来た ${key}`);
+    const text = JSON.stringify(mt);
+    if (/"answer":\d/.test(text) || /"word":\{/.test(text)) bad(`${c.name}: 答えか語の情報が JSON に載っている ${key}`);
+  } else {
+    if (!Number.isInteger(g.answer) || g.answer < 0 || g.answer > 3 || !g.word?.word || !['a', 'b', 'timeout'].includes(g.result)) bad(`${c.name}: 公開後なのに answer/word/result が足りない ${key}`);
+    if ((g.result === 'timeout') !== (g.ms === null)) bad(`${c.name}: ms と result が合わない ${key}`);
+  }
+  if (g.side === null && g.mine !== null) bad(`${c.name}: 観戦なのに mine が来た`);
+  if (g.mine !== null && g.mine !== c.picks[key]) bad(`${c.name}: 自分が押した番号でない mine=${g.mine} (${key})`);
+  if (!Array.isArray(g.foul) || g.foul.length !== 2) bad(`${c.name}: foul の形が違う`);
+  // 人間役: 1問に1回、でたらめに押す(正解を知らないので当たりは 1/4。当たらなければお手つきでロック)
+  if (g.side && g.status === 'playing' && !g.paused && !c.sent.has(key)) {
+    c.sent.add(key);
+    const i = Math.floor(Math.random() * 4);
+    setTimeout(() => { c.picks[key] = i; c.send({ t: 'in', match: mt.id, data: { op: 'pick', n: g.n, i } }); }, 300 + Math.random() * 1500);
+  }
+}
+
+/** ロビー: setgame のあと。settings と setopt を確かめる */
+export async function lobby(host, sleep, bad) {
+  const s = host.state.settings;
+  if (s.need !== 3 || s.moveSec !== 12) bad(`settings が違う ${JSON.stringify(s)}`);
+  const o = s.options?.find((x) => x.key === 'deck');
+  if (!o || !o.choices.length || !o.choices.some((c) => c.id === o.value)) { bad(`settings.options に deck が無い ${JSON.stringify(s.options)}`); return; }
+  console.log(`単語帳: ${o.value}(${o.choices.map((c) => c.id).join(' ')})`);
+  // 正しい setopt は反映され、知らない値は bad_input で断られる
+  const errs = [];
+  const tap = (e) => { const m = JSON.parse(e.data); if (m.t === 'err') errs.push(m.code); };
+  host.ws.addEventListener('message', tap);
+  host.send({ t: 'host', op: 'setopt', key: 'deck', action: o.choices.at(-1).id }); await sleep(300);
+  if (host.state.settings.options[0].value !== o.choices.at(-1).id) bad('setopt が反映されない');
+  host.send({ t: 'host', op: 'setopt', key: 'deck', action: 'no-such-deck' }); await sleep(300);
+  if (!errs.includes('bad_input')) bad(`知らない帳が bad_input で断られない ${errs}`);
+  host.ws.removeEventListener('message', tap);
+}
+
+/** 優勝後: 履歴と cue */
+export function finish(host, matches, bad) {
+  const logs = matches.filter((m) => m.reason === 'played').flatMap((m) => m.log ?? []);
+  if (!logs.length || logs.some((r) => !r.word || !r.ja || !['en2ja', 'ja2en', 'def2en'].includes(r.form) || !['a', 'b', 'timeout'].includes(r.result) || !Array.isArray(r.foul))) bad('終局後の log の形が違う');
+  else console.log(`log ${logs.length} 件 OK`);
+  if (!host.cues.some((c) => c.type === 'reveal' && c.game === 'wordquiz' && Number.isInteger(c.answer) && c.word)) bad('wordquiz の reveal cue が出ていない');
+}

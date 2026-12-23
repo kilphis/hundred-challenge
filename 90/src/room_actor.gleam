@@ -184,9 +184,9 @@ fn dispatch(m: Model, id: Int, conn: Conn, msg: proto.Msg, now: Int) -> #(Model,
     proto.Hi(token, name), _ -> on_hi(m, id, conn, token, name, now)
     proto.Claim(pid), None -> on_claim(m, id, conn, pid)
     proto.In(mid, data), Some(pid) -> #(Model(..m, room: flow.input(m.room, pid, mid, data, now)), True)
-    proto.Host(op, mid, action, pid, cid), Some(me) ->
+    proto.Host(op, mid, action, pid, cid, key), Some(me) ->
       case me == m.room.host_pid {
-        True -> on_host(m, conn, op, mid, action, pid, cid, now)
+        True -> on_host(m, conn, op, mid, action, pid, cid, key, now)
         False -> {
           say(conn, view.err_json("host_only", "ホストだけの操作です"))
           #(m, False)
@@ -253,7 +253,7 @@ fn on_claim(m: Model, id: Int, conn: Conn, pid: String) -> #(Model, Bool) {
   }
 }
 
-fn on_host(m: Model, conn: Conn, op: String, mid: String, action: String, pid: String, cid: Int, now: Int) -> #(Model, Bool) {
+fn on_host(m: Model, conn: Conn, op: String, mid: String, action: String, pid: String, cid: Int, key: String, now: Int) -> #(Model, Bool) {
   let fail = fn(code: String, msg: String) {
     say(conn, view.err_json(code, msg))
     #(m, False)
@@ -269,6 +269,11 @@ fn on_host(m: Model, conn: Conn, op: String, mid: String, action: String, pid: S
       case flow.set_game(m.room, action) {
         Ok(r) -> #(Model(..m, room: r), True)
         Error(code) -> fail(code, "ゲームを選べません")
+      }
+    "setopt" ->
+      case flow.set_opt(m.room, key, action) {
+        Ok(r) -> #(Model(..m, room: r), True)
+        Error(code) -> fail(code, "設定を選べません")
       }
     "addbot" ->
       case flow.add_bot(m.room, now) {
