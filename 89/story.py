@@ -38,6 +38,7 @@ class Story:
     id: str = field(default_factory=lambda: datetime.now().strftime("%Y%m%d-%H%M%S"))
     model: str = defs.MODEL
     foresight: bool = defs.FORESIGHT_DEFAULT
+    mode: str = defs.MODE_DEFAULT
     turns: list[Turn] = field(default_factory=list)
     state: str = WRITE
     pending_own: str | None = None
@@ -149,9 +150,9 @@ class Story:
     def to_dict(self) -> dict:
         return {
             "version": 1, "id": self.id, "model": self.model,
-            "settings": {"foresight": self.foresight,
+            "settings": {"foresight": self.foresight, "mode": self.mode,
                          "min_user_chars": defs.MIN_USER_CHARS,
-                         "ai_max_chars": defs.AI_MAX_CHARS},
+                         "ai_max_chars": defs.mode_of(self.mode)["max_chars"]},
             "turns": [asdict(t) for t in self.turns],
             "summary": {k: v for k, v in self.stats().items() if k != "user_ratio"},
         }
@@ -159,7 +160,8 @@ class Story:
     @classmethod
     def from_dict(cls, d: dict) -> "Story":
         s = cls(id=d["id"], model=d.get("model", defs.MODEL),
-                foresight=d.get("settings", {}).get("foresight", defs.FORESIGHT_DEFAULT))
+                foresight=d.get("settings", {}).get("foresight", defs.FORESIGHT_DEFAULT),
+                mode=d.get("settings", {}).get("mode", defs.MODE_DEFAULT))
         s.turns = [Turn(**t) for t in d["turns"]]
         return s
 
@@ -167,7 +169,7 @@ class Story:
         st = self.stats()
         first = (self.turns[0].text[:20] if self.turns else "無題")
         return (
-            f"# {first}\n\n{self.id[:4]}-{self.id[4:6]}-{self.id[6:8]}  model: {self.model}\n\n"
+            f"# {first}\n\n{self.id[:4]}-{self.id[4:6]}-{self.id[6:8]}  model: {self.model}  型: {defs.mode_of(self.mode)['label']}\n\n"
             f"{self.text()}\n\n## 内訳\n\n"
             "| | 字数 | 割合 |\n|---|---|---|\n"
             f"| あなた | {st['user_chars']} | {st['user_ratio']:.0%} |\n"

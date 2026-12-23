@@ -30,7 +30,8 @@ class Candidate:
 
 class LLMClient(Protocol):
     async def ping(self) -> bool: ...
-    def stream(self, story: str, direction: Direction) -> AsyncIterator[str]: ...
+    def stream(self, story: str, direction: Direction,
+               mode: str = defs.MODE_DEFAULT) -> AsyncIterator[str]: ...
 
 
 # ---------- 後処理 ----------
@@ -85,8 +86,10 @@ class OllamaClient:
         except Exception:
             pass
 
-    async def stream(self, story: str, direction: Direction) -> AsyncIterator[str]:
+    async def stream(self, story: str, direction: Direction,
+                     mode: str = defs.MODE_DEFAULT) -> AsyncIterator[str]:
         _, _, temp, instruction = direction
+        m = defs.mode_of(mode)
         body = {
             "model": self.model,
             "stream": True,
@@ -94,10 +97,10 @@ class OllamaClient:
             "keep_alive": defs.KEEP_ALIVE,
             "messages": [
                 {"role": "system",
-                 "content": defs.SYSTEM_COMMON.format(max_chars=defs.AI_MAX_CHARS)},
+                 "content": m["system"].format(max_chars=m["max_chars"])},
                 {"role": "user",
-                 "content": defs.USER_TEMPLATE.format(story=trim_story(story),
-                                                      direction=instruction)},
+                 "content": m["user"].format(story=trim_story(story), direction=instruction,
+                                          style=defs.style_hint(story))},
             ],
             "options": {"temperature": temp, "num_predict": defs.NUM_PREDICT,
                         "stop": ["\n"]},
@@ -132,7 +135,8 @@ class FakeClient:
     async def ping(self) -> bool:
         return True
 
-    async def stream(self, story: str, direction: Direction) -> AsyncIterator[str]:
+    async def stream(self, story: str, direction: Direction,
+                     mode: str = defs.MODE_DEFAULT) -> AsyncIterator[str]:
         key = direction[0]
         self.calls.append((key, story))
         q = self.queues[key]
@@ -150,23 +154,25 @@ OnUpdate = Callable[[int, str], None]       # (案の番号 0..2, 流れてい�
 
 async def gen_candidate(client: LLMClient, story: str, d: Direction,
                         on_delta: Callable[[str], None] | None = None,
-                        avoid: list[str] | None = None) -> Candidate:
+                        avoid: list[str] | None = None,
+                        mode: str = defs.MODE_DEFAULT) -> Candidate:
+    max_chars = defs.mode_of(mode)["max_chars"]
     cand = Candidate(key=d[0], label=d[1], temp=d[2])
     t0 = time.monotonic()
     for attempt in range(1 + defs.RETRY_ON_BAD):
         raw = ""
         try:
-            async for chunk in client.stream(story, d):
+            async for chunk in client.stream(story, d, mode):
                 raw += chunk
                 if on_delta:
-                    on_delta(clean(raw) or raw.strip()[: defs.AI_MAX_CHARS])
+                    on_delta(clean(raw) or raw.strip()[:max_chars])
         except asyncio.CancelledError:
             raise
         except Exception as e:                     # 接続失敗・タイムアウト
             cand.error = f"{type(e).__name__}"
             break
         text = clean(raw)
-        bad = (not text or len(text) > defs.AI_MAX_CHARS
+        bad = (not text or len(text) > max_chars
                or any(similar(text, a) for a in (avoid or [])))
         if not bad:
             cand.text, cand.ok = text, True
@@ -177,25 +183,25 @@ async def gen_candidate(client: LLMClient, story: str, d: Direction,
 
 
 async def gen_all(client: LLMClient, story: str, on_update: OnUpdate | None = None,
-                  ) -> list[Candidate]:
+                  mode: str = defs.MODE_DEFAULT) -> list[Candidate]:
     """3方向を生成。PARALLEL=False なら逐次。近い案は後のほうを再要求。"""
-    dirs = defs.DIRECTIONS
+    dirs = defs.mode_of(mode)["directions"]
     def mk(i: int):
         return (lambda s: on_update(i, s)) if on_update else None
 
     if defs.PARALLEL:
-        res = await asyncio.gather(*[gen_candidate(client, story, d, mk(i))
+        res = await asyncio.gather(*[gen_candidate(client, story, d, mk(i), mode=mode)
                                      for i, d in enumerate(dirs)])
         out = list(res)
         # 近い案が出たら、後ろのほうを避ける指定つきで引き直す(1回)
         for i in range(1, len(out)):
             prior = [c.text for c in out[:i] if c.ok]
             if out[i].ok and any(similar(out[i].text, p) for p in prior):
-                out[i] = await gen_candidate(client, story, dirs[i], mk(i), avoid=prior)
+                out[i] = await gen_candidate(client, story, dirs[i], mk(i), avoid=prior, mode=mode)
         return out
     out: list[Candidate] = []
     for i, d in enumerate(dirs):
-        out.append(await gen_candidate(client, story, d, mk(i),
+        out.append(await gen_candidate(client, story, d, mk(i), mode=mode,
                                        avoid=[c.text for c in out if c.ok]))
     return out
 

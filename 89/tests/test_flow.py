@@ -102,3 +102,33 @@ async def test_replay(tmp_path):
     p = next(tmp_path.glob("*.json"))
     from replay import run_replay
     assert await run_replay(p) == 0
+
+
+ESSAY = "AIが誰にでも使える時代に、人は何を自分の仕事と呼ぶのだろうか。"
+
+
+async def test_essay_mode_switch_and_directions(tmp_path):
+    client = FakeClient({})
+    app = FutariApp(client=client, story=Story(), store_dir=tmp_path)
+    async with app.run_test(size=(100, 32)) as pilot:
+        await pilot.press("ctrl+o")
+        assert app.story.mode == "essay"
+        await pilot.press("ctrl+o")
+        await pilot.press("ctrl+o")
+        assert app.story.mode == "essay"             # 物語→小論文→物語→小論文
+        await say(app, pilot, ESSAY)
+        assert [k for k, _ in client.calls] == ["advance", "counter", "example"]
+        assert [c["key"] for c in app.story.candidates] == ["advance", "counter", "example"]
+        await pilot.press("1")
+        await pilot.press("ctrl+o")                  # 書き出し後は切替できない
+        assert app.story.mode == "essay" and app.notice == defs.MODE_LOCK_HINT
+    saved = json.loads(next(tmp_path.glob("*.json")).read_text("utf-8"))
+    assert saved["settings"]["mode"] == "essay"
+    assert "型: 小論文" in next(tmp_path.glob("*.md")).read_text("utf-8")
+    assert Story.from_dict(saved).mode == "essay"
+
+
+def test_old_json_without_mode_is_story():
+    d = json.loads(open("tests/fixtures/20261223-000000.json", encoding="utf-8").read())
+    d["settings"].pop("mode", None)
+    assert Story.from_dict(d).mode == "story"

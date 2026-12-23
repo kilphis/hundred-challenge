@@ -99,3 +99,9 @@ def test_save_and_replay(tmp_path):
                               ("pick", 2, None), ("user", "ぼくは切符の行き先をもう一度確かめた。")]
     assert replay_script(d)["twist"] == ["意外な案が続いた。"]
     assert Story.from_dict(d).text() == s.text()
+
+
+def test_style_hint():
+    assert defs.style_hint("私は抵抗があります。それは自然なことです。") == defs.STYLE_POLITE
+    assert defs.style_hint("人は何を仕事と呼ぶのだろうか。それは問いである。") == defs.STYLE_PLAIN
+    assert defs.style_hint("") == defs.STYLE_PLAIN

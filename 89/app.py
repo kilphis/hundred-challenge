@@ -1,6 +1,6 @@
 """二人羽織の作文: Textual アプリ。
 
-  uv run python app.py [--check] [--replay JSON] [--model NAME]
+  uv run python app.py [--check] [--replay JSON] [--model NAME] [--mode story|essay]
 """
 from __future__ import annotations
 
@@ -35,6 +35,7 @@ class FutariApp(App):
         Binding("4", "pick(4)", "自分案", show=False),
         Binding("e", "edit", "書き換え", show=False),
         Binding("escape", "cancel", "中止", show=False),
+        Binding("ctrl+o", "toggle_mode", "型", show=False, priority=True),
         Binding("ctrl+p", "toggle_foresight", "先書き", show=False, priority=True),
         Binding("ctrl+z", "undo", "取り消し", show=False, priority=True),
         Binding("ctrl+d", "finish", "おわり", show=False, priority=True),
@@ -66,7 +67,6 @@ class FutariApp(App):
 
     async def on_mount(self) -> None:
         self.theme = "textual-light"
-        self.query_one("#story-scroll").border_title = "物語"
         self.query_one("#cands").border_title = "3案"
         self.set_interval(defs.STREAM_FLUSH_SECONDS, self._tick)
         self.server_ok = await self.client.ping()
@@ -91,12 +91,13 @@ class FutariApp(App):
         self.setup_input()
 
     def render_status(self) -> None:
+        self.query_one("#story-scroll").border_title = defs.mode_of(self.story.mode)["pane"]
         st = self.story.stats()
         u = round(st["user_ratio"] * 100) if self.story.turns else 0
         a = 100 - u if self.story.turns else 0
         fs = "ON" if self.story.foresight else "OFF"
         self.query_one("#status", Static).update(
-            f"{defs.TITLE} ─ {self.story.model} ─ ターン {len(self.story.turns) + 1}"
+            f"{defs.TITLE} ─ {self.story.model} ─ 型:{defs.mode_of(self.story.mode)['label']} ─ ターン {len(self.story.turns) + 1}"
             f" ─ 先書き:{fs} ─ あなた {u}% / AI {a}%")
 
     def render_story(self) -> None:
@@ -111,14 +112,14 @@ class FutariApp(App):
         s = self.story
         rows: list[str] = []
         if s.state == GEN:
-            for i, d in enumerate(defs.DIRECTIONS):
+            for i, d in enumerate(defs.mode_of(s.mode)["directions"]):
                 rows.append(f"{i + 1} {d[1]}   {escape(self.partial[i]) or '…'}")
             if s.pending_own:
                 rows.append(f"4 {defs.OWN_LABEL}   [dim](書き済み。案が出るまで伏せます)[/dim]")
             if time.monotonic() - self.gen_started > defs.SLOW_WARN_SECONDS:
                 rows.append(f"[b]{defs.SLOW_HINT}[/b]")
         elif s.state == PICK:
-            for i, d in enumerate(defs.DIRECTIONS):
+            for i, d in enumerate(defs.mode_of(s.mode)["directions"]):
                 text = s.candidates[i].get("text") if i < len(s.candidates) else ""
                 rows.append(f"{i + 1} {d[1]}   {escape(text) if text else defs.GEN_FAIL}")
             if s.pending_own:
@@ -196,7 +197,7 @@ class FutariApp(App):
     async def _generate(self, text: str) -> None:
         def on_update(i: int, s: str) -> None:
             self.partial[i] = s
-        cands = await gen_all(self.client, text, on_update)
+        cands = await gen_all(self.client, text, on_update, self.story.mode)
         if all(not c.ok for c in cands) and any(c.error and c.error != "bad" for c in cands):
             self.notice = defs.SERVER_FAIL
         dicts = [{"key": c.key, "label": c.label, "text": c.text if c.ok else "",
@@ -255,6 +256,15 @@ class FutariApp(App):
             self.notice = ""
         self.refresh_all()
 
+    def action_toggle_mode(self) -> None:
+        if self.story.turns or self.story.state != WRITE:
+            self.notice = defs.MODE_LOCK_HINT
+        else:
+            keys = list(defs.MODES)
+            self.story.mode = keys[(keys.index(self.story.mode) + 1) % len(keys)]
+            self.notice = ""
+        self.refresh_all()
+
     def action_undo(self) -> None:
         self.workers.cancel_group(self, "gen")
         if self.story.undo():
@@ -287,7 +297,7 @@ class FutariApp(App):
 
 
 # ---------- CLI ----------
-async def check(model: str) -> int:
+async def check(model: str, mode: str = defs.MODE_DEFAULT) -> int:
     c = OllamaClient(model)
     if not await c.ping():
         print(f"NG: Ollama に届かない、またはモデル {model} が無い")
@@ -297,7 +307,9 @@ async def check(model: str) -> int:
     if "--quick" in sys.argv:
         await c.aclose()
         return 0
-    cands = await gen_all(c, "雨の駅で、ぼくは知らない切符を拾った。")
+    opening = {"story": "雨の駅で、ぼくは知らない切符を拾った。",
+               "essay": "AIが誰にでも使える時代に、人は何を自分の仕事と呼ぶのだろうか。"}[mode]
+    cands = await gen_all(c, opening, mode=mode)
     for x in cands:
         print(f"  {x.label}: {x.text or defs.GEN_FAIL}")
     await c.aclose()
@@ -310,13 +322,15 @@ def main() -> None:
     ap.add_argument("--quick", action="store_true", help="--check で接続だけ確かめる")
     ap.add_argument("--replay", metavar="JSON", help="保存した物語を画面なしで再生する")
     ap.add_argument("--model", default=defs.MODEL)
+    ap.add_argument("--mode", default=defs.MODE_DEFAULT, choices=list(defs.MODES),
+                    help="型: story(物語) / essay(小論文)")
     a = ap.parse_args()
     if a.check:
-        sys.exit(asyncio.run(check(a.model)))
+        sys.exit(asyncio.run(check(a.model, a.mode)))
     if a.replay:
         from replay import run_replay
         sys.exit(asyncio.run(run_replay(Path(a.replay))))
-    app = FutariApp(client=OllamaClient(a.model), story=Story(model=a.model))
+    app = FutariApp(client=OllamaClient(a.model), story=Story(model=a.model, mode=a.mode))
     app.run()
 
 

@@ -39,7 +39,8 @@ async def run_replay(path: Path) -> int:
     d = json.loads(path.read_text("utf-8"))
     store = Path(__import__("tempfile").mkdtemp())
     app = FutariApp(client=FakeClient(replay_script(d)),
-                    story=Story(foresight=d["settings"]["foresight"]), store_dir=store)
+                    story=Story(foresight=d["settings"]["foresight"],
+                                mode=d["settings"].get("mode", "story")), store_dir=store)
     async with app.run_test(size=(100, 32)) as pilot:
         await drive(app, pilot, replay_plan(d))
     got, want = app.story.text(), Story.from_dict(d).text()
