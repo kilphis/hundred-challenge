@@ -1,5 +1,8 @@
 /* 表・対戦・観戦・結果・演出 */
 .board { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); height: 100%; position: relative; }
+/* 盤面まわりはドラッグしても文字が選択されない。入力欄・コード・ホストの診断は選択できるまま */
+.board { user-select: none; -webkit-user-select: none; }
+.board input, .board textarea, .board code, .board pre, .board [contenteditable], .board .hostpanel { user-select: text; -webkit-user-select: text; }
 .hud { display: flex; align-items: baseline; gap: 10px; padding: 6px 14px; flex-wrap: wrap; }
 .hud .h1 { font-size: 22px; font-weight: 900; color: var(--accent2); } .hud .h2 { color: var(--sub); flex: 1; min-width: 0; }
 .hostbtn.alert { background: var(--bad); color: #fff; animation: pulse 1s infinite; }
