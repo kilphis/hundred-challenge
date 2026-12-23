@@ -16,8 +16,8 @@ export const games = {
   },
   make10: {
     name: "メイクテン", create: createMake10, normalize: normalizeMake10,
-    ruleText: (s) => `メイクテン · 4つの数で10 · ${s.need}問先取 · 制限 ${s.moveSec} 秒`,
-    logLine: (r, { a, b }) => `${r.n}問目 ${r.nums.join(" ")} ${r.result === "timeout" ? `時間切れ(答えの一例 <code>${esc(r.expr)}</code>)` : `${esc((r.result === "a" ? a : b)?.name)}の勝ち <code>${esc(r.expr)}</code>`}`,
+    ruleText: (s) => `メイクテン · 4つの数で10 · HP ${s.need}(${s.need}回当てた方の勝ち) · 制限 ${s.moveSec} 秒`,
+    logLine: (r, { a, b }) => `${r.n}問目 ${(Array.isArray(r.nums[0]) ? r.nums : [r.nums]).map((q) => q.join(" ")).join(" / ")} ${r.result === "timeout" ? `時間切れ(答えの一例 <code>${esc(r.expr)}</code>)` : `${esc((r.result === "a" ? a : b)?.name)}の勝ち <code>${esc(r.expr)}</code>`}`,
   },
 };
 export const gameOf = (id) => games[id] ?? games.rps;

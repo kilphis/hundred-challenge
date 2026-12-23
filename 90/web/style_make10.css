@@ -61,3 +61,6 @@
 .lobby .games { gap: 8px; } .lobby .games button.on { border-color: var(--accent); background: #fff0e6; color: #3a3350; font-weight: 800; }
 .m10 code { font-family: inherit; font-weight: 800; }
 .calm .m10 *, .calm .m10-reveal { animation: none !important; transition: none !important; }
+
+/* 場面(make10_scene.js)。まだ無い・空の間は場所を取らない */
+.m10-scene { flex: none; width: 100%; } .m10-scene:empty { display: none; }

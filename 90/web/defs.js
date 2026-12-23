@@ -49,7 +49,7 @@ export const D = {
   // メイクテン。規則の値は src/defs.gleam の m10_* と同じ(サーバーと同じ)。mock と表示の値は画面側だけ
   make10: {
     target: 10, low: 1, high: 9, count: 4, retry: 100, fallback: [1, 2, 3, 4], // サーバーと同じ
-    moveMs: 45000, need: 3, // サーバーと同じ(バーの全長は view の totalMs が優先)
+    moveMs: 45000, need: 2, // need = HP(2先取)。 // サーバーと同じ(バーの全長は view の totalMs が優先)
     ops: [["+", "+"], ["-", "−"], ["*", "×"], ["/", "÷"]], // [記号(通信), 表示]。− は U+2212
     warnMs: 8000, // 残りがこれ未満でバーが赤くなり、1秒ごとに warn 音
     passConfirmMs: 3000, // 「あきらめる」の確認の有効時間

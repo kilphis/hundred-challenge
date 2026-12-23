@@ -1,6 +1,7 @@
 // メイクテンの画面側(GameView)。{ mount(el, ctx), update(view, extra), unmount() }
 // ctx: { send(data), side: "a"|"b"|null, now(): サーバー時刻 }  extra: { players:{a,b}, awayName, totalMs }
 // 入力は札2枚+演算子1つを順不同に選んで合体(make10_logic.tapToken)。合体の記録 merges を持ち、変わるたびに全記録 {op:"steps"} を送る(冪等)。
+// 上には魔法使いの対戦場面(make10_scene.js の createScene。表示専用・場面担当の持ち物)を置く。無ければ従来の表示のまま。
 // 札は replay(nums, merges) から作る。サーバーの view は「相手の合体の回数」と公開後の式しか持たない(答えは届かない)。
 import { D } from "../defs.js";
 import { sfx } from "../sfx.js";
@@ -19,6 +20,7 @@ export function normalize(v) {
 export function createMake10() {
   let el, ctx, v = null, extra = {}, raf = 0, lastTick = -1;
   let localN = -1, merges = [], sel = emptySel(), pending = false, popLast = false, prog = [0, 0];
+  let scene = null, raw = null, dead = false;
   let passAt = 0, bad = "", badTimer = 0, passTimer = 0;
   const $ = (s) => el.querySelector(s);
 
@@ -26,6 +28,7 @@ export function createMake10() {
     el = root; ctx = c;
     el.innerHTML = `
       <div class="m10">
+        <div class="m10-scene"></div>
         <div class="m10-bar"><i></i></div>
         <div class="m10-score" hidden></div>
         <div class="m10-opps"></div>
@@ -41,12 +44,20 @@ export function createMake10() {
         </div>
       </div>`;
     el.addEventListener("click", onClick);
+    // 場面は後から読み込む(ファイルが無い間・読み込めない間は何も出さない)
+    import("./make10_scene.js").then((m) => {
+      if (dead || scene) return;
+      scene = m.createScene($(".m10-scene"), { side: ctx.side });
+      if (raw) scene.update(raw, sceneInfo());
+      render();
+    }).catch(() => {});
     const tick = () => { raf = requestAnimationFrame(tick); drawBar(); };
     tick();
   }
 
   /** 中身が変わったときだけ書き換える(書き換えると CSS のアニメーションが最初からやり直しになる) */
   const setHtml = (node, html) => { if (node.dataset.h !== html) { node.dataset.h = html; node.innerHTML = html; } };
+  const sceneInfo = () => ({ names: [extra.players?.a?.name ?? "A", extra.players?.b?.name ?? "B"] });
   const myIdx = () => (ctx.side ? idxOf(ctx.side) : 0);
   const cards = () => (v ? replay(v.nums, merges) ?? v.nums.map((n) => ({ n, d: 1 })) : []);
   const canAct = () => !!(v && ctx.side && v.status === "playing" && !v.paused && !pending && !v.passed?.[myIdx()]);
@@ -85,7 +96,8 @@ export function createMake10() {
       pending = !!ctx.side && nv.status === "playing" && isTen(replay(nv.nums, merges) ?? []);
     }
     const old = prog; prog = [...nv.progress];
-    v = nv;
+    v = nv; raw = view;
+    scene?.update(raw, sceneInfo()); // 場面は表示専用。サーバーの view をそのまま渡す
     if (ctx.side) { const o = idxOf(other(ctx.side)); if (prog[o] > old[o]) sfx.play("tick"); }
     else if (prog[0] > old[0] || prog[1] > old[1]) sfx.play("tick");
     render(old);
@@ -110,8 +122,8 @@ export function createMake10() {
     }).join(""));
     // 勝ち数(3問先取なら ★★☆)。丸(合体した回数)とは別
     const sc = $(".m10-score"), stars = (k) => "★".repeat(Math.min(k, v.need)) + "☆".repeat(Math.max(0, v.need - k));
-    sc.hidden = !(v.need > 1);
-    if (v.need > 1) {
+    sc.hidden = !(v.need > 1) || !!scene; // 場面があれば HP は場面が見せる
+    if (v.need > 1 && !scene) {
       const me = side ? idxOf(side) : 0, nm = (s) => (side && s === side ? "あなた" : players[s]?.name ?? s.toUpperCase());
       const left = side ?? "a", right = other(left);
       setHtml(sc, `<span><em>${nm(left)}</em> <u>${stars(v.wins[idxOf(left)])}</u></span><b>${v.need}問先取</b><span><u>${stars(v.wins[idxOf(right)])}</u> <em>${nm(right)}</em></span>`);
@@ -166,7 +178,7 @@ export function createMake10() {
   }
 
   function unmount() {
-    cancelAnimationFrame(raf); clearTimeout(badTimer); clearTimeout(passTimer);
+    dead = true; cancelAnimationFrame(raf); scene?.destroy(); scene = null; clearTimeout(badTimer); clearTimeout(passTimer);
     el?.removeEventListener("click", onClick); if (el) el.replaceChildren(); v = null;
   }
   return { mount, update, unmount };
