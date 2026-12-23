@@ -97,6 +97,7 @@ export const D = {
     drawN: (n) => `あいこ ×${n}`,
     yourNext: (name, round) => `次は ${round}: ${name} と対戦`,
     spectating: (n) => `観戦 ${n}人`,
+    watching: "👁 観戦中",
     paused: (name, sec) => `${name} さんの接続を待っています${sec != null ? `(あと ${sec} 秒)` : ""}`,
     champion: "優勝",
   },
