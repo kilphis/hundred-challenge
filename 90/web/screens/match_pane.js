@@ -11,7 +11,7 @@ export const awayNameOf = (m, byPid) => {
 };
 
 /** 試合 m の GameView を el の中に出す。対戦(自分)と観戦で共用。mySide が null なら観戦 */
-export function createGameSlot(el, app) {
+export function createGameSlot(el, app, opts = {}) {
   let g = null, id = null, side = null, gid = null, last = null, def = null;
   const slot = {
     update(st, m, mySide, byPid) {
@@ -19,7 +19,8 @@ export function createGameSlot(el, app) {
       if (id !== m.id || side !== mySide || gid !== st.settings.game) {
         slot.clear();
         def = gameOf(st.settings.game); g = def.create(); id = m.id; side = mySide; gid = st.settings.game;
-        g.mount(el, { side: mySide, now: () => app.net.now(), send: (data) => app.net.sendIn(id, { ...data, n: def.normalize(last)?.n ?? 0 }) });
+        g.mount(el, { side: mySide, now: () => app.net.now(), muted: () => !!opts.muted?.(), // muted: ギャラリーで強調していないタイル。ゲーム部品が自分で鳴らす音を止める
+          send: (data) => app.net.sendIn(id, { ...data, n: def.normalize(last)?.n ?? 0 }) });
       }
       if (m.game) {
         last = m.game;

@@ -59,6 +59,7 @@ export function createBoard(el, app) {
       mp.update(s, m, mySide, byPid);
     } else { mp.clear(); mySide = null; }
     if (md === "watch") wp.update(s, byPid); else if (md !== "match") wp.slot.clear();
+    board.dataset.gal = md === "watch" && wp.gallery ? "1" : ""; // ギャラリー中は盤面を隠して、観戦ペインが全面を使う
     if (md === "result") rp.update(s, byPid);
     idle.update(s, idleWhere({ phase: s.phase, mode: md, role: you.role }));
     hud(); hostPanel();

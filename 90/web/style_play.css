@@ -25,6 +25,22 @@
 .hostpanel { position: absolute; z-index: 20; right: 8px; top: 44px; width: min(420px, 94vw); background: var(--bg2); border: 2px solid var(--line); border-radius: 16px; padding: 10px 12px; box-shadow: var(--shadow); display: grid; gap: 8px; max-height: 70%; overflow: auto; }
 .hostpanel h3 { margin: 0; } .hp-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; } .hp-row.warn { background: #ffe9e9; border-radius: 10px; padding: 6px; }
 
+/* 全試合ギャラリー: 観戦ペインの中の格子。ギャラリー中は盤面を(大きさはそのまま)隠して、観戦ペインが全面を使う */
+.wp-grid[hidden] { display: none; }
+.gl { display: grid; grid-template-columns: repeat(var(--cols, 2), var(--tw, 1fr)); gap: var(--gap, 10px); justify-content: center; align-content: start; padding: 2px 0 8px; }
+.gt { background: var(--bg2); border-radius: 14px; overflow: hidden; cursor: pointer; min-width: 0; outline: 2px solid var(--line); outline-offset: -2px; }
+.gt.on { outline: 3px solid var(--accent); outline-offset: -3px; }
+.gt-head { display: flex; align-items: center; gap: 4px; padding: 4px 6px; font-size: 12px; white-space: nowrap; overflow: hidden; }
+.gt-rn { color: var(--accent2); font-weight: 800; flex: none; } .gt-vs { display: flex; align-items: center; gap: 3px; min-width: 0; flex: 1; overflow: hidden; } .gt-nm { overflow: hidden; text-overflow: ellipsis; min-width: 0; } .gt-vs b { color: var(--sub); font-size: 11px; flex: none; }
+.gt-head .dot { width: 18px; height: 18px; font-size: 10px; flex: none; }
+.gt-snd { flex: none; padding: 0 6px; font-size: 13px; line-height: 1.5; box-shadow: none; border-width: 1px; }
+.gt-body { width: var(--tw); height: var(--bh); overflow: hidden; position: relative; }
+.gt-in { width: var(--dw); height: var(--dh); transform: scale(var(--k, 1)); transform-origin: 0 0; display: flex; pointer-events: none; }
+.wgal.on { background: var(--accent2); border-color: var(--accent2); color: #fff; }
+.board[data-gal="1"] .bv-wrap { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
+.board[data-mode="watch"][data-gal="1"] .watch-pane { grid-row: 2 / 4; max-height: none; border-top: 0; }
+@media (min-aspect-ratio: 5/4) { .board[data-mode="watch"][data-gal="1"] .watch-pane { grid-column: 1 / -1; grid-row: 2; border-left: 0; } }
+
 /* 待機スロット(ひま時間の学習カード)。盤面や試合を覆わない小さなカード */
 .idle-host[hidden] { display: none; }
 .idle { background: var(--bg2); border: 2px solid var(--accent2); border-radius: 16px; box-shadow: var(--shadow); padding: 6px 10px 10px; max-height: 42vh; overflow: auto; }

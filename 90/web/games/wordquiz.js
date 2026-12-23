@@ -115,7 +115,7 @@ export function createWordquiz() {
     band.firstChild.textContent = T.intro[v.form] ?? "";
     band.style.animationDuration = `${Math.max(200, v.startAt - ctx.now())}ms`;
     band.classList.remove("go"); void band.offsetWidth; band.classList.add("go");
-    sfx.play("join"); sfx.buzz(T.tapBuzzMs);
+    if (!ctx.muted?.()) { sfx.play("join"); sfx.buzz(T.tapBuzzMs); } // muted = ギャラリーで強調していないタイル
   }
 
   function messageOf(rev, side, ms, name) {

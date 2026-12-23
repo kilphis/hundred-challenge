@@ -98,7 +98,8 @@ export function createMake10() {
     const old = prog; prog = [...nv.progress];
     v = nv; raw = view;
     scene?.update(raw, sceneInfo()); // 場面は表示専用。サーバーの view をそのまま渡す
-    if (ctx.side) { const o = idxOf(other(ctx.side)); if (prog[o] > old[o]) sfx.play("tick"); }
+    if (ctx.muted?.()) { /* ギャラリーで強調していないタイル: 音なし */ }
+    else if (ctx.side) { const o = idxOf(other(ctx.side)); if (prog[o] > old[o]) sfx.play("tick"); }
     else if (prog[0] > old[0] || prog[1] > old[1]) sfx.play("tick");
     render(old);
   }
