@@ -1,11 +1,16 @@
 import defs
 import frac
 import gleam/dynamic/decode
+import gleam/int
 import gleam/json
+import gleam/string
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
+import make10.{Playing, Reveal}
 import make10_logic.{Merge}
+import make10_view
+import minigame.{Outcome, Step}
 import simplifile
 import util
 
@@ -122,4 +127,170 @@ pub fn fallback_is_solvable_test() {
   assert make10_logic.replay(defs.m10_fallback, ms)
     |> result.map(make10_logic.is_ten)
     == Ok(True)
+}
+
+// ---- 状態機械(S2) ----
+
+fn fixed(now: Int) -> make10.State {
+  let s = make10.init(1, now)
+  let assert Ok(ans) = make10_logic.solve([3, 7, 1, 1])
+  make10.State(..s, nums: [3, 7, 1, 1], answer: ans)
+}
+
+const good = "[{\"a\":0,\"o\":\"+\",\"b\":1},{\"a\":0,\"o\":\"*\",\"b\":1},{\"a\":0,\"o\":\"*\",\"b\":1}]"
+
+const eleven = "[{\"a\":0,\"o\":\"+\",\"b\":1},{\"a\":0,\"o\":\"+\",\"b\":1},{\"a\":0,\"o\":\"+\",\"b\":1}]"
+
+fn steps(s: make10.State, side: Int, n: Int, ms: String, now: Int) -> minigame.Step(make10.State) {
+  let assert Ok(d) =
+    json.parse("{\"op\":\"steps\",\"n\":" <> int.to_string(n) <> ",\"steps\":" <> ms <> "}", decode.dynamic)
+  make10.input(s, side, d, now)
+}
+
+fn pass(s: make10.State, side: Int, now: Int) -> minigame.Step(make10.State) {
+  let assert Ok(d) = json.parse("{\"op\":\"pass\",\"n\":1}", decode.dynamic)
+  make10.input(s, side, d, now)
+}
+
+pub fn correct_answer_wins_test() {
+  let Step(s, cues, res) = steps(fixed(0), 0, 1, good, 1000)
+  assert s.phase == Reveal
+  assert s.wins == #(1, 0)
+  assert res == None
+  assert s.decided == Some(Outcome(0, "played", #(1, 0)))
+  assert list.length(cues) == 1
+  let assert Some(r) = s.shown
+  assert r.result == "a" && r.expr == "(3 + 7) × (1 × 1)"
+  // 公開のあと、時間が来れば試合の結果が返る
+  let Step(_, _, res2) = make10.tick(s, 1000 + defs.m10_reveal_hold_ms)
+  assert res2 == Some(Outcome(0, "played", #(1, 0)))
+}
+
+pub fn first_arrival_wins_test() {
+  let Step(s, _, _) = steps(fixed(0), 1, 1, good, 1000)
+  // 後から届いた a の正解は、公開中なので無視される
+  let Step(s2, cues, _) = steps(s, 0, 1, good, 1001)
+  assert s2.wins == #(0, 1)
+  assert cues == []
+  assert s2.decided == Some(Outcome(1, "played", #(0, 1)))
+}
+
+pub fn wrong_answer_does_not_win_test() {
+  let Step(s, cues, _) = steps(fixed(0), 0, 1, eleven, 1000)
+  assert s.phase == Playing && s.wins == #(0, 0) && cues == []
+  assert list.length(s.merges.0) == 3
+  // 不正(ゼロ割・範囲外)は記録を置き換えない
+  let Step(s2, _, _) = steps(s, 0, 1, "[{\"a\":0,\"o\":\"+\",\"b\":9}]", 1001)
+  assert s2.merges == s.merges
+  // 正しい記録で置き換えれば取れる(冪等・やり直し)
+  let Step(s3, _, _) = steps(s2, 0, 1, good, 1002)
+  assert s3.phase == Reveal
+}
+
+pub fn ignored_inputs_test() {
+  // 古い n
+  let Step(s, _, _) = steps(fixed(0), 0, 7, good, 1000)
+  assert s.phase == Playing
+  // paused
+  let Step(s2, _, _) = steps(make10.pause(fixed(0), True, 500), 0, 1, good, 1000)
+  assert s2.phase == Playing && s2.merges == #([], [])
+  // pass 済み
+  let Step(p, _, _) = pass(fixed(0), 0, 100)
+  assert p.passed == #(True, False)
+  let Step(s3, _, _) = steps(p, 0, 1, good, 1000)
+  assert s3.phase == Playing
+  // 壊れた入力
+  let assert Ok(d) = json.parse("{\"op\":\"steps\"}", decode.dynamic)
+  assert make10.input(fixed(0), 0, d, 1).state == fixed(0)
+}
+
+pub fn both_pass_is_timeout_test() {
+  let Step(p, _, _) = pass(fixed(0), 0, 100)
+  let Step(s, cues, res) = pass(p, 1, 200)
+  assert s.phase == Reveal && s.timeouts == 1 && s.decided == None && res == None
+  let assert Some(r) = s.shown
+  assert r.result == "timeout"
+  assert list.length(cues) == 1
+}
+
+pub fn timeout_replaces_problem_then_coin_test() {
+  let s0 = fixed(0)
+  let Step(s1, _, _) = make10.tick(s0, s0.until)
+  assert s1.phase == Reveal && s1.timeouts == 1 && s1.decided == None
+  // 公開が終わると問題が替わる
+  let t1 = s1.until
+  let Step(s2, _, res) = make10.tick(s1, t1)
+  assert res == None && s2.phase == Playing && s2.n == 2
+  assert s2.merges == #([], []) && s2.passed == #(False, False)
+  assert s2.until == t1 + s2.move_ms && s2.started == t1
+  // 連続2回目の時間切れでコイン
+  let Step(s3, _, _) = make10.tick(s2, s2.until)
+  let assert Some(Outcome(k, "coin", _)) = s3.decided
+  assert k == 0 || k == 1
+  assert s3.wins == #(0, 0)
+  // 解けた問題があれば連続は切れる
+  let Step(w, _, _) = steps(s2, 0, 2, answer_json(s2), t1 + 5)
+  assert w.timeouts == 0
+}
+
+fn answer_json(s: make10.State) -> String {
+  json.to_string(
+    json.array(s.answer, fn(m) {
+      json.object([#("a", json.int(m.a)), #("o", json.string(m.op)), #("b", json.int(m.b))])
+    }),
+  )
+}
+
+pub fn pause_freezes_deadline_test() {
+  let s0 = fixed(0)
+  let p = make10.pause(s0, True, 10_000)
+  assert p.paused && p.remaining == s0.until - 10_000
+  // 止まっている間は時間切れにならない
+  let Step(p2, _, _) = make10.tick(p, s0.until + 100_000)
+  assert p2.phase == Playing
+  let r = make10.pause(p, False, 70_000)
+  assert !r.paused
+  assert r.until == 70_000 + p.remaining
+  assert r.started == 60_000
+}
+
+/// 答えが出ない: Playing の間は expr が null で、答えの式の文字列が JSON のどこにも無い。公開後は出る
+pub fn answer_never_leaks_test() {
+  let s = fixed(0)
+  let secret = make10_logic.expr(s.nums, s.answer)
+  assert secret != ""
+  list.each([Some(0), Some(1), None], fn(side) {
+    let j = json.to_string(make10_view.view(s, side))
+    assert string.contains(j, "\"expr\":null")
+    assert !string.contains(j, secret)
+  })
+  // 自分の記録が出るのは本人だけ
+  let Step(m, _, _) = steps(s, 0, 1, eleven, 10)
+  assert string.contains(json.to_string(make10_view.view(m, Some(0))), "\"mine\":[{")
+  assert string.contains(json.to_string(make10_view.view(m, Some(1))), "\"mine\":[]")
+  assert string.contains(json.to_string(make10_view.view(m, None)), "\"mine\":null")
+  // 進み具合は誰にも見える(回数だけ)
+  assert string.contains(json.to_string(make10_view.view(m, None)), "\"progress\":[3,0]")
+  // 公開後は出る
+  let Step(r, _, _) = steps(s, 0, 1, good, 20)
+  let shown = json.to_string(make10_view.view(r, Some(1)))
+  assert string.contains(shown, "(3 + 7) × (1 × 1)")
+  assert string.contains(shown, "\"status\":\"done\"")
+}
+
+pub fn bot_moves_through_stages_test() {
+  let s0 = fixed(0)
+  let Step(s1, _, _) = make10.bot_move(s0, 1, 100)
+  assert list.length(s1.merges.1) == 1
+  let Step(s2, _, _) = make10.bot_move(s1, 1, 200)
+  assert list.length(s2.merges.1) == 2
+  let Step(s3, _, _) = make10.bot_move(s2, 1, 300)
+  assert s3.phase == Reveal && s3.wins == #(0, 1)
+}
+
+pub fn log_after_play_test() {
+  let Step(s, _, _) = steps(fixed(0), 0, 1, good, 1)
+  let assert [one] = make10_view.log_json(s)
+  let j = json.to_string(one)
+  assert string.contains(j, "\"nums\":[3,7,1,1]") && string.contains(j, "\"result\":\"a\"")
 }

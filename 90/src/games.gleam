@@ -1,0 +1,122 @@
+//// 対戦ゲームの登録所。新しいゲームは Game に1行足し、各関数の case に1行ずつ足す。
+//// 契約: init / input / tick / pause / view / bot_move / log。部品は部屋・表・通信を知らない。
+
+import gleam/dynamic.{type Dynamic}
+import gleam/json.{type Json}
+import gleam/list
+import gleam/option.{type Option}
+import defs
+import make10
+import make10_view
+import minigame.{type BotPlan, type Step, BotPlan, Step}
+import rps
+import rps_view
+
+pub type Game {
+  RpsGame(rps.State)
+  Make10Game(make10.State)
+}
+
+/// 選べるゲームの id(ロビーのホストが選ぶ)
+pub const ids = ["rps", "make10"]
+
+/// 先に取る数と1回の制限時間(ms)。部屋の settings と部品の初期値がここから出る
+pub fn need_of(id: String) -> Int {
+  case id {
+    "make10" -> defs.m10_need
+    _ -> defs.wins_needed
+  }
+}
+
+pub fn move_ms_of(id: String) -> Int {
+  case id {
+    "make10" -> defs.m10_move_ms
+    _ -> defs.move_ms
+  }
+}
+
+pub fn is_known(id: String) -> Bool {
+  list.contains(ids, id)
+}
+
+/// ゲーム id から部品を作る。知らない id はじゃんけんにする
+pub fn init(id: String, seed: Int, now: Int) -> Game {
+  case id {
+    "make10" -> Make10Game(make10.init(seed, now))
+    _ -> RpsGame(rps.init(seed, now))
+  }
+}
+
+fn wrap(step: Step(rps.State)) -> Step(Game) {
+  Step(RpsGame(step.state), step.cues, step.result)
+}
+
+fn wrap10(step: Step(make10.State)) -> Step(Game) {
+  Step(Make10Game(step.state), step.cues, step.result)
+}
+
+pub fn input(g: Game, side: Int, data: Dynamic, now: Int) -> Step(Game) {
+  case g {
+    RpsGame(s) -> wrap(rps.input(s, side, data, now))
+    Make10Game(s) -> wrap10(make10.input(s, side, data, now))
+  }
+}
+
+pub fn tick(g: Game, now: Int) -> Step(Game) {
+  case g {
+    RpsGame(s) -> wrap(rps.tick(s, now))
+    Make10Game(s) -> wrap10(make10.tick(s, now))
+  }
+}
+
+pub fn pause(g: Game, on: Bool, now: Int) -> Game {
+  case g {
+    RpsGame(s) -> RpsGame(rps.pause(s, on, now))
+    Make10Game(s) -> Make10Game(make10.pause(s, on, now))
+  }
+}
+
+pub fn view(g: Game, side: Option(Int)) -> Json {
+  case g {
+    RpsGame(s) -> rps_view.view(s, side)
+    Make10Game(s) -> make10_view.view(s, side)
+  }
+}
+
+/// ボットの1手
+pub fn bot_move(g: Game, side: Int, now: Int) -> Step(Game) {
+  case g {
+    RpsGame(s) -> wrap(rps.bot_move(s, side, now))
+    Make10Game(s) -> wrap10(make10.bot_move(s, side, now))
+  }
+}
+
+/// ボットが動く計画。まだ動く余地がなければ Error
+pub fn bot_wait(g: Game, side: Int) -> Result(BotPlan, Nil) {
+  case g {
+    RpsGame(s) ->
+      case s.phase, s.paused {
+        rps.Choosing, False ->
+          case rps.get(s.locked, side) {
+            False -> Ok(BotPlan(s.started, s.n, defs.bot_min_ms, defs.bot_max_ms, 0, 1))
+            True -> Error(Nil)
+          }
+        _, _ -> Error(Nil)
+      }
+    Make10Game(s) -> {
+      let done = list.length(make10.get(s.merges, side))
+      case s.phase, s.paused, make10.get(s.passed, side), done < defs.m10_count - 1 {
+        make10.Playing, False, False, True ->
+          Ok(BotPlan(s.started, s.n, defs.m10_bot_min_ms, defs.m10_bot_max_ms, done, defs.m10_count - 1))
+        _, _, _, _ -> Error(Nil)
+      }
+    }
+  }
+}
+
+pub fn log(g: Game) -> List(Json) {
+  case g {
+    RpsGame(s) -> rps_view.log_json(s)
+    Make10Game(s) -> make10_view.log_json(s)
+  }
+}

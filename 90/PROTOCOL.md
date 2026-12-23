@@ -1,0 +1,166 @@
+# 通信の約束(サーバー ⇔ 画面)
+
+サーバーが唯一の真実。画面は受け取った `state` を描き、入力を送るだけ。JSON のテキストフレーム `{ "t": 種類, ... }`。
+時刻はすべてサーバーの epoch ミリ秒。画面は `state.now` と自分の `Date.now()` の差(offset)で合わせる。
+
+## 起動と接続先
+
+- そのフォルダで `./run.sh`(ホストは `http://localhost:8090`)。画面は `web/` を `/` で配る。
+- 画面の接続先: `web/config.js` の `CONFIG.server` が空なら、画面を配ったサーバーの `/ws` と `/api`。URL に `?server=host:port` があればそちらへ(開発モード用)。
+- `./run.sh --develop`: サーバーは `:8090`、画面は `_devkit/serve.py` が `:8091` で配り(dev.js を差し込み、操作を `web/feedback/` に保存)、入口は `http://localhost:8091/?server=localhost:8090`。この入口では `/screen/<コード>` が使えない(serve.py は静的配信だけ)ので、大画面は `?screen` などの画面側の合図で切り替えること。
+
+## HTTP
+
+| 道 | 誰が | 返り値 |
+|---|---|---|
+| `GET /api/info` | 誰でも | `{"isHost":true,"publicUrl":"https://xxx.trycloudflare.com"|null,"lanUrl":"http://192.168.0.5:8090"|null,"develop":false}`。`isHost` は「このサーバーのPCのブラウザ(ループバックかつ転送ヘッダー無し)」のときだけ true。トンネル・LAN 経由は false |
+| `POST /api/rooms` | ホストのみ(それ以外は 403 `{"err":"host_only"}`) | 本文 `{"name":"あなた","play":true}`(develop 起動のときだけ `"seed":123` も可)。返り値 `{"code":"K7QD","pid":"p1","token":"<秘密>"}`。token をブラウザに保存し、`/ws` の `hi` に渡す。「秘密のホスト用 URL」は画面側が `?k=<token>#<コード>` の形で作る |
+| `GET /api/rooms/<コード>` | 誰でも | 200 `{"code","phase","count"}` / 404 |
+| 静的ファイル | 誰でも | `web/` の中身。`/`、`/screen/<コード>`、拡張子の無い道は `index.html`。拡張子つきで無いものは 404 |
+
+develop 起動(`DEVELOP=1`)のときだけ、`/api/*` に `access-control-allow-origin: *` が付く(画面を `_devkit/serve.py` から配るため)。
+
+## WebSocket
+
+`/ws?code=K7QD`(`/ws/K7QD` でも可)。コードが無い部屋は 404 で、つながらない。つないだら最初に `hi` を送る。
+
+### 画面 → サーバー
+
+```jsonc
+{"t":"hi","token":"…","name":"あや"}     // token があれば元の人として復帰。無ければ name で新しく参加
+{"t":"hb"}                               // 5秒ごと。12秒届かないと「切断中」
+{"t":"in","match":"r0m1","data":{"op":"pick","hand":"rock","n":1}}   // じゃんけん: 選ぶ(何度でも変えられる)
+{"t":"in","match":"r0m1","data":{"op":"lock","n":1}}                 // 決定。確定後は変えられない。n は何回目の出し直しか(古い n は無視)
+{"t":"host","op":"draw"}                                // 組み合わせを決める(ロビーのみ・2人以上)
+{"t":"host","op":"rule","match":"r1m0","action":"a"}    // 裁定: "a" / "b" が勝ち、"coin" は乱数
+{"t":"host","op":"addbot"}  {"t":"host","op":"rmbot","pid":"p5"}  {"t":"host","op":"kick","pid":"p3"}   // ロビーのみ
+{"t":"host","op":"again"}                               // 優勝のあと、同じ顔ぶれでロビーへ
+{"t":"host","op":"approve","conn":7}  {"t":"host","op":"deny","conn":7}   // claim の承認・却下
+{"t":"claim","pid":"p3"}                // token を失った人の「これは私」。ホストが承認すると hello で新しい token が来る
+{"t":"follow","match":"r0m1"}           // 受け付けるが何もしない(追う試合は画面側の状態)
+```
+
+host の操作はホスト(`hostPid` の人)だけが効く。それ以外は `err host_only`。
+
+### サーバー → 画面
+
+**1回の変化ごとの順序: `cue` を先に(積んだ順)、そのあと `state`。** 画面は cue を演出キューに積み、再生中は `state` を保留して、キューが空になってから反映する。ただし試合の中のゲーム表示(`match.game`)は保留せず、すぐ描いてよい。
+
+```jsonc
+// hi への返事。token は新しく参加したときと claim 承認のときだけ付く
+{"t":"hello","pid":"p3","token":"9f2c…","role":"player","isHost":false,"now":1766450000000}
+
+// token も name も無いとき(まだ誰でもない)。名前を入れるか、名前の一覧から claim する
+{"t":"anon","phase":"running","people":[{"pid":"p3","name":"あや","role":"player","bot":false,"away":true}]}
+
+{"t":"err","code":"need_name|host_only|bad_token|not_in_lobby|too_few|bad_input|room_full","msg":"…"}
+{"t":"replaced"}                  // 同じ人が別のタブでつないだ。こちらは観戦表示にする
+{"t":"claim_pending","pid":"p3"}  {"t":"claim_denied"}  {"t":"kicked"}
+```
+
+#### `state`(受け手ごとに作る。全員に毎回、全部送る)
+
+```jsonc
+{
+  "t":"state", "now":1766450000000, "code":"K7QD", "seq":12,
+  "phase":"lobby",                       // lobby | running | finished
+  "hostPid":"p1",
+  "you":{"pid":"p3","role":"player","isHost":false},   // 誰でもない接続には来ない(anon を使う)
+  "settings":{"game":"rps","maxPlayers":16,"need":1,"moveSec":12,"awayWaitSec":60},
+  "people":[ {"pid":"p1","name":"わたる","color":0,"bot":false,"role":"player","away":false} ],
+      // role: player(勝ち残り・ロビーでは参加者) | out(敗退) | spectator(最初から観戦)
+      // color: 0,1,2…(画面側のパレットの番号。人数を超えたら画面側で割る)
+  "bracket":null,                        // lobby の間は null
+  "champion":null,                       // 優勝した人の pid(finished のとき)
+  "watchers":2,                          // 観戦者(spectator)の人数
+  "claims":[],                           // ホストにだけ: [{"conn":7,"pid":"p3","name":"あや"}]
+  "round":{"started":0,"nextStartAt":1766450004200}   // 開始済みの最後のラウンド(-1=まだ)と、次のラウンドが始まる予定時刻(0=予定なし)
+}
+```
+
+`bracket`(running・finished のとき):
+
+```jsonc
+{
+  "size":8, "rounds":3, "names":["準々決勝","準決勝","決勝"],
+  "matches":[
+    { "id":"r0m1", "round":0, "index":1,
+      "a":{"pid":"p3","from":"seed"}, "b":{"pid":null,"from":"bye"},     // from: seed | bye | winner:<試合ID>
+      "next":{"match":"r1m0","side":0},                                  // 決勝は null。side 0 = a 側
+      "state":"waiting|ready|playing|done",
+      "winner":null,                       // 0(a) | 1(b) | null
+      "reason":"",                         // played | bye | forfeit | host | coin | ""
+      "paused":false,                      // 切断を待っている
+      "game":null,                         // playing の間だけ。受け手ごとの view(下)
+      "log":[]                             // done のとき、出し直しの履歴(下)
+    }
+  ]
+}
+```
+
+試合の並びは 1回戦(index 0…)、2回戦…、決勝の順。`a`/`b` は表のデータ上の側で、接続順・再接続順では変わらない。画面の上下・左右は「自分が手前」で描くこと。
+
+#### じゃんけんの `match.game`
+
+```jsonc
+{
+  "game":"rps", "n":1,                     // n = 何回目の出し直しか(あいこで増える)
+  "status":"choosing",                     // choosing | revealing(公開中・まだ続く) | done(公開中・これで決着)
+  "side":"a",                              // 自分の側 "a" | "b"。選手でない人は null
+  "mine":"rock",                           // 自分が選んでいる手。決定前でも本人にだけ載る。他の人は null
+  "locked":false, "oppLocked":true,        // 選手: 自分・相手が決定済みか。観戦者: locked=a側、oppLocked=b側
+  "hands":null,                            // 公開前は必ず null(相手の手は通信に出ない)。公開後は ["rock","paper"]([a,b])
+  "result":null,                           // 公開後 "a" | "b" | "draw"
+  "auto":[false,false],                    // 公開後、その手が「おまかせ」(時間切れでランダム)だったか [a,b]
+  "wins":[0,0], "need":1, "drawCount":0,   // 取った勝ち数、先に取る数、いまのあいこの連続回数
+  "deadlineAt":1766450012000,              // choosing の締切 / revealing の終わり。サーバー時刻
+  "remainMs":0, "paused":false             // paused のとき、止まった残り時間(再開すると deadlineAt が動く)
+}
+```
+
+`log` の要素(終局後。手は公開済みなので載せる): `{"n":1,"hands":["rock","paper"],"result":"b","auto":[false,false]}`。
+
+#### メイクテンの `match.game`(`settings.game = "make10"`)
+
+```jsonc
+{ "game":"make10", "n":1,                  // n = 何問目か(時間切れで問題が替わると増える)
+  "status":"playing",                      // playing | revealing(公開中・まだ続く) | done(公開中・これで決着)
+  "side":"a",                              // 自分の側。選手でなければ null
+  "nums":[3,7,1,9],
+  "mine":[{"a":0,"o":"+","b":1}],          // 自分の合体の記録。観戦者は null
+  "progress":[1,0], "passed":[false,false],// 合体した回数(式・途中の数は出さない)
+  "result":null, "expr":null,              // 公開後 "a"|"b"|"timeout" と式(例 "(3 + 7) × (1 × 1)")。playing の間は必ず null
+  "wins":[0,0], "need":1, "timeouts":0,
+  "totalMs":45000, "deadlineAt":1766450045000, "remainMs":0, "paused":false }
+```
+
+- 合体 `{"a":i,"o":"+","b":j}`: いまの札の並びの i 番目と j 番目を `i o j`(a が左)で合体。2枚を除き、結果を末尾に足す。`o` は `"+" "-" "*" "/"`。
+- 画面 → サーバー(`in` の `data`。`n` は画面が付ける): `{"op":"steps","n":1,"steps":[合体,…]}`(0〜3個。全記録を毎回送る。冪等)、`{"op":"pass","n":1}`(その問題を自分だけ降りる)。不正・古い `n`・公開中・切断中・`pass` 済みは黙って無視。
+- 先に正解の記録(3個で 10)が届いた方がその問題を取る。どちらも解けないと時間切れ(答えの例を見せて問題を替える。連続 2 回でコイン)。
+- cue は既存の `reveal` を使い回す: `{"n":1,"game":"make10","result":"a|b|timeout","expr":"…"}`。
+- `log` の要素: `{"n":1,"nums":[3,7,1,9],"result":"a","expr":"…"}`。
+- `settings.need` / `settings.moveSec` は選ばれたゲームの値(メイクテン 1 と 45)。
+- ホストのゲーム選択(ロビーだけ): `{"t":"host","op":"setgame","action":"make10"}`。エラーは `bad_input`(知らない id)・`not_in_lobby`。
+
+#### `cue`(演出のきっかけ。`seq` は部屋の通し番号。画面が見逃しても `state` で表は必ず合う)
+
+```jsonc
+{"t":"cue","seq":13,"type":"draw","at":1766450000000,"order":["p3",null,"p5","p2"]}
+   // 組み合わせ決定。order は1回戦の枠を表の上から並べた pid(不在=不戦は null)。2試合で4要素
+{"t":"cue","seq":14,"type":"bye","at":…,"match":"r0m0","pid":"p3"}                 // 不戦勝で進む(抽選の直後に人数分)
+{"t":"cue","seq":15,"type":"roundStart","at":…,"round":0,"name":"準々決勝"}
+{"t":"cue","seq":16,"type":"matchStart","at":…,"match":"r0m1","a":"p5","b":"p2"}
+{"t":"cue","seq":17,"type":"reveal","at":…,"match":"r0m1","n":1,"hands":["rock","paper"],"result":"b","auto":[false,false]}
+{"t":"cue","seq":18,"type":"matchEnd","at":…,"match":"r0m1","winner":"p2","loser":"p5","reason":"played"}
+{"t":"cue","seq":19,"type":"advance","at":…,"match":"r0m1","pid":"p2","to":"r1m0","side":0}   // 勝者が次の枠へ。決勝では出ない
+{"t":"cue","seq":30,"type":"champion","at":…,"pid":"p2"}
+{"t":"cue","seq":20,"type":"away","at":…,"match":"r0m1","pid":"p5"}     // 切断で試合が止まった
+{"t":"cue","seq":21,"type":"back","at":…,"match":"r0m1","pid":"p5"}     // 戻って再開した
+{"t":"cue","seq":22,"type":"forfeit","at":…,"match":"r0m1","pid":"p5"}  // おまかせ連続超過・切断のまま時間切れで不戦敗(matchEnd も続く)
+```
+
+1回の変化で出る順(例): 勝負が決まる → `reveal`(公開の瞬間) …公開の間 `reveal_hold`(約2.6秒)をはさんで… → `matchEnd` → `advance`(最終戦なら `champion`)。ラウンドの最後の試合が終わると、約3.8秒後に次の `roundStart` と各試合の `matchStart`。
+
+## 観戦者・敗退者
+
+全員が同じ表全体を受け取る。違いは `you.role` と、`match.game` の `side` / `mine`(選手でなければ null)だけ。後出しできないよう、公開前は誰の `hands` も null。
