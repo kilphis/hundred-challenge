@@ -90,5 +90,7 @@ export function createMockWordquiz(env) {
       result: rev ? g.result : null, ms: rev && g.result !== "timeout" ? g.ms : null, wins: [g.wins.a, g.wins.b], need: M.need, voids: g.voids,
       startAt: g.startAt, totalMs: moveOf(g), deadlineAt: g.paused ? 0 : g.deadline, remainMs: g.paused ? g.remain : 0, paused: g.paused };
   }
-  return { start, arm, input, view };
+  /** study の返事。練習帳から n 枚(本物は帳の語から。単語クイズ以外は呼ばれず [] を返す) */
+  const study = (n = D.wordquiz.mock.studyCards) => shuffle(WORDS).slice(0, n).map((w) => ({ word: w.word, pos: w.pos, ja: w.ja, def: w.def }));
+  return { start, arm, input, view, study };
 }

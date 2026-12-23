@@ -14,6 +14,7 @@ pub type Msg {
   Host(op: String, match: String, action: String, pid: String, conn: Int, key: String)
   Claim(pid: String)
   Follow
+  Study
 }
 
 fn decoder() -> decode.Decoder(Msg) {
@@ -60,6 +61,7 @@ fn decoder() -> decode.Decoder(Msg) {
       decode.success(SetRole(role))
     }
     "follow" -> decode.success(Follow)
+    "study" -> decode.success(Study)
     _ -> decode.failure(Follow, "t")
   }
 }

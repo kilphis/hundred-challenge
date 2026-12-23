@@ -6,6 +6,7 @@ import { esc } from "../ui.js";
 import { createRps, normalize } from "./rps.js";
 import { createMake10, normalize as normalizeMake10 } from "./make10.js";
 import { createWordquiz, normalize as normalizeWordquiz } from "./wordquiz.js";
+import { idle as idleWordquiz } from "./wordquiz_study.js";
 
 const HAND = D.rps.hands;
 
@@ -21,7 +22,7 @@ export const games = {
     logLine: (r, { a, b }) => `${r.n}問目 ${(Array.isArray(r.nums[0]) ? r.nums : [r.nums]).map((q) => q.join(" ")).join(" / ")} ${r.result === "timeout" ? `時間切れ(答えの一例 <code>${esc(r.expr)}</code>)` : `${esc((r.result === "a" ? a : b)?.name)}の勝ち <code>${esc(r.expr)}</code>`}`,
   },
   wordquiz: {
-    name: "単語クイズ", create: createWordquiz, normalize: normalizeWordquiz,
+    name: "単語クイズ", create: createWordquiz, normalize: normalizeWordquiz, idle: idleWordquiz,
     ruleText: (s) => `単語クイズ · 早押し ${s.need}点先取 · 制限 ${s.moveSec} 秒(定義は ${D.wordquiz.defMoveSec} 秒)`,
     logLine: (r, { a, b }) => `${r.n}問目 ${esc(r.word)} ${esc(r.ja)} ${r.result === "timeout" ? "点なし" : `${esc((r.result === "a" ? a : b)?.name)}が先に正解${r.ms != null ? ` ${(r.ms / 1000).toFixed(1)}秒` : ""}`}`,
   },

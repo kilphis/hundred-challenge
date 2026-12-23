@@ -16,6 +16,7 @@ import proto
 import roles
 import room.{type Room, Room}
 import simplifile
+import study
 import util
 import view
 
@@ -211,6 +212,10 @@ fn dispatch(m: Model, id: Int, conn: Conn, msg: proto.Msg, now: Int) -> #(Model,
     proto.Diag(code, hidden, on, ms), Some(pid) ->
       #(Model(..m, room: edit_link(m.room, pid, fn(l) { link.dropped(l, code, hidden, on, ms, now) })), True)
     proto.Follow, _ -> #(m, False)
+    proto.Study, Some(pid) -> {
+      say(conn, study.for_player(m.room, pid, now))
+      #(m, False)
+    }
     proto.Hi(token, name, role), _ -> on_hi(m, id, conn, token, name, role, now)
     proto.SetRole(wish), Some(pid) -> on_setrole(m, conn, pid, wish)
     proto.Claim(pid), None -> on_claim(m, id, conn, pid)

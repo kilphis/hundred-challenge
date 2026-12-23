@@ -34,6 +34,8 @@ def pdf_pages(pdf: Path) -> list[str]:
 
 
 POS_FIX = {"commit": "v."}  # Unit 7-1 の資料は、動詞の Commit を (n.) と誤記している
+# 資料のページの文字が行ごとに崩れて取れる定義(「a / complete / change / somebody/something / in」の順)を、正しい語順に直す
+DEF_FIX = {"transformation": "a complete change in somebody/something", "transformational": "a complete change in somebody/something"}
 
 
 def norm_pos(raw: str) -> str:
@@ -78,7 +80,7 @@ def parse_card(text: str):
         elif i > head_i:
             en.append(l)                      # 英語の定義(折れ行は空白でつなぐ)
     return {"word": word, "pos": POS_FIX.get(word.lower(), norm_pos(pos)), "ipa": ipa,
-            "def_en": " ".join(en).replace("  ", " "), "ja": "".join(ja).replace("~", "〜")}  # ASCII の ~ は 〜 にそろえる
+            "def_en": DEF_FIX.get(word.lower(), " ".join(en).replace("  ", " ")), "ja": "".join(ja).replace("~", "〜")}  # ASCII の ~ は 〜 にそろえる
 
 
 def split_ja(ja: str) -> list[str]:

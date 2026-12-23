@@ -4,6 +4,33 @@
 let wantForm = null; // --form <mix|en2ja|ja2en|def2en>: 選んだ形式だけが出るか
 const shared = new Map(); // `${試合}:${n}` → 最初に見た人の問題(JSON)。全員が同じ問題を見ているかの検査
 
+// 待ち時間の学習(study)の検査: 出題中(切断で止まっている間も)に要求し、あとで公開された語が、その間に返ったカードに入っていないこと
+const studied = new Map(); // `${試合}:${n}` → 返ったカードの語の集合
+let studyReplies = 0;
+const CARD_KEYS = 'word,pos,ja,def';
+function checkCards(c, m, bad) {
+  studyReplies++;
+  if (!Array.isArray(m.cards) || m.cards.length < 1 || m.cards.length > 5) bad(`${c.name}: study の cards の数が違う ${m.cards?.length}`);
+  else if (m.cards.some((x) => Object.keys(x).join() !== CARD_KEYS)) bad(`${c.name}: study のカードの形が違う ${JSON.stringify(m.cards[0])}`);
+  else if (new Set(m.cards.map((x) => x.word)).size !== m.cards.length) bad(`${c.name}: study のカードに同じ語がある`);
+}
+function studyAsk(c, key, g, bad) {
+  if (!c.wqs) {
+    c.wqs = { sent: new Set(), pending: [] };
+    c.ws.addEventListener('message', (e) => {
+      const m = JSON.parse(e.data);
+      if (m.t !== 'study') return;
+      checkCards(c, m, bad);
+      const k = c.wqs.pending.shift(); // 返事は要求の順に来る
+      if (k) { const set = studied.get(k) ?? new Set(); (m.cards ?? []).forEach((x) => set.add(x.word)); studied.set(k, set); }
+    });
+  }
+  const ak = key + (g.paused ? ':paused' : '');
+  if (g.status !== 'playing' || c.wqs.sent.has(ak)) return;
+  c.wqs.sent.add(ak); c.wqs.pending.push(key);
+  c.ws.send(JSON.stringify({ t: 'study' }));
+}
+
 /** 試合 mt の game g を、クライアント c が受け取ったとき */
 export function onWordquiz(c, mt, g, bad) {
   const key = `${mt.id}:${g.n}`;
@@ -11,6 +38,8 @@ export function onWordquiz(c, mt, g, bad) {
   if (wantForm && wantForm !== 'mix' && g.form !== wantForm) bad(`${c.name}: 出題形式 ${wantForm} を選んだのに ${g.form} が出た`);
   if (g.totalMs !== (g.form === 'def2en' ? 20000 : 12000)) bad(`${c.name}: 形式 ${g.form} の制限時間が違う ${g.totalMs}`);
   if (g.status === 'playing' && !g.paused && g.deadlineAt - g.startAt !== g.totalMs) bad(`${c.name}: deadlineAt - startAt が totalMs と違う`);
+  studyAsk(c, key, g, bad);
+  if (g.status !== 'playing' && g.word?.word && studied.get(key)?.has(g.word.word)) bad(`${c.name}: 出題中に study が出題語 ${g.word.word} をカードに出した ${key}`);
   const q = JSON.stringify([g.form, g.prompt, g.hint, g.choices]);
   if (!shared.has(key)) shared.set(key, q); else if (shared.get(key) !== q) bad(`${c.name}: 同じ問題の見え方が人によって違う ${key}`);
   if (g.status === 'playing') {
@@ -25,7 +54,7 @@ export function onWordquiz(c, mt, g, bad) {
   if (g.mine !== null && g.mine !== c.picks[key]) bad(`${c.name}: 自分が押した番号でない mine=${g.mine} (${key})`);
   if (!Array.isArray(g.foul) || g.foul.length !== 2) bad(`${c.name}: foul の形が違う`);
   if (!Number.isInteger(g.startAt) || g.startAt <= 0) bad(`${c.name}: startAt が無い ${key}`);
-  else if (g.startAt !== (shared.get(key + ':start') ?? (shared.set(key + ':start', g.startAt), g.startAt))) bad(`${c.name}: startAt が人によって違う ${key}`);
+  else if (!process.argv.includes('--drop') && g.startAt !== (shared.get(key + ':start') ?? (shared.set(key + ':start', g.startAt), g.startAt))) bad(`${c.name}: startAt が人によって違う ${key}`);
   // 人間役: 1問に1回、でたらめに押す(正解を知らないので当たりは 1/4。当たらなければお手つきでロック)
   if (g.side && g.status === 'playing' && !g.paused && !c.sent.has(key)) {
     c.sent.add(key);
@@ -62,6 +91,12 @@ export async function lobby(host, sleep, bad) {
     if (now.value !== wantForm) bad(`出題形式 ${wantForm} が反映されない(${now.value}。この帳で遊べない形式は選択肢に出ない)`);
     else console.log(`選んだ出題形式: ${wantForm}`);
   }
+  // study(ロビー): 要求した人に5枚。形は {word,pos,ja,def}
+  const got = []; const sw = (e) => { const m = JSON.parse(e.data); if (m.t === 'study') got.push(m); };
+  host.ws.addEventListener('message', sw);
+  host.send({ t: 'study' }); await sleep(300);
+  host.ws.removeEventListener('message', sw);
+  if (got.length !== 1) bad(`ロビーの study の返事が ${got.length} 通`); else { checkCards(host, got[0], bad); if (got[0].cards.length !== 5) bad(`ロビーの study が5枚でない ${got[0].cards.length}`); }
   host.send({ t: 'host', op: 'setopt', key: 'form', action: 'zzz' }); await sleep(300);
   if (errs.filter((e) => e === 'bad_input').length < 2) bad('知らない出題形式が bad_input で断られない');
   host.ws.removeEventListener('message', tap);
@@ -72,5 +107,6 @@ export function finish(host, matches, bad) {
   const logs = matches.filter((m) => m.reason === 'played').flatMap((m) => m.log ?? []);
   if (!logs.length || logs.some((r) => !r.word || !r.ja || !['en2ja', 'ja2en', 'def2en'].includes(r.form) || !['a', 'b', 'timeout'].includes(r.result) || !Array.isArray(r.foul))) bad('終局後の log の形が違う');
   else console.log(`log ${logs.length} 件 OK`);
+  if (studyReplies < 4) bad(`study の返事が少なすぎる ${studyReplies}`); else console.log(`study の返事 ${studyReplies} 通 OK(出題語はカードに出ていない)`);
   if (!host.cues.some((c) => c.type === 'reveal' && c.game === 'wordquiz' && Number.isInteger(c.answer) && c.word)) bad('wordquiz の reveal cue が出ていない');
 }

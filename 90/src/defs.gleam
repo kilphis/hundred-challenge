@@ -147,5 +147,8 @@ pub const wq_bot_def_max_ms = 14_000
 
 pub const wq_bot_acc_pct = 70
 
+/// 待ち時間の単語学習で、1回の要求に返すカードの枚数
+pub const study_cards = 5
+
 /// 定義の問題で、答えの語を伏せる記号
 pub const wq_blank = "＿＿"

@@ -61,13 +61,15 @@ export const D = {
     tapBuzzMs: 15,
     // 問題の最初に出題形式を告げる帯の文言(長さは view の startAt が決める=サーバーの wq_intro_ms)。つづり打ちが入ったら spell を使う
     intro: { en2ja: "意味を選べ!", ja2en: "英単語を選べ!", def2en: "定義から単語を答えよ!", spell: "つづりを答えよ!" },
+    // 待ち時間の単語学習(idle)。cards はサーバーが返す(1回 defs の study_cards 枚)。ttlMs を過ぎた先読みのカードは捨てて取り直す
+    study: { ttlMs: 30000, title: "ひまつぶしに単語", flip: "タップで意味", back: "タップで語だけ", next: "次へ", loading: "カードを読み込み中…", empty: "カードがありません" },
     forms: { en2ja: "英語 → 日本語", ja2en: "日本語 → 英語", def2en: "英語の説明 → 英語" },
     text: {
       you: "あなた", matchPoint: "あと1点!", foul: "お手つき!", thinking: "考え中…", foulWait: "お手つき! 相手の答えを待っています",
       voidN: (n) => `点なし ×${n}`, bothFoul: "どちらもお手つき(点なし)", timeout: "時間切れ(点なし)",
       won: (sec) => `先に正解! ${sec}秒`, missed: (name, sec) => `${name} が先に正解 ${sec}秒 … あー、先に取られた`, first: (name, sec) => `${name} が先に正解! ${sec}秒`,
     },
-    mock: { introMs: 1600, moveMs: 12000, moveDefMs: 20000, botDefMinMs: 4000, botDefMaxMs: 14000, need: 3, voidCap: 3, revealHold: 2000, botMinMs: 2500, botMaxMs: 9000, botAccPct: 70, deckLabel: "練習帳(12語)",
+    mock: { introMs: 1600, moveMs: 12000, moveDefMs: 20000, botDefMinMs: 4000, botDefMaxMs: 14000, need: 3, voidCap: 3, revealHold: 2000, botMinMs: 2500, botMaxMs: 9000, botAccPct: 70, studyCards: 5, deckLabel: "練習帳(12語)",
       formChoices: [{ id: "mix", label: "混ぜる" }, { id: "en2ja", label: "英→和" }, { id: "ja2en", label: "和→英" }, { id: "def2en", label: "定義→英" }] }, // サーバーと同じ値(偽サーバー用)
   },
 

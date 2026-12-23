@@ -142,6 +142,14 @@ pub fn log(g: Game) -> List(Json) {
   }
 }
 
+/// いま出題中の語の id(待ち時間の学習カードから除く)。語を出さないゲームは []
+pub fn current_words(g: Game) -> List(String) {
+  case g {
+    WordquizGame(s) -> [s.q.word.id]
+    _ -> []
+  }
+}
+
 /// ロビーで選べる設定(ゲームごと)。無いゲームは []。opts は選んだ値(無ければ既定)
 pub fn options(id: String, opts: Dict(String, String)) -> List(Opt) {
   case id {

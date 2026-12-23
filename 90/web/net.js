@@ -20,7 +20,7 @@ export function bases(server) {
 
 /**
  * o: { server, code, name }
- * net: on(type, fn) / info() / createRoom(name) / connect({name,code}) / sendIn(match, data) / host(op, extra) / claim(pid) / follow(match) / close()
+ * net: on(type, fn) / info() / createRoom(name) / connect({name,code}) / sendIn(match, data) / host(op, extra) / claim(pid) / follow(match) / send(生のメッセージ) / close()
  *      status: "idle"|"connecting"|"open"|"reconnecting"|"closed"   now(): サーバー時刻(ms)
  * 受信の type: hello state cue err status anon replaced claim_pending claim_denied kicked gone(部屋が無い)
  */
@@ -118,6 +118,7 @@ export function createNet(o = {}) {
   net.setRole = (role) => raw({ t: "setrole", role });
   net.claim = (pid) => raw({ t: "claim", pid });
   net.follow = (match) => raw({ t: "follow", match });
+  net.send = (m) => raw(m); // 生の1メッセージ(待機中の学習の {"t":"study"} など。返事は net.on("study", fn))
   net.close = () => { closedByUs = true; clearInterval(hb); clearTimeout(retryT); if (ws) ws.close(); setStatus("closed"); };
   window.addEventListener("online", beat); window.addEventListener("offline", beat);
   document.addEventListener("visibilitychange", () => {
