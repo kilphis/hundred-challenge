@@ -137,6 +137,11 @@ fn fixed(now: Int) -> make10.State {
   make10.State(..s, nums: [3, 7, 1, 1], answer: ans)
 }
 
+/// 1問で決着する状態(判定そのものの確認用。既定の need は defs.m10_need = 3)
+fn one(s: make10.State) -> make10.State {
+  make10.State(..s, need: 1)
+}
+
 const good = "[{\"a\":0,\"o\":\"+\",\"b\":1},{\"a\":0,\"o\":\"*\",\"b\":1},{\"a\":0,\"o\":\"*\",\"b\":1}]"
 
 const eleven = "[{\"a\":0,\"o\":\"+\",\"b\":1},{\"a\":0,\"o\":\"+\",\"b\":1},{\"a\":0,\"o\":\"+\",\"b\":1}]"
@@ -153,7 +158,7 @@ fn pass(s: make10.State, side: Int, now: Int) -> minigame.Step(make10.State) {
 }
 
 pub fn correct_answer_wins_test() {
-  let Step(s, cues, res) = steps(fixed(0), 0, 1, good, 1000)
+  let Step(s, cues, res) = steps(one(fixed(0)), 0, 1, good, 1000)
   assert s.phase == Reveal
   assert s.wins == #(1, 0)
   assert res == None
@@ -167,12 +172,31 @@ pub fn correct_answer_wins_test() {
 }
 
 pub fn first_arrival_wins_test() {
-  let Step(s, _, _) = steps(fixed(0), 1, 1, good, 1000)
+  let Step(s, _, _) = steps(one(fixed(0)), 1, 1, good, 1000)
   // 後から届いた a の正解は、公開中なので無視される
   let Step(s2, cues, _) = steps(s, 0, 1, good, 1001)
   assert s2.wins == #(0, 1)
   assert cues == []
   assert s2.decided == Some(Outcome(1, "played", #(0, 1)))
+}
+
+/// 既定は3問先取: 1問取っても試合は続き(status=revealing)、公開のあと次の問題へ。3問目で決着(status=done)
+pub fn first_to_three_test() {
+  assert defs.m10_need == 3
+  let s0 = make10.init(1, 0)
+  assert s0.need == 3
+  let Step(s1, _, res1) = steps(fixed(0), 0, 1, good, 1000)
+  assert s1.wins == #(1, 0) && s1.decided == None && res1 == None
+  assert string.contains(json.to_string(make10_view.view(s1, Some(0))), "\"status\":\"revealing\"")
+  // 公開が終わると次の問題(n=2、勝ち数は持ち越し、記録は空)
+  let Step(s2, _, res2) = make10.tick(s1, 1000 + defs.m10_reveal_hold_ms)
+  assert res2 == None && s2.phase == Playing && s2.n == 2 && s2.wins == #(1, 0)
+  assert s2.merges == #([], [])
+  // 3問取ると決着
+  let s3 = make10.State(..s2, nums: [3, 7, 1, 1], answer: s1.answer, wins: #(2, 1))
+  let Step(s4, _, _) = steps(s3, 0, 2, good, 9000)
+  assert s4.wins == #(3, 1) && s4.decided == Some(Outcome(0, "played", #(3, 1)))
+  assert string.contains(json.to_string(make10_view.view(s4, Some(1))), "\"status\":\"done\"")
 }
 
 pub fn wrong_answer_does_not_win_test() {
@@ -256,7 +280,7 @@ pub fn pause_freezes_deadline_test() {
 
 /// 答えが出ない: Playing の間は expr が null で、答えの式の文字列が JSON のどこにも無い。公開後は出る
 pub fn answer_never_leaks_test() {
-  let s = fixed(0)
+  let s = one(fixed(0))
   let secret = make10_logic.expr(s.nums, s.answer)
   assert secret != ""
   list.each([Some(0), Some(1), None], fn(side) {

@@ -9,7 +9,10 @@
 .m10-opp .pchip { background: transparent; padding: 0 4px 0 0; font-weight: 700; }
 .m10-dots { display: inline-flex; gap: 6px; } .m10-dots i { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--line); background: var(--bg); transition: background .2s, border-color .2s; }
 .m10-dots i.on { background: var(--accent); border-color: #e5622f; } .m10-dots i.pop { animation: m10pop .5s cubic-bezier(.3, 1.8, .5, 1); }
-.m10-opp .st { color: var(--sub); font-size: 13px; flex: 1; min-width: 0; } .m10-opp .sc { font-size: 18px; color: var(--accent2); }
+.m10-opp .st { color: var(--sub); font-size: 13px; flex: 1; min-width: 0; } .m10-opp .lb { color: var(--sub); font-size: 11px; margin-right: -4px; }
+/* 勝ち数: 3問先取なら ★★☆ */
+.m10-score { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex: none; font-size: 14px; } .m10-score em { font-style: normal; font-weight: 700; } .m10-score b { color: var(--accent2); font-size: 12px; }
+.m10-score u { text-decoration: none; color: #f2b01e; font-size: 20px; letter-spacing: 1px; }
 
 /* 札 */
 .m10-stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; }

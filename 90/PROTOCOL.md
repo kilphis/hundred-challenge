@@ -139,7 +139,7 @@ host の操作はホスト(`hostPid` の人)だけが効く。それ以外は `e
 - 先に正解の記録(3個で 10)が届いた方がその問題を取る。どちらも解けないと時間切れ(答えの例を見せて問題を替える。連続 2 回でコイン)。
 - cue は既存の `reveal` を使い回す: `{"n":1,"game":"make10","result":"a|b|timeout","expr":"…"}`。
 - `log` の要素: `{"n":1,"nums":[3,7,1,9],"result":"a","expr":"…"}`。
-- `settings.need` / `settings.moveSec` は選ばれたゲームの値(メイクテン 1 と 45)。
+- `settings.need` / `settings.moveSec` は選ばれたゲームの値(メイクテン 3 と 45。3問先取)。
 - ホストのゲーム選択(ロビーだけ): `{"t":"host","op":"setgame","action":"make10"}`。エラーは `bad_input`(知らない id)・`not_in_lobby`。
 
 #### `cue`(演出のきっかけ。`seq` は部屋の通し番号。画面が見逃しても `state` で表は必ず合う)

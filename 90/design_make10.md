@@ -10,7 +10,7 @@
 | day39 から持ってくる | day39 から変える |
 |---|---|
 | 4つの数(1〜9)・四則・分数 `Frac`・「合体」の操作・先に 10 | 相手が CPU → 人間(またはボット)。**同じ問題**を2人に配る(day39 は別々) |
-| 解ける問題を出す `newProblem`、答えの例 `solveTen` | HP3 の撃ち合い → 1問勝負が既定(`need` で増やせる) |
+| 解ける問題を出す `newProblem`、答えの例 `solveTen` | HP3 の撃ち合い → 3問先取が既定(`need` で変えられる) |
 | 合体の履歴 `history`(戻す・最初から) | 判定はクライアント → **サーバーが合体の記録 `merges` を `Frac` で再生して判定** |
 | 3つの入力モードの考え方 | 入力を**順不同の1つ**に統合(第8章)。上級者の演算子・4種のテーマ・魔法使いの絵は持ってこない |
 
@@ -41,7 +41,7 @@
 |---|---|
 | 問題 | 試合ごとに seed 乱数で1つ作り、**2人に同じ4つ**。観戦者にも見える(秘密ではない) |
 | 1問の勝敗 | 正解の `merges` が**サーバーに先に届いた方**がその問題を取る。サーバーの処理は1本ずつなので同時でも順番が付く。後から届いたものは、公開中(`Reveal`)なので無視 |
-| 試合の勝敗 | `need`(既定 1)問先に取った方。結果は必ず a か b |
+| 試合の勝敗 | `need`(既定 3)問先に取った方。結果は必ず a か b |
 | 誤答の提出 | 3回合体して 10 でない記録は受理するが勝ちではない(進み具合は 3 のまま)。画面で戻せる |
 | あきらめ `pass` | その問題を**自分だけ降りる**(以後その問題の入力を受けない)。両方が `pass` したら、時間切れを待たず即「時間切れ」扱い。試合の棄権ではない(試合の棄権は、切断の不戦敗とホスト裁定のまま) |
 | 時間切れ | どちらも解けない: その問題を終え、**答えの例を見せ、問題を替えて続行**(`n` が増える)。連続 `timeout_cap`(既定 2)回でサーバー乱数のコイン(`reason=coin`)。時間切れは本数に数えない(じゃんけんの「あいこ」に相当) |
@@ -95,7 +95,7 @@
 - `in` の `data`(`n` は `createGameSlot` が付ける): `{"op":"steps","n":1,"steps":[合体,…]}`(0〜3個。全記録を毎回送る)、`{"op":"pass","n":1}`。
 - cue: 既存の `reveal` を使い回す: `{"type":"reveal","match":"r0m1","n":1,"game":"make10","result":"a","expr":"…"}`(`result` は `a|b|timeout`)。新しい cue は足さない。既存の `matchEnd` `advance` はそのまま。
 - `log` の要素: `{"n":1,"nums":[3,7,1,9],"result":"a","expr":"…"}`。
-- `settings`: `need` と `moveSec` は**選ばれたゲームの値**にする(メイクテンなら 1 と 45)。`game` は `"rps"|"make10"`。
+- `settings`: `need` と `moveSec` は**選ばれたゲームの値**にする(メイクテンなら 3 と 45)。`game` は `"rps"|"make10"`。
 - `host` の新しい操作 `setgame`(第6章): `{"t":"host","op":"setgame","action":"make10"}`。エラーは既存の `bad_input`(知らないゲーム)・`not_in_lobby`。
 - じゃんけんの形は一切変えない。画面は `settings.game` でゲームを選ぶ(`match_pane.js:18` が既にそうしている)。
 
@@ -103,7 +103,7 @@
 
 - **名前の注意**: `host` の `rule` は既に「裁定」(`match`+`action`)に使われている。衝突するので、新しい操作は **`setgame`** にする。`proto.gleam` は変えない(ゲーム id は既存の `action` 欄に入れる)。
 - サーバー: `flow.set_game(r, id) -> Result(Room, String)`(ロビーだけ。`games.ids` に無い id は `bad_input`、ロビーでなければ `not_in_lobby`)。`room_actor.gleam` の `on_host`(262行付近)に `"setgame"` を1つ足す。`Room.game_id` は既にあり、`flow.start_round` が `games.init(game_id, …)` に渡している。**組み合わせを決めたあとは変えられない**。「もう一度」でロビーに戻れば選び直せる。
-- 画面: `web/screens/lobby.js` のホストにだけ、ゲームの2択(`data-a="game" data-g="make10"`)。押すと `app.net.host("setgame", {action: id})`。`.rule` の行は `games[id].ruleText(settings)` で作る(じゃんけん「1本先取 · 制限 12 秒」、メイクテン「4つの数で10 · 1問先取 · 制限 45 秒」)。
+- 画面: `web/screens/lobby.js` のホストにだけ、ゲームの2択(`data-a="game" data-g="make10"`)。押すと `app.net.host("setgame", {action: id})`。`.rule` の行は `games[id].ruleText(settings)` で作る(じゃんけん「1本先取 · 制限 12 秒」、メイクテン「4つの数で10 · 3問先取 · 制限 45 秒」)。
 - 表示だけだった他の設定(本数・制限時間)は**選べるようにしない**(既定のまま)。
 
 ## 7. サーバー実装
@@ -145,7 +145,7 @@ pub fn expr(nums: List(Int), ms: List(Merge)) -> String                     // s
 - 時間切れ `timeout_round`: `timeouts+1`。`m10_timeout_cap` に達したら `rng` でコイン(`Outcome(k,"coin",wins)`)。`shown=Round(n, nums, "timeout", expr(answer))`。
 - 次の問題へ(`Reveal` が終わり、未決): `n+1`、`new_problem(rng)`、`merges`・`passed` を空に、`until = now + move_ms`、`started = now`。
 - **ボット**: `games.bot_wait` は `Ok(BotPlan(started, n, min_ms, max_ms, stage, stages))` を返す。メイクテンは `stages=3`・`stage`=いまの合体数、`min/max` は `defs.m10_bot_*`。`clock.bots` は `now >= started + bot_delay(pid, n, side, min, max) * (stage+1) / stages` で `bot_move` を呼ぶ(じゃんけんは `stages=1` なので動きは変わらない)。これでボットの合体の丸が 1→2→3 と順に点く。ボットは `pass` しない。
-- `defs.gleam` に足す定数: `m10_target=10`・`m10_low=1`・`m10_high=9`・`m10_count=4`・`m10_move_ms=45_000`・`m10_need=1`・`m10_timeout_cap=2`・`m10_reveal_hold_ms=3_500`・`m10_bot_min_ms=12_000`・`m10_bot_max_ms=30_000`・`m10_retry=100`。
+- `defs.gleam` に足す定数: `m10_target=10`・`m10_low=1`・`m10_high=9`・`m10_count=4`・`m10_move_ms=45_000`・`m10_need=3`・`m10_timeout_cap=2`・`m10_reveal_hold_ms=3_500`・`m10_bot_min_ms=12_000`・`m10_bot_max_ms=30_000`・`m10_retry=100`。
 
 ## 8. 画面実装
 
@@ -211,7 +211,7 @@ pub fn expr(nums: List(Int), ms: List(Merge)) -> String                     // s
 
 ユーザーが答えていなければ、担当は推奨を既定にして進めてよい。ただし **`- [x]` を付けてよいのはユーザーだけ**(`- [x]` = ユーザーが確認した案)。未確認の既定は `- [ ]` のまま、行末に `← 既定で進行中(ユーザー未確認)` と書く。ユーザーが答えたら `defs` と設計書を直して `- [x]` にする。
 
-- [ ] **勝ち方・本数**: ①1問勝負 ②2問先取 ③3問先取(day39 の HP3 に相当)。推奨 **3**(わちゃわちゃを速く回す。`defs.m10_need` で変えられる) ← 既定で進行中(ユーザー未確認)。**注意: 実装の既定は 1(`defs.m10_need = 1`・`D.make10.need = 1`、第3章・PROTOCOL も 1)で、この推奨 3 とずれている。ユーザーが決めたら両方の値を揃える**
+- [x] **勝ち方・本数**: ①1問勝負 ②2問先取 ③3問先取(day39 の HP3 に相当)。推奨 **3**(わちゃわちゃを速く回す。`defs.m10_need` で変えられる) ← ユーザー確認済み(2026-12-23「3本先取じゃなかったっけ?」。実装が 1 のままだったのを 3 に直した: `defs.m10_need`・`D.make10.need`)
 - [x] **時間切れ**: ①問題を替えて続行(連続2回でコイン) ②すぐコイン ③時間切れの時点で合体回数が多い方の勝ち(同数はコイン)。推奨 **①** ← ユーザー確認済み(2026-12-23)
 - [x] **1問の制限時間**: ①30秒 ②45秒 ③60秒。推奨 **②**(day39 の CPU は 14〜28 秒。人と人は長めに) ← ユーザー確認済み(2026-12-23)
 - [x] **相手の進み具合**: ①合体した回数だけ ②見せない ③回数と途中の数。推奨 **①**(③は覗き見になる) ← ユーザー確認済み(2026-12-23)

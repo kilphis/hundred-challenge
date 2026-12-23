@@ -27,6 +27,7 @@ export function createMake10() {
     el.innerHTML = `
       <div class="m10">
         <div class="m10-bar"><i></i></div>
+        <div class="m10-score" hidden></div>
         <div class="m10-opps"></div>
         <div class="m10-stage">
           <div class="m10-cards"></div>
@@ -105,9 +106,16 @@ export function createMake10() {
     const sides = side ? [other(side)] : ["a", "b"];
     setHtml($(".m10-opps"), sides.map((s) => {
       const i = idxOf(s), st = v.passed?.[i] ? TX.passed : rev ? "" : TX.thinking;
-      const score = v.need > 1 && v.wins ? `<b class="sc">${v.wins[i]}</b>` : "";
-      return `<div class="m10-opp">${chip(players[s])}${dots(v.progress[i], v.progress[i] > old[i])}<span class="st">${st}</span>${score}</div>`;
+      return `<div class="m10-opp">${chip(players[s])}<small class="lb">合体</small>${dots(v.progress[i], v.progress[i] > old[i])}<span class="st">${st}</span></div>`;
     }).join(""));
+    // 勝ち数(3問先取なら ★★☆)。丸(合体した回数)とは別
+    const sc = $(".m10-score"), stars = (k) => "★".repeat(Math.min(k, v.need)) + "☆".repeat(Math.max(0, v.need - k));
+    sc.hidden = !(v.need > 1);
+    if (v.need > 1) {
+      const me = side ? idxOf(side) : 0, nm = (s) => (side && s === side ? "あなた" : players[s]?.name ?? s.toUpperCase());
+      const left = side ?? "a", right = other(left);
+      setHtml(sc, `<span><em>${nm(left)}</em> <u>${stars(v.wins[idxOf(left)])}</u></span><b>${v.need}問先取</b><span><u>${stars(v.wins[idxOf(right)])}</u> <em>${nm(right)}</em></span>`);
+    }
     // 札
     const cs = cards(), acting = canAct();
     $(".m10-cards").dataset.count = cs.length;

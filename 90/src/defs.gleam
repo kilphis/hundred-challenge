@@ -70,7 +70,7 @@ pub const m10_count = 4
 pub const m10_move_ms = 45_000
 
 /// 先に取る問題数
-pub const m10_need = 1
+pub const m10_need = 3
 
 /// 連続でこの回数、時間切れが続いたらコインで決める
 pub const m10_timeout_cap = 2

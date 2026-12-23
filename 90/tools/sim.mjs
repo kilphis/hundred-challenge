@@ -86,7 +86,7 @@ await sleep(600);
 if (game !== 'rps') { host.send({ t: 'host', op: 'setgame', action: game }); await sleep(400); }
 const lob = host.state;
 if (lob.settings.game !== game) bad(`setgame が効いていない game=${lob.settings.game}`);
-if (game === 'make10' && (lob.settings.need !== 1 || lob.settings.moveSec !== 45)) bad(`settings が違う ${JSON.stringify(lob.settings)}`);
+if (game === 'make10' && (lob.settings.need !== 3 || lob.settings.moveSec !== 45)) bad(`settings が違う ${JSON.stringify(lob.settings)}`);
 console.log(`ロビー: people=${lob.people.length} phase=${lob.phase}`);
 if (lob.people.length !== humans + bots) bad(`人数が合わない ${lob.people.length}`);
 // 非ホストの host 操作は拒否される
@@ -96,7 +96,7 @@ const t0 = Date.now();
 host.send({ t: 'host', op: 'draw' });
 
 let dropped = null, returned = false;
-const deadline = Date.now() + 240000;
+const deadline = Date.now() + (game === 'make10' ? 600000 : 240000); // メイクテンは3問先取で長い
 while (Date.now() < deadline && host.state?.phase !== 'finished') {
   await sleep(300);
   if (drop && !dropped) {
