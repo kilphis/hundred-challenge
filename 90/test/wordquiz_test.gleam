@@ -192,16 +192,16 @@ pub fn real_deck_if_present_test() {
       Error(_) -> Error(Nil)
     }
   }
-  case read("unit6_1.json"), read("unit6_2.json") {
-    Ok(a), Ok(b) -> {
-      let assert Ok(d) = deck.make("all", "all", list.append(a, b))
+  case read("unit6_1.json"), read("unit6_2.json"), read("unit7_1.json") {
+    Ok(a), Ok(b), Ok(c) -> {
+      let assert Ok(d) = deck.make("all", "all", list.flatten([a, b, c]))
       list.each(quiz.pairs(d, forms()), fn(p) {
         let #(q, _) = quiz.make(d, p, 5)
         assert set.size(set.from_list(q.choices)) == 4
         assert list.length(q.choices) == 4
       })
     }
-    _, _ -> Nil
+    _, _, _ -> Nil
   }
 }
 

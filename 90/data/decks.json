@@ -1,5 +1,7 @@
 [
  {"id": "unit6_1", "title": "Unit 6-1 The Lazy Brain", "file": "unit6_1.json"},
  {"id": "unit6_2", "title": "Unit 6-2 The Biology of Risk-Taking?", "file": "unit6_2.json"},
- {"id": "unit6_all", "title": "Unit 6-1 + 6-2 まとめて", "files": ["unit6_1.json", "unit6_2.json"]}
+ {"id": "unit7_1", "title": "Unit 7-1 Senda: Creating a Path for the Love of Soccer?", "file": "unit7_1.json"},
+ {"id": "unit6_all", "title": "Unit 6-1 + 6-2 まとめて", "files": ["unit6_1.json", "unit6_2.json"]},
+ {"id": "unit_all", "title": "Unit 6-1 + 6-2 + 7-1 まとめて", "files": ["unit6_1.json", "unit6_2.json", "unit7_1.json"]}
 ]
