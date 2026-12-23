@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>本棚 — 借りている本を SQL で問う</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <p class="eyebrow">大学図書館の貸出履歴 <span id="range"></span></p>
+  <h1>こんな本を借りています</h1>
+  <div id="intro" class="intro">読み込み中…</div>
+</header>
+
+<main>
+  <section>
+    <h2>背表紙 <small>貸出日の順。色は分類の「類」。さわると書名</small></h2>
+    <div id="shelf" class="shelf"></div>
+    <div id="legend" class="legend"></div>
+    <p id="tip" class="tip">&nbsp;</p>
+  </section>
+
+  <section>
+    <h2>SQL 実験場 <small>⌘/Ctrl + Enter で実行。★ は書いてみる問い</small></h2>
+    <div class="lab">
+      <div id="qlist" class="qlist"></div>
+      <div class="editor">
+        <textarea id="sql" spellcheck="false"></textarea>
+        <div class="bar"><button id="run">実行</button><span id="msg"></span></div>
+        <div id="result" class="result"></div>
+      </div>
+    </div>
+    <details class="schema"><summary>表の形(schema)</summary><pre id="schema"></pre></details>
+  </section>
+
+  <section>
+    <h2>自分の読書にパーシステントホモロジー</h2>
+    <div id="tda"></div>
+  </section>
+</main>
+
+<footer>データ: 大学図書館の貸出履歴 137 件 / 121 冊(2025-04〜2026-12)。SQLite を sql.js(WebAssembly)でブラウザに載せています。</footer>
+
+<script src="vendor/sql-wasm.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
