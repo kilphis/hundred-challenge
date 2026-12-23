@@ -71,7 +71,7 @@ pub fn draw_leaves_hidden_out_test() {
   let r1 = r0 |> hide("p3")
   let assert Ok(r2) = flow.draw(r1, 0)
   let assert Ok(p3) = room.find(r2, "p3")
-  assert p3.role == room.Spectator
+  assert p3.role == room.Out
   assert list.length(room.players(r2)) == 2
   // 表の人が1人だけなら始められない
   assert flow.draw(r1 |> hide("p2"), 0) == Error("too_few")
@@ -286,6 +286,6 @@ pub fn draw_leaves_out_away_players_test() {
   let assert Some(br) = r2.bracket
   assert list.length(br.matches) == 1
   let assert Ok(p3) = room.find(r2, "p3")
-  assert p3.role == room.Spectator
+  assert p3.role == room.Out
   assert flow.draw(room.touch(r0, "p1", t), t) == Error("too_few")
 }

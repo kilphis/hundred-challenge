@@ -27,7 +27,8 @@ develop 起動(`DEVELOP=1`)のときだけ、`/api/*` に `access-control-allow-
 ### 画面 → サーバー
 
 ```jsonc
-{"t":"hi","token":"…","name":"あや"}     // token があれば元の人として復帰。無ければ name で新しく参加
+{"t":"hi","token":"…","name":"あや","role":"spectator"}   // token があれば元の人として復帰。無ければ name で新しく参加。role("player"|"spectator")は新規参加のときだけ・省略可(省略は席があれば参加者)。抽選のあと・参加者が満員のときは、参加を望んでも観戦者
+{"t":"setrole","role":"player"}          // ロビーだけ: 参加者 ⇄ 観戦者を自分で切り替える(ホストも可)。抽選のあとは err not_in_lobby、参加者が上限(16)のとき観戦者→参加者は err players_full。「もう一度」では、敗退・抽選で外れた人(out)は参加者に戻り、自分で選んだ観戦者は観戦のまま
 {"t":"hb","vis":"visible","on":true}     // 5秒ごと(画面が裏に回った・回線が変わったときもすぐ)。vis は "visible"|"hidden"、on は navigator.onLine。8秒届かないと「切断中」。vis・on は省略可(ホストの診断用)
 {"t":"diag","code":1006,"hidden":true,"on":true,"ms":9000}   // つなぎ直せた直後に1回。切れたときの close code・そのときの画面の裏/回線・つながらなかった時間(ms)
 {"t":"in","match":"r0m1","data":{"op":"pick","hand":"rock","n":1}}   // じゃんけん: 選ぶ(何度でも変えられる)

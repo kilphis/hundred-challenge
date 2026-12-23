@@ -47,7 +47,7 @@ pub fn draw(r: Room, now: Int) -> Result(Room, String) {
   let ps = list.filter(room.players(r), fn(p) { !out(p) })
   case r.phase, list.length(ps) {
     Lobby, n if n >= 2 -> {
-      let r0 = list.fold(away, r, fn(acc, p) { room.set_role(acc, p.pid, room.Spectator) })
+      let r0 = list.fold(away, r, fn(acc, p) { room.set_role(acc, p.pid, Out) })
       let #(seed, r1) = next_seed(r0)
       let br = bracket.make(list.map(ps, fn(p) { p.pid }), seed)
       let order =
@@ -386,7 +386,13 @@ pub fn again(r: Room, _now: Int) -> Room {
         ready_at: dict.new(),
         waiting: [],
         saved: False,
-        people: list.map(r.people, fn(p) { room.Person(..p, role: Player) }),
+        // 敗退・抽選で外れた人は席に戻る。自分で観戦を選んだ人・あとから入った観戦者は観戦のまま(ロビーで切り替えられる)
+        people: list.map(r.people, fn(p) {
+          case p.role {
+            room.Out -> room.Person(..p, role: Player)
+            _ -> p
+          }
+        }),
       )
     _ -> r
   }

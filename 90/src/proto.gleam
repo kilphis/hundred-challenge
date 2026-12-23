@@ -6,7 +6,8 @@ import gleam/json
 import gleam/option.{type Option, None}
 
 pub type Msg {
-  Hi(token: Option(String), name: Option(String))
+  Hi(token: Option(String), name: Option(String), role: Option(String))
+  SetRole(role: String)
   Hb(vis: String, online: Bool)
   Diag(code: Int, hidden: Bool, online: Bool, ms: Int)
   In(match: String, data: Dynamic)
@@ -21,7 +22,8 @@ fn decoder() -> decode.Decoder(Msg) {
     "hi" -> {
       use token <- decode.optional_field("token", None, decode.optional(decode.string))
       use name <- decode.optional_field("name", None, decode.optional(decode.string))
-      decode.success(Hi(token, name))
+      use role <- decode.optional_field("role", None, decode.optional(decode.string))
+      decode.success(Hi(token, name, role))
     }
     "hb" -> {
       use vis <- decode.optional_field("vis", "", decode.string)
@@ -52,6 +54,10 @@ fn decoder() -> decode.Decoder(Msg) {
     "claim" -> {
       use pid <- decode.field("pid", decode.string)
       decode.success(Claim(pid))
+    }
+    "setrole" -> {
+      use role <- decode.field("role", decode.string)
+      decode.success(SetRole(role))
     }
     "follow" -> decode.success(Follow)
     _ -> decode.failure(Follow, "t")

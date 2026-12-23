@@ -109,11 +109,11 @@ export function start({ createNet, root = document.getElementById("app"), autoCo
     ensureNet().connect(patch);
   };
   /** 部屋を作る(ホストの PC のブラウザだけ) */
-  A.createRoom = async (name) => {
+  A.createRoom = async (name, role) => {
     A.name = name; store.set("kachi.name", name);
-    const code = await ensureNet().createRoom(name);
+    const code = await ensureNet().createRoom(name, role !== "spectator");
     route.code = code; history.replaceState(null, "", `?code=${code}${route.server ? `&server=${route.server}` : ""}`);
-    A.connect({ code, name });
+    A.connect({ code, name, role });
   };
   /** 大画面: 部屋が始まるまでは名前を持たない接続だと state が来ないので、ロビーの間は HTTP で見守る */
   async function bootScreen() {

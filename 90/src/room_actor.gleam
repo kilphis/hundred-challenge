@@ -13,7 +13,8 @@ import gleam/otp/actor
 import gleam/result
 import link
 import proto
-import room.{type Room, Lobby, Player, Room, Spectator}
+import roles
+import room.{type Room, Room}
 import simplifile
 import util
 import view
@@ -210,7 +211,8 @@ fn dispatch(m: Model, id: Int, conn: Conn, msg: proto.Msg, now: Int) -> #(Model,
     proto.Diag(code, hidden, on, ms), Some(pid) ->
       #(Model(..m, room: edit_link(m.room, pid, fn(l) { link.dropped(l, code, hidden, on, ms, now) })), True)
     proto.Follow, _ -> #(m, False)
-    proto.Hi(token, name), _ -> on_hi(m, id, conn, token, name, now)
+    proto.Hi(token, name, role), _ -> on_hi(m, id, conn, token, name, role, now)
+    proto.SetRole(wish), Some(pid) -> on_setrole(m, conn, pid, wish)
     proto.Claim(pid), None -> on_claim(m, id, conn, pid)
     proto.In(mid, data), Some(pid) -> #(Model(..m, room: flow.input(m.room, pid, mid, data, now)), True)
     proto.Host(op, mid, action, pid, cid, key), Some(me) ->
@@ -225,7 +227,7 @@ fn dispatch(m: Model, id: Int, conn: Conn, msg: proto.Msg, now: Int) -> #(Model,
   }
 }
 
-fn on_hi(m: Model, id: Int, conn: Conn, token: Option(String), name: Option(String), now: Int) -> #(Model, Bool) {
+fn on_hi(m: Model, id: Int, conn: Conn, token: Option(String), name: Option(String), wish: Option(String), now: Int) -> #(Model, Bool) {
   let by_token = case token {
     Some(t) -> room.by_token(m.room, t)
     None -> Error(Nil)
@@ -237,7 +239,7 @@ fn on_hi(m: Model, id: Int, conn: Conn, token: Option(String), name: Option(Stri
       say(conn, view.hello_json(r, p, None, now))
       #(m2, True)
     }
-    Error(_), Some(n) -> join(m, id, conn, n, now)
+    Error(_), Some(n) -> join(m, id, conn, n, wish, now)
     Error(_), None -> {
       case token {
         Some(_) -> say(conn, view.err_json("bad_token", "この部屋では使えない token です"))
@@ -249,21 +251,28 @@ fn on_hi(m: Model, id: Int, conn: Conn, token: Option(String), name: Option(Stri
   }
 }
 
-fn join(m: Model, id: Int, conn: Conn, name: String, now: Int) -> #(Model, Bool) {
+fn join(m: Model, id: Int, conn: Conn, name: String, wish: Option(String), now: Int) -> #(Model, Bool) {
   case list.length(m.room.people) >= defs.max_people {
     True -> {
       say(conn, view.err_json("room_full", "この部屋はいっぱいです"))
       #(m, False)
     }
     False -> {
-      let role = case m.room.phase == Lobby && list.length(room.players(m.room)) < defs.max_players {
-        True -> Player
-        False -> Spectator
-      }
+      let role = roles.on_join(m.room, wish)
       let #(r, p) = room.add_person(m.room, name, role, False, now)
       let m2 = bind(Model(..m, room: r), id, p.pid)
       say(conn, view.hello_json(r, p, Some(p.token), now))
       #(m2, True)
+    }
+  }
+}
+
+fn on_setrole(m: Model, conn: Conn, pid: String, wish: String) -> #(Model, Bool) {
+  case roles.change(m.room, pid, wish) {
+    Ok(r) -> #(Model(..m, room: r), True)
+    Error(#(code, msg)) -> {
+      say(conn, view.err_json(code, msg))
+      #(m, False)
     }
   }
 }

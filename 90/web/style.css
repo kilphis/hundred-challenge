@@ -74,3 +74,12 @@ input::placeholder { color: var(--sub); opacity: .55; }
 .hostpanel .lk.hidden i { background: #f0ad4e; } .hostpanel .lk.away i { background: #d9534f; } .hostpanel .lk.unknown i { background: #bbb; }
 .hostpanel .lk em { font-style: normal; text-align: right; color: #7a6a5c; }
 .hostpanel .lk small { grid-column: 2 / 4; }
+
+/* 参加者 ⇄ 観戦者(ロビー・入室) */
+.rolepick { display: flex; gap: 8px; margin: 8px 0; }
+.rolepick label { flex: 1; cursor: pointer; }
+.rolepick input { position: absolute; opacity: 0; pointer-events: none; }
+.rolepick span { display: block; text-align: center; padding: 10px 8px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); }
+.rolepick input:checked + span { border-color: var(--accent); background: #fcefe3; font-weight: 700; }
+.spec { margin-top: 8px; } .spec h2 { font-size: 15px; } .spec .pl { opacity: .85; }
+.rolebtn { margin: 8px 0; }

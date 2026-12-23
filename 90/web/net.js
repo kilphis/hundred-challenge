@@ -44,8 +44,8 @@ export function createNet(o = {}) {
   net.info = async () => { try { return await (await fetch(`${B().http}/api/info`)).json(); } catch { return { isHost: false }; } };
   net.room = async (code) => { try { const r = await fetch(`${B().http}/api/rooms/${encodeURIComponent(code)}`); return r.ok ? await r.json() : null; } catch { return null; } };
   /** 部屋を作る(ホストの PC のブラウザだけ)。token を保存し、code を返す */
-  net.createRoom = async (name) => {
-    const r = await fetch(`${B().http}/api/rooms`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, play: true }) });
+  net.createRoom = async (name, play = true) => {
+    const r = await fetch(`${B().http}/api/rooms`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, play }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.err === "host_only" ? "部屋を作れるのは、ホストの PC のブラウザだけです" : "部屋を作れませんでした");
     store.set(tokenKey(j.code), j.token); net.code = j.code; net.token = j.token;
@@ -61,7 +61,7 @@ export function createNet(o = {}) {
       opened = true;
       // token があるときは名前を送らない(古い token なら anon が返り、「これは私」か新規参加を選べる)
       const tok = net.token || store.get(tokenKey(net.code)) || undefined;
-      raw({ t: "hi", token: tok, name: tok ? undefined : net.name || undefined });
+      raw({ t: "hi", token: tok, name: tok ? undefined : net.name || undefined, role: tok ? undefined : net.wishRole || undefined });
       clearInterval(hb);
       hb = setInterval(beat, D.net.hbMs);
     };
@@ -108,11 +108,14 @@ export function createNet(o = {}) {
   net.connect = (patch = {}) => {
     if (patch.name) net.name = patch.name;
     if (patch.code) net.code = patch.code;
+    if (patch.role) net.wishRole = patch.role; // 入室のときの希望("player" | "spectator")。token があれば使わない
     closedByUs = false; opened = false; setStatus("connecting"); open();
   };
   /** data に n(何回目の出し直しか)を入れて渡す */
   net.sendIn = (match, data) => { const m = { t: "in", match, data }; outbox.push(m); raw(m); };
   net.host = (op, extra = {}) => { if (!raw({ t: "host", op, ...extra })) emit("err", { code: "offline", msg: "つながっていません" }); };
+  /** ロビーで参加者 ⇄ 観戦者を切り替える(抽選のあとはサーバーが断る) */
+  net.setRole = (role) => raw({ t: "setrole", role });
   net.claim = (pid) => raw({ t: "claim", pid });
   net.follow = (match) => raw({ t: "follow", match });
   net.close = () => { closedByUs = true; clearInterval(hb); clearTimeout(retryT); if (ws) ws.close(); setStatus("closed"); };

@@ -22,7 +22,9 @@ export function createLobby(el, app) {
         </label>
         <p class="small">ホストに戻る用の URL(ブックマークしておく): <button data-a="secret">コピー</button></p>
       </section>
-      <section class="who"><h2>参加者 <span class="n"></span></h2><div class="plist"></div></section>
+      <section class="who"><h2>${D.text.roles.playersTitle} <span class="n"></span></h2><div class="plist"></div></section>
+      <section class="spec"><h2>${D.text.roles.spectatorsTitle} <span class="sn"></span></h2><div class="slist"></div></section>
+      <button class="rolebtn" data-a="role" hidden></button>
       <section class="wait" hidden><p>${D.text.wait}<span class="dots"></span></p></section>
       <section class="settings"><div class="row games" hidden>${Object.entries(games).map(([id, g]) => `<button data-a="game" data-g="${id}">${g.name}</button>`).join("")}</div><span class="rule"></span>
         <div class="row opts" hidden></div>
@@ -46,6 +48,7 @@ export function createLobby(el, app) {
     else if (a === "game") app.net.host("setgame", { action: b.dataset.g });
     else if (a === "opt") app.net.host("setopt", { key: b.dataset.k, action: b.dataset.v });
     else if (a === "draw") app.net.host("draw");
+    else if (a === "role") app.net.setRole(b.dataset.to);
     else if (a === "kick") app.net.host("kick", { pid: b.dataset.pid });
   });
   $(".base").value = store.get(baseKey) || "";
@@ -69,11 +72,24 @@ export function createLobby(el, app) {
     // 画面が裏の人・切断中の人は、抽選では席に座らない(サーバーも同じ判定)
     const idle = players.filter((p) => dg.get(p.pid) && ["hidden", "away"].includes(dg.get(p.pid).kind)).length;
     const seat = host ? players.length - idle : players.length;
-    $(".plist").innerHTML = s.people.map((p) => `
+    const row = (p) => `
       <div class="pl ${seen.has(p.pid) ? "" : "pop-in"} ${p.conn === "away" ? "away" : ""} ${dg.get(p.pid)?.kind === "hidden" ? "hid" : ""} ${p.pid === s.you?.pid ? "me" : ""}" ${dg.get(p.pid)?.cause ? `title="${esc(dg.get(p.pid).cause)}"` : ""}>
         ${dot(p)}<span class="nm">${esc(p.name)}</span>${p.bot ? '<i class="bot">BOT</i>' : ""}${p.pid === s.hostPid ? '<i class="host">ホスト</i>' : ""}${dg.has(p.pid) && !p.bot && dg.get(p.pid).kind !== "watching" ? `<i class="lkst ${dg.get(p.pid).kind}">${esc(dg.get(p.pid).label)}${p.role === "player" && dg.get(p.pid).kind !== "unknown" ? ` · ${D.diag.out}` : ""}</i>` : ""}
         ${host && p.pid !== s.you.pid ? `<button class="x" data-a="kick" data-pid="${p.pid}" aria-label="外す">×</button>` : ""}
-      </div>`).join("");
+      </div>`;
+    $(".plist").innerHTML = players.map(row).join("");
+    const specs = s.people.filter((p) => p.role === "spectator");
+    $(".sn").textContent = `(${specs.length}人)`;
+    $(".slist").innerHTML = specs.map(row).join("") || `<span class="small">${D.text.roles.noSpectators}</span>`;
+    // 自分の役の切り替え(ロビーだけ。参加者が上限なら観戦者→参加者は押せない)
+    const me = s.you, rb = $(".rolebtn"), R = D.text.roles, full = players.filter((p) => p.role === "player").length >= s.settings.maxPlayers;
+    rb.hidden = !me || s.phase !== "lobby";
+    if (me) {
+      const toSpec = me.role !== "spectator";
+      rb.dataset.to = toSpec ? "spectator" : "player";
+      rb.textContent = toSpec ? R.toSpectator : full ? R.full(s.settings.maxPlayers) : R.toPlayer;
+      rb.disabled = !toSpec && full;
+    }
     if (!first && s.people.some((p) => !seen.has(p.pid))) sfx.play("join");
     s.people.forEach((p) => seen.add(p.pid)); first = false;
     const g = $(".go"); g.disabled = seat < 2; g.textContent = seat < 2 ? (idle ? `席に着ける人が足りません(裏・切断 ${idle}人)` : "2人以上で始められます") : `組み合わせを決める(${seat}人${idle ? ` · 裏・切断 ${idle}人は外れます` : ""})`;
