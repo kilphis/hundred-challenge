@@ -40,13 +40,21 @@
 .m10-reveal span { color: var(--sub); font-size: 13px; } .m10-reveal code { font: 800 clamp(18px, 5.6vw, 26px)/1.3 var(--font); color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; }
 .m10-reveal.lose code { opacity: .6; }
 .m10[data-status="revealing"] .m10-cards { visibility: hidden; }
+/* 勝った側の「10」は、ぽんと出て少し止まり、上の相手へ飛んでいく。相手の行は当たって揺れる(動きを減らす設定では出しっぱなし) */
+.m10-reveal.mine b { animation: m10fly .55s 1.3s cubic-bezier(.5, 0, .9, .5) forwards; }
+.m10-reveal.lose b { animation: m10drop .5s both; }
+.m10[data-hit="1"] .m10-opp { animation: m10hit .6s 1.8s; }
 
 @keyframes m10pop { 0% { transform: scale(.3); } 60% { transform: scale(1.5); } 100% { transform: scale(1); } }
 @keyframes m10new { 0% { transform: scale(.2); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes m10fly { to { transform: translateY(-46vh) scale(.25); opacity: 0; } }
+@keyframes m10drop { from { transform: translateY(-40px); opacity: 0; } }
+@keyframes m10hit { 20% { transform: translateX(-10px); background: #ffe1e1; } 40% { transform: translateX(10px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(4px); } }
 @keyframes m10in { from { transform: scale(.6); opacity: 0; } }
 
 /* 観戦ペイン: 札は押せず小さく。操作欄は GameView 側で隠す */
 .watch-pane .m10 { padding: 0; gap: 4px; } .watch-pane .m10-cards { height: 56px; } .watch-pane .m10-card { min-height: 44px; min-width: 40px; font-size: 24px !important; border-radius: 12px; }
 .watch-pane .m10-stage { flex: none; } .watch-pane .m10-reveal { position: static; animation: none; padding: 4px; } .watch-pane .m10[data-status="revealing"] .m10-cards { display: none; } .watch-pane .m10-reveal b { font-size: 32px; }
 .lobby .games { gap: 8px; } .lobby .games button.on { border-color: var(--accent); background: #fff0e6; color: #3a3350; font-weight: 800; }
+.m10 code { font-family: inherit; font-weight: 800; }
 .calm .m10 *, .calm .m10-reveal { animation: none !important; transition: none !important; }

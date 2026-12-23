@@ -44,6 +44,8 @@ export function createMake10() {
     tick();
   }
 
+  /** 中身が変わったときだけ書き換える(書き換えると CSS のアニメーションが最初からやり直しになる) */
+  const setHtml = (node, html) => { if (node.dataset.h !== html) { node.dataset.h = html; node.innerHTML = html; } };
   const myIdx = () => (ctx.side ? idxOf(ctx.side) : 0);
   const cards = () => (v ? replay(v.nums, merges) ?? v.nums.map((n) => ({ n, d: 1 })) : []);
   const canAct = () => !!(v && ctx.side && v.status === "playing" && !v.paused && !pending && !v.passed?.[myIdx()]);
@@ -101,15 +103,15 @@ export function createMake10() {
     el.querySelector(".m10").dataset.status = v.status;
     // 相手の進み具合(観戦は両方)。式・途中の数は届かない。合体した回数だけ
     const sides = side ? [other(side)] : ["a", "b"];
-    $(".m10-opps").innerHTML = sides.map((s) => {
+    setHtml($(".m10-opps"), sides.map((s) => {
       const i = idxOf(s), st = v.passed?.[i] ? TX.passed : rev ? "" : TX.thinking;
       const score = v.need > 1 && v.wins ? `<b class="sc">${v.wins[i]}</b>` : "";
       return `<div class="m10-opp">${chip(players[s])}${dots(v.progress[i], v.progress[i] > old[i])}<span class="st">${st}</span>${score}</div>`;
-    }).join("");
+    }).join(""));
     // 札
     const cs = cards(), acting = canAct();
     $(".m10-cards").dataset.count = cs.length;
-    $(".m10-cards").innerHTML = cs.map((f, i) => cardHtml(f, i, cs.length, acting)).join("");
+    setHtml($(".m10-cards"), cs.map((f, i) => cardHtml(f, i, cs.length, acting)).join(""));
     popLast = false;
     // 選びかけの式
     const L = sel.nums[0] != null ? show(cs[sel.nums[0]]) : "?", R = sel.nums[1] != null ? show(cs[sel.nums[1]]) : "?";
@@ -133,12 +135,13 @@ export function createMake10() {
   function renderReveal(rev, side, players) {
     const box = $(".m10-reveal");
     box.hidden = !rev;
-    if (!rev) return;
+    if (!rev) { el.querySelector(".m10").dataset.hit = "0"; return; }
     const r = v.result, mineWon = side && r === side, timeout = r === "timeout";
     const who = timeout ? "" : players[r]?.name ?? r.toUpperCase();
     const big = timeout ? TX.timeout : side ? (mineWon ? "10!" : TX.missed) : `${who} が 10!`;
-    box.className = `m10-reveal ${timeout ? "timeout" : side ? (mineWon ? "win" : "lose") : "win"}`;
-    box.innerHTML = `<b>${big}</b><span>${timeout ? "答えの一例" : side && !mineWon ? `${who} の式` : ""}</span><code>${v.expr ?? ""} = 10</code>`;
+    box.className = `m10-reveal ${timeout ? "timeout" : side ? (mineWon ? "win mine" : "lose") : "win"}`;
+    el.querySelector(".m10").dataset.hit = mineWon ? "1" : "0"; // 勝ったら 10 が上の相手へ飛び、相手の行が揺れる
+    setHtml(box, `<b>${big}</b><span>${timeout ? "答えの一例" : side && !mineWon ? `${who} の式` : ""}</span><code>${v.expr ?? ""} = 10</code>`);
   }
 
   function drawBar() {
