@@ -98,4 +98,6 @@ tags: [100日チャレンジ]
 > - [x] Day 86 [[70_hundred_challenge/86_sparrow_flight/okimochi|86_sparrow_flight]] — スズメの飛行(自分がスズメになって東京駅の上を飛ぶ。羽ばたきのリズムで飛び方が変わる。TypeScript + three.js + PLATEAU)
 > - [x] Day 87 [[70_hundred_challenge/87_sparrow_dot/okimochi|87_sparrow_dot]] — ドット絵のスズメ(WASD で飛ばす。Python + pygame-ce)
 > - [x] Day 88 [[70_hundred_challenge/88_shogi_host/okimochi|88_shogi_host]] — 将棋ホスト(自分がホストになって友人と将棋を指す。Rust + axum + WebSocket)
-> - [ ] Day 89 [[70_hundred_challenge/89/okimochi|89]] — 89
+> - [ ] Day 89 [[70_hundred_challenge/89_futari_haori/okimochi|89_futari_haori]] — 二人羽織の作文(AI と交互に物語を書く。案は3つ出て、自分の文を挟まないと次が出ない。Python + Textual + Ollama)
+> - [x] Day 90 [[70_hundred_challenge/90_tournament/okimochi|90_tournament]] — トーナメント表(自分がホストになって友人とトーナメントを開く。じゃんけん・メイクテン・単語クイズ。Gleam + WebSocket)
+> - [ ] Day 91 [[70_hundred_challenge/91/okimochi|91]] — 91

@@ -92,6 +92,8 @@
 | 86 | スズメの飛行(自分がスズメになって東京駅の上を飛ぶ。羽ばたきのリズムで飛び方が変わる。TypeScript + three.js + PLATEAU)| `cd 86_sparrow_flight/3d && ./run.sh` | 84 |
 | 87 | ドット絵のスズメ(WASD で飛ばす。Python + pygame-ce)| `cd 87_sparrow_dot && ./run.sh` | 85 |
 | 88 | 将棋ホスト(自分がホストになって友人と将棋を指す。Rust + axum + WebSocket)| `cd 88_shogi_host && ./run.sh` | 86 |
+| 89 | 二人羽織の作文(AI と交互に物語を書く。案は3つ出て、自分の文を挟まないと次が出ない。Python + Textual + Ollama)| `cd 89_futari_haori && ./run.sh` | 87 |
+| 90 | トーナメント表(自分がホストになって友人とトーナメントを開く。じゃんけん・メイクテン・単語クイズ。Gleam + WebSocket)| `cd 90_tournament && ./run.sh` | 88 |
 
 ブラウザで動く日は表のリンクから遊べる(GitHub Pages)。
 

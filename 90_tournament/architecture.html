@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>勝ちのぼり — 勝負の足しやすさ診断(構造の説明)</title>
+<style>
+:root{
+  --bg:#f7f6fb;--ink:#2b2840;--mute:#6b6785;--line:#e3dff0;--card:#fff;--acc:#6b57e0;
+  --comm-bg:#dcedff;--comm-bd:#4a8fe0;
+  --state-bg:#ffe8d0;--state-bd:#ee8a1f;
+  --pure-bg:#dff4e6;--pure-bd:#3aa468;
+  --reg-bg:#fff3bd;--reg-bd:#cf9f00;
+  --part-bg:#ebe3ff;--part-bd:#7a62e6;
+  --ui-bg:#d6f3ef;--ui-bd:#1da093;
+  --dev-bg:#eceff3;--dev-bd:#8a93a4;
+  --doc-bg:#f1efe9;--doc-bd:#a79f8c;
+  --contract-bg:#fde0ee;--contract-bd:#d6498a;
+  --bad:#d93f4f;--good:#2a9d63;--warn:#b87800;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px 90px}
+h1{font-size:26px;line-height:1.4;margin:28px 0 6px}
+h2{font-size:21px;margin:48px 0 12px;padding:6px 0 6px 12px;border-left:6px solid var(--acc);background:linear-gradient(90deg,#ece8ff,transparent)}
+h3{font-size:17px;margin:26px 0 8px}
+p{margin:8px 0}
+code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+code{background:#efecfa;border-radius:4px;padding:1px 5px;font-size:.88em;word-break:break-all}
+a{color:var(--acc)}
+.lead{color:var(--mute);margin:0 0 14px}
+nav.toc{position:sticky;top:0;z-index:10;background:#f7f6fbee;backdrop-filter:blur(4px);margin:0 -16px;padding:8px 16px;border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;white-space:nowrap}
+nav.toc a{font-size:13px;text-decoration:none;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:99px;padding:2px 11px}
+.meta{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0;font-size:14.5px}
+.meta dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:3px 14px}
+.meta dt{color:var(--mute);font-weight:600}
+.meta dd{margin:0}
+.alert{border:2px solid #f0b429;background:#fff8e1;border-radius:12px;padding:10px 16px;margin:12px 0;font-size:14.5px}
+.alert b{color:#8a5a00}
+.tag{display:inline-block;font-size:11.5px;font-weight:700;border-radius:5px;padding:0 6px;margin:0 3px;vertical-align:1px;white-space:nowrap}
+.tag.fact{background:#dff4e8;color:#17703f}
+.tag.guess{background:#ffecc7;color:#8a5a00}
+.chip{display:inline-block;font-size:12px;border-radius:99px;padding:0 9px;border:1px solid;white-space:nowrap;line-height:1.6}
+.chip.comm{background:var(--comm-bg);border-color:var(--comm-bd)}
+.chip.state{background:var(--state-bg);border-color:var(--state-bd)}
+.chip.pure{background:var(--pure-bg);border-color:var(--pure-bd)}
+.chip.reg{background:var(--reg-bg);border-color:var(--reg-bd)}
+.chip.part{background:var(--part-bg);border-color:var(--part-bd)}
+.chip.ui{background:var(--ui-bg);border-color:var(--ui-bd)}
+.chip.dev{background:var(--dev-bg);border-color:var(--dev-bd)}
+.chip.doc{background:var(--doc-bg);border-color:var(--doc-bd)}
+.chip.contract{background:var(--contract-bg);border-color:var(--contract-bd)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 8px;margin:8px 0 12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin:14px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.card .num{font-size:44px;font-weight:800;line-height:1.1;color:var(--acc)}
+.card .num small{font-size:15px;font-weight:600;color:var(--mute);margin-left:4px}
+.card h4{margin:2px 0 4px;font-size:15px}
+.card p{font-size:14px;color:#46425f;margin:4px 0}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:720px){.cols{grid-template-columns:1fr}.meta dl{grid-template-columns:1fr}h1{font-size:22px}}
+.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 16px}
+.box.good{border-left:6px solid var(--good)}
+.box.bad{border-left:6px solid var(--bad)}
+.box h4{margin:2px 0 6px;font-size:15px}
+.box ul{margin:4px 0 4px;padding-left:20px;font-size:14.5px}
+.box li{margin:3px 0}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px}
+.scroll.plain{border:none;background:none;padding:0}
+svg{display:block;width:100%;height:auto}
+.svgbox{min-width:760px}
+table.t{border-collapse:collapse;width:100%;font-size:14px;min-width:620px}
+table.t th{background:#f0edf9;text-align:left;font-weight:700;padding:6px 9px;border-bottom:2px solid var(--line);white-space:nowrap}
+table.t td{padding:6px 9px;border-bottom:1px solid #eeeaf6;vertical-align:top}
+table.t td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.t td.c{text-align:center;white-space:nowrap}
+table.t tr.sum td{font-weight:700;background:#faf8ff}
+td.no{color:var(--good);font-weight:700}
+td.yes{color:var(--bad);font-weight:700}
+td.mid{color:var(--warn);font-weight:700}
+details{background:#fff;border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:2px 14px}
+details>summary{cursor:pointer;font-weight:700;padding:8px 0;list-style:none}
+details>summary::before{content:"▸ ";color:var(--acc)}
+details[open]>summary::before{content:"▾ "}
+details .scroll{border:none;padding:0;margin-bottom:10px}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.filters button,.cmd button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:1px 12px;cursor:pointer;color:var(--ink)}
+.filters button.off{opacity:.35;text-decoration:line-through}
+.cmd{position:relative;margin:8px 0 14px}
+.cmd .why{font-size:13.5px;color:var(--mute);margin:0 0 3px}
+.cmd pre{margin:0;background:#2b2840;color:#f2efff;border-radius:10px;padding:10px 74px 10px 14px;overflow-x:auto;font-size:13px;line-height:1.55;white-space:pre}
+.cmd button{position:absolute;right:8px;bottom:9px;background:#4a4470;color:#fff;border-color:#4a4470}
+.bars{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.bar{display:flex;height:30px;border-radius:8px;overflow:hidden;margin:4px 0 2px;border:1px solid #d9d4ea}
+.bar span{display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden}
+.bar .s-new{background:var(--part-bg);color:#4a3aa8}
+.bar .s-must{background:#ffe27a;color:#6b4e00}
+.bar .s-once{background:repeating-linear-gradient(45deg,#e4e1ec,#e4e1ec 6px,#d5d1e3 6px,#d5d1e3 12px);color:#4b4766}
+.bar .s-opt{background:#fff;color:#5a5675}
+.barlabel{font-size:13.5px;font-weight:700;margin-top:10px}
+.barlabel small{font-weight:400;color:var(--mute)}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;margin-top:8px;color:var(--mute)}
+.key i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-3px;margin-right:4px;border:1px solid #d9d4ea}
+.plug{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:820px){.plug{grid-template-columns:1fr}}
+.plug .col{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.plug h4{margin:2px 0 6px;font-size:14px}
+.plug .f{display:block;font-size:13px;border-radius:8px;padding:3px 9px;margin:5px 0;border:1.5px solid}
+.plug .f.new{background:var(--part-bg);border-color:var(--part-bd)}
+.plug .f.must{background:#fff3c4;border-color:#d9a900;font-weight:700}
+.plug .f.opt{background:#fff;border:1.5px dashed #aaa5c0;color:#46425f}
+.plug .f small{display:block;font-weight:400;color:#5a5675}
+/* svg parts */
+svg text{font-family:inherit}
+svg .tt{font-size:15px;font-weight:700;fill:#2b2840}
+svg .ss{font-size:12px;fill:#4f4b69}
+svg .lb{font-size:12.5px;fill:#3a3556}
+svg .mu{font-size:12px;fill:#7a7695}
+svg rect.b{stroke-width:1.6}
+svg .s-ui{fill:var(--ui-bg);stroke:var(--ui-bd)}
+svg .s-comm{fill:var(--comm-bg);stroke:var(--comm-bd)}
+svg .s-state{fill:var(--state-bg);stroke:var(--state-bd)}
+svg .s-pure{fill:var(--pure-bg);stroke:var(--pure-bd)}
+svg .s-reg{fill:var(--reg-bg);stroke:var(--reg-bd)}
+svg .s-part{fill:var(--part-bg);stroke:var(--part-bd)}
+svg .s-dev{fill:var(--dev-bg);stroke:var(--dev-bd)}
+svg .s-contract{fill:var(--contract-bg);stroke:var(--contract-bd)}
+svg .s-ghost{fill:#fff;stroke:#8a7fd0;stroke-dasharray:6 4}
+svg .s-grp{fill:#fbfaff;stroke:#cfc9e6;stroke-dasharray:7 5}
+svg .s-pgrp{fill:#effaf2;stroke:#9fd5b5}
+svg .ln{stroke:#5a5675;stroke-width:1.6;fill:none}
+svg .ln.blue{stroke:#2f78d0}
+svg .ln.green{stroke:#2a8a57}
+svg .ln.amber{stroke:#c08a00}
+svg .ln.dash{stroke-dasharray:5 4}
+svg .ln.faint{stroke:#b9b4d0;stroke-width:1.2}
+svg .life{stroke:#cfc9e6;stroke-width:1.5;stroke-dasharray:4 5}
+svg .badge{fill:#ffd23f;stroke:#b38900}
+svg .badge-t{font-size:12px;font-weight:800;fill:#4a3600}
+svg .num{fill:#6b57e0}
+svg .num-t{font-size:12px;font-weight:800;fill:#fff}
+footer{margin-top:50px;color:var(--mute);font-size:13px;border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>勝ちのぼり — 勝負の足しやすさ診断</h1>
+<p class="lead">ファイル構造と部品の関係を説明するページ。目的は「勝負の内容をどんどん足していく設計に耐えるか」を、読む人が自分で判断すること。褒める資料ではなく、数えられる事実と弱いところを並べる。</p>
+
+<div class="meta"><dl>
+  <dt>調べた時刻</dt><dd>2026-12-23 13:34〜13:50(JST)。実コードを <code>grep</code> / <code>sed</code> / <code>git log</code> / 過去の編集記録で確認した。</dd>
+  <dt>版</dt><dd>git HEAD <code>36e69d6</code>(12:54)+ 未 commit の変更あり(<code>src/make10.gleam</code> <code>src/make10_view.gleam</code> <code>src/make10_logic.gleam</code> <code>src/defs.gleam</code> <code>PROTOCOL.md</code> <code>design_make10.md</code>)。</dd>
+  <dt>行番号</dt><dd>すべて上の時点のもの。ファイル名は <code>src/…</code> <code>web/…</code> の相対表記。</dd>
+  <dt>実行していないこと</dt><dd><code>gleam test</code> / <code>node --test</code> / <code>tools/sim.mjs</code> / 画面の起動。別セッションがビルドしている最中なので、読むだけにした。</dd>
+</dl></div>
+<div class="alert"><b>make10 は作業中。</b>別のセッションが、メイクテンの対戦場面(魔法使い)・難易度の段階・HP 制・別々の問題を作り変えている最中。<code>make10</code> まわりの行番号と行数は、このページを開く頃にはずれている前提で読むこと。<code>web/games/make10_scene.js</code> はこの時点ではまだ無い(<code>web/games/make10.js:49</code> が動的 import で待っている)。単語クイズの設計書 <code>design_wordquiz.md</code> もこの時点では無い。</div>
+
+<p>読み方:<span class="tag fact">事実</span>はコード・commit・編集記録で確かめたこと。<span class="tag guess">推測</span>は私の見立て(確かめていない)。「部品」= 1つの勝負(じゃんけん・メイクテン)、「基盤」= 部品を呼ぶ側(トーナメント進行・通信・表)、「登録所」= <code>src/games.gleam</code> と <code>web/games/index.js</code>。「部品の外」= 部品と登録所のどちらでもないところ。</p>
+
+<nav class="toc">
+  <a href="#s1">1 結論</a><a href="#s2">2 全体図</a><a href="#s3">3 ファイル地図</a><a href="#s4">4 import の向き</a><a href="#s5">5 試合1回の時間軸</a><a href="#s6">6 ミニゲームの契約</a><a href="#s7">7 足すとき触るもの</a><a href="#s8">8 結合度の診断</a><a href="#s9">9 拡張の型</a><a href="#s10">10 確認の仕方</a><a href="#s11">11 限界</a>
+</nav>
+
+<!-- ============================ 1 ============================ -->
+<h2 id="s1">1. 結論(数字で)</h2>
+<div class="box" style="margin:10px 0"><b>ファイル数で言うと</b>:メイクテンを足したときは 30本のうち 12本(4割)が新規の部品、18本(6割)が既存への追記・書き換え。その18本のうち 7本は1回きりの作業なので、除くと 23本中 12本(約5割)が部品の追加。3本目は、動かすだけなら 5本中 3本(6割)が新規で、既存は登録所2本の追記だけ。メイクテンと同じ丁寧さ(偽サーバー・検査・文書つき)にすると 18本中 10本(約5.5割)が既存への追記。後ろの2つは<span class="tag guess">推測</span>。</div>
+<div class="cards">
+  <div class="card"><h4>足すとき、必ず触る既存ファイル</h4><div class="num">2<small>本</small></div>
+    <p><code>src/games.gleam</code>(1ファイルの <b>14か所</b>)と <code>web/games/index.js</code>(1エントリ)。動かすだけなら、ほかは新しいファイルを置くだけ。偽サーバー・検査・文書まで揃えるなら、さらに最大8本の既存ファイルに追記する(7章)。<span class="tag fact">事実</span>(登録所の構造)</p>
+    <p>3本目の最小構成は新規3+既存2 = 5ファイル。<span class="tag guess">推測</span></p></div>
+  <div class="card"><h4>2本目(メイクテン)を足したとき触った既存ファイル</h4><div class="num">18<small>本(新規12本)</small></div>
+    <p>うち <b>7本</b>は、ゲームを選ぶ仕組みを作る・じゃんけん専用に書いてあったところを直す、1回きりの作業。<span class="tag fact">事実</span>(編集記録)</p>
+    <p>3本目で同じ7本を触る必要はないと見える。<span class="tag guess">推測</span></p></div>
+  <div class="card"><h4>部品の外にある、ゲーム id の文字列</h4><div class="num">16<small>行</small></div>
+    <p>本番コード <b>3</b>(<code>src/room.gleam:92</code>、<code>web/defs.js</code> の2か所)・偽サーバー <b>5</b>・検査ツール <b>8</b>。基盤の中核(flow / clock / view / room_actor / proto / web / registry)は <b>0</b>。<span class="tag fact">事実</span>(<code>grep</code>)</p></div>
+</div>
+
+<div class="cols">
+  <div class="box good"><h4>こう見える(強いところ)<span class="tag guess">推測</span></h4>
+    <ul>
+      <li>基盤は部品の中身を知らない。部品を呼ぶ入口は <code>games.gleam</code> の1本だけ(根拠: 4章の import 表)。</li>
+      <li>ロビーのゲーム選択・規則の行・結果の履歴の行は、画面側の登録簿 <code>games</code> から自動で作られる(<code>web/screens/lobby.js:26,55</code>、<code>result_pane.js:23</code>)。</li>
+      <li>ゲームを足す「本番の作業」は、新規ファイル+登録所2か所に収まっている。</li>
+    </ul></div>
+  <div class="box bad"><h4>こう見える(弱いところ・効きの大きい順)<span class="tag guess">推測</span></h4>
+    <ul>
+      <li><b>偽サーバーと検査ツールが、ゲームの数だけ <code>if</code> で伸びる形</b>(<code>web/mock_net.js</code> 10か所、<code>tools/sim.mjs</code> 8行)。登録の口が無く、足すたびに手で書き足す。</li>
+      <li><b>データと設定を部品に渡す口が契約に無い</b>(<code>games.init(id, seed, now)</code>。ロビーの設定は <code>setgame</code> の id だけ)。単語クイズの出題データ・範囲で当たる。</li>
+      <li><b>登録所 <code>games.gleam</code> の14か所のうち3つは文字列の <code>_ -&gt;</code> で rps に落ちる</b>ので、足し忘れてもコンパイルが通る(<code>:27 :34 :46</code>)。</li>
+    </ul></div>
+</div>
+
+<h3>触るファイル数の比較</h3>
+<div class="bars">
+  <div class="barlabel">メイクテンを足したとき(実績・30本) <small>commit 721485f〜127ad1f と編集記録から</small></div>
+  <div class="bar"><span class="s-new" style="width:40%">新規 12</span><span class="s-must" style="width:6.67%">2</span><span class="s-once" style="width:23.33%">1回きり 7</span><span class="s-opt" style="width:30%">その他の既存 9</span></div>
+  <div class="barlabel">3本目・最小(単語クイズなど。推測・5本)</div>
+  <div class="bar"><span class="s-new" style="width:10%">3</span><span class="s-must" style="width:6.67%">2</span></div>
+  <div class="barlabel">3本目・メイクテンと同じ丁寧さ(推測・18本)</div>
+  <div class="bar"><span class="s-new" style="width:26.67%">新規 8</span><span class="s-must" style="width:6.67%">2</span><span class="s-opt" style="width:26.67%">任意の既存 8</span></div>
+  <div class="key"><span><i style="background:var(--part-bg)"></i>新規ファイル</span><span><i style="background:#ffe27a"></i>既存・必ず触る</span><span><i style="background:repeating-linear-gradient(45deg,#e4e1ec,#e4e1ec 4px,#d5d1e3 4px,#d5d1e3 8px)"></i>既存・2本目だけの一般化</span><span><i style="background:#fff"></i>既存・場合により(置き場・偽サーバー・検査・文書)</span></div>
+</div>
+<p style="font-size:14px;color:var(--mute)">棒の長さは同じ縮尺(30本 = 全幅)。3本目の数字は、2本目で触った箇所のうち「ゲームごとに繰り返す性質のもの」だけを数えた見積もりで、実測ではない。内訳は7章。</p>
+
+<!-- ============================ 2 ============================ -->
+<h2 id="s2">2. 全体図</h2>
+<p>ブラウザ ⇄ サーバー(1部屋 = 1アクター)⇄ 純関数の進行 ⇄ 登録所 ⇄ 部品。黄色い印が「ゲームを足すとき必ず触る場所」。</p>
+<div class="legend">
+  <span class="chip ui">画面</span><span class="chip comm">通信</span><span class="chip state">状態を持つ(OTP アクター)</span><span class="chip pure">純関数(基盤)</span><span class="chip reg">登録所</span><span class="chip part">ゲーム部品</span><span class="chip dev">開発用・出力</span>
+</div>
+<div class="scroll"><div class="svgbox">
+<svg viewBox="0 0 980 660" role="img" aria-label="全体図: ブラウザ、サーバー、部屋アクター、純関数、登録所、部品">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5a5675"/></marker>
+    <marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2f78d0"/></marker>
+    <marker id="aha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c08a00"/></marker>
+    <marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2a8a57"/></marker>
+  </defs>
+
+  <!-- browser -->
+  <rect class="b s-ui" x="20" y="12" width="940" height="130" rx="12"/>
+  <text class="tt" x="36" y="36">ブラウザ(画面)  web/ — 素の JS + SVG・ビルド無し</text>
+  <rect class="b s-ui" x="36" y="50" width="168" height="80" rx="8" style="fill:#eefbf9"/><text class="tt" x="46" y="73">net.js</text><text class="ss" x="46" y="93">WebSocket・再接続</text><text class="ss" x="46" y="110">再送(outbox)</text>
+  <rect class="b s-ui" x="214" y="50" width="168" height="80" rx="8" style="fill:#eefbf9"/><text class="tt" x="224" y="73">app.js</text><text class="ss" x="224" y="93">state の保管</text><text class="ss" x="224" y="110">演出キューの配線</text>
+  <rect class="b s-ui" x="392" y="50" width="168" height="80" rx="8" style="fill:#eefbf9"/><text class="tt" x="402" y="73">cues · cue_scenes</text><text class="ss" x="402" y="93">cue を順に再生</text><text class="ss" x="402" y="110">場面は 11 種</text>
+  <rect class="b s-ui" x="570" y="50" width="178" height="80" rx="8" style="fill:#eefbf9"/><text class="tt" x="580" y="73">screens/*</text><text class="ss" x="580" y="93">lobby・board・match_pane</text><text class="ss" x="580" y="110">watch_pane・result_pane</text>
+  <rect class="b s-part" x="758" y="50" width="186" height="80" rx="8"/><text class="tt" x="768" y="73">games/index.js</text><text class="ss" x="768" y="93">登録簿 + rps.js / make10.js</text><text class="ss" x="768" y="110">GameView(mount/update)</text>
+  <circle class="badge" cx="930" cy="62" r="11"/><text class="badge-t" x="930" y="66" text-anchor="middle">②</text>
+
+  <!-- arrows -->
+  <line class="ln blue" x1="250" y1="144" x2="250" y2="206" marker-end="url(#ahb)"/>
+  <text class="lb" x="262" y="168">hi · hb · in · host · claim · follow</text>
+  <text class="mu" x="262" y="186">WebSocket(JSON テキスト)</text>
+  <line class="ln blue" x1="700" y1="206" x2="700" y2="144" marker-end="url(#ahb)"/>
+  <text class="lb" x="712" y="168">hello · state · cue · err · anon</text>
+  <text class="mu" x="712" y="186">cue を先に、そのあと state</text>
+
+  <!-- server group -->
+  <rect class="b s-grp" x="20" y="208" width="940" height="442" rx="12"/>
+  <text class="tt" x="36" y="232">サーバー(Gleam + mist + OTP)  src/</text>
+
+  <rect class="b s-comm" x="36" y="246" width="262" height="56" rx="8"/><text class="tt" x="46" y="268">web.gleam</text><text class="ss" x="46" y="287">HTTP /api・WebSocket /ws・静的配信 web/</text>
+  <rect class="b s-state" x="312" y="246" width="232" height="56" rx="8"/><text class="tt" x="322" y="268">registry.gleam</text><text class="ss" x="322" y="287">部屋コード → 部屋アクター(上限20)</text>
+  <rect class="b s-comm" x="558" y="246" width="190" height="56" rx="8"/><text class="tt" x="568" y="268">proto.gleam</text><text class="ss" x="568" y="287">受信メッセージの読み取り</text>
+  <rect class="b s-comm" x="762" y="246" width="182" height="56" rx="8"/><text class="tt" x="772" y="268">tournament.gleam</text><text class="ss" x="772" y="287">起動(main)・スーパーバイザ</text>
+
+  <line class="ln" x1="167" y1="302" x2="167" y2="330" marker-end="url(#ah)"/><text class="mu" x="176" y="322">Client(text)</text>
+  <line class="ln" x1="428" y1="302" x2="428" y2="330" marker-end="url(#ah)"/><text class="mu" x="437" y="322">部屋を作る・探す</text>
+
+  <rect class="b s-state" x="36" y="330" width="640" height="64" rx="8"/>
+  <text class="tt" x="48" y="353">room_actor.gleam — 1部屋 = 1アクター(状態 Room を持つ唯一の所)</text>
+  <text class="ss" x="48" y="372">メッセージを1つずつ順に処理 ・ Tick(400ms ごと)で時間を進める</text>
+  <text class="ss" x="48" y="387">変化があれば、全員へ cue を先に・そのあと受け手ごとの state</text>
+  <rect class="b s-dev" x="700" y="338" width="244" height="48" rx="8"/><text class="tt" x="710" y="359">results/&lt;コード&gt;.json</text><text class="ss" x="710" y="377">優勝したとき、記録を保存</text>
+  <line class="ln" x1="676" y1="362" x2="700" y2="362" marker-end="url(#ah)"/>
+
+  <line class="ln green" x1="300" y1="394" x2="300" y2="424" marker-end="url(#ahg)"/>
+  <text class="mu" x="312" y="414">now を引数で渡して呼ぶ</text>
+
+  <rect class="b s-pgrp" x="36" y="424" width="908" height="106" rx="10"/>
+  <text class="tt" x="50" y="446">純関数の層 — Room を受け取って Room を返す。時刻 now・乱数 seed は引数</text>
+  <rect class="b s-pure" x="50" y="458" width="150" height="58" rx="8"/><text class="tt" x="60" y="479">flow</text><text class="ss" x="60" y="497">進行: 抽選・入力・決着</text>
+  <rect class="b s-pure" x="210" y="458" width="134" height="58" rx="8"/><text class="tt" x="220" y="479">clock</text><text class="ss" x="220" y="497">時間: ボット・切断</text>
+  <rect class="b s-pure" x="354" y="458" width="150" height="58" rx="8"/><text class="tt" x="364" y="479">view</text><text class="ss" x="364" y="497">送る JSON(後出し防止)</text>
+  <rect class="b s-pure" x="514" y="458" width="140" height="58" rx="8"/><text class="tt" x="524" y="479">room</text><text class="ss" x="524" y="497">Room 型・人・emit</text>
+  <rect class="b s-pure" x="664" y="458" width="130" height="58" rx="8"/><text class="tt" x="674" y="479">bracket</text><text class="ss" x="674" y="497">表の組み合わせ</text>
+  <rect class="b s-pure" x="804" y="458" width="128" height="58" rx="8"/><text class="tt" x="814" y="479">defs · rng · util</text><text class="ss" x="814" y="497">調整値・乱数・時計</text>
+
+  <line class="ln amber" x1="490" y1="530" x2="490" y2="554" marker-end="url(#aha)"/>
+  <text class="mu" x="502" y="548">id から Game を作る・Step を受け取る</text>
+
+  <rect class="b s-reg" x="36" y="554" width="908" height="48" rx="8"/>
+  <text class="tt" x="48" y="575">games.gleam — 登録所(Game 型 + 7つの case)</text>
+  <text class="ss" x="48" y="593">init · input · tick · pause · view · bot_move · bot_wait · log ← 基盤が部品を呼ぶ唯一の入口(<tspan>14か所</tspan>)</text>
+  <circle class="badge" cx="920" cy="578" r="11"/><text class="badge-t" x="920" y="582" text-anchor="middle">①</text>
+
+  <line class="ln amber" x1="150" y1="602" x2="150" y2="616" marker-end="url(#aha)"/>
+  <line class="ln amber" x1="470" y1="602" x2="470" y2="616" marker-end="url(#aha)"/>
+  <line class="ln amber dash" x1="815" y1="602" x2="815" y2="616" marker-end="url(#aha)"/>
+  <rect class="b s-part" x="36" y="616" width="236" height="30" rx="7"/><text class="lb" x="46" y="636">rps + rps_view(390行)</text>
+  <rect class="b s-part" x="282" y="616" width="400" height="30" rx="7"/><text class="lb" x="292" y="636">make10 + _view + _logic + frac + _tier(+表)(807行)</text>
+  <rect class="b s-ghost" x="692" y="616" width="252" height="30" rx="7"/><text class="lb" x="702" y="636">(次の勝負: 単語クイズ…)</text>
+</svg>
+</div></div>
+<p style="font-size:14px;color:var(--mute)">① 登録所 <code>src/games.gleam</code>、② 画面側の登録簿 <code>web/games/index.js</code>。この2か所が「足すとき必ず触る既存ファイル」。部品の行数は調べた時点のもの(make10 は変化中)。</p>
+
+<!-- ============================ 3 ============================ -->
+<h2 id="s3">3. ファイル地図</h2>
+<p>クリックで開く。右端の「ゲーム id」は、そのファイルがゲームの名前や固有の値を知っているか(<span style="color:var(--good);font-weight:700">×</span> = 知らない / <span style="color:var(--warn);font-weight:700">△</span> = 1〜数か所 / <span style="color:var(--bad);font-weight:700">○</span> = 知っていて当然・または固有ブロックを持つ)。</p>
+<div class="filters" id="filters">
+  <button data-f="comm"><span class="chip comm">通信</span></button>
+  <button data-f="state"><span class="chip state">状態</span></button>
+  <button data-f="pure"><span class="chip pure">純関数</span></button>
+  <button data-f="reg"><span class="chip reg">登録所</span></button>
+  <button data-f="contract"><span class="chip contract">契約</span></button>
+  <button data-f="part"><span class="chip part">部品</span></button>
+  <button data-f="ui"><span class="chip ui">画面</span></button>
+  <button data-f="dev"><span class="chip dev">開発用</span></button>
+  <button data-f="doc"><span class="chip doc">文書・設定</span></button>
+  <button id="openAll">すべて開く</button><button id="closeAll">すべて閉じる</button>
+</div>
+
+<details open><summary><code>src/</code> — サーバー(.gleam 24本 + .erl 1本)・3,400行</summary>
+<div class="scroll"><table class="t">
+<tr><th>ファイル</th><th>行</th><th>層</th><th>役割</th><th>ゲーム id</th></tr>
+<tr data-layer="comm"><td><code>tournament.gleam</code></td><td class="n">73</td><td><span class="chip comm">通信</span></td><td>起動(<code>main</code>)。環境変数 PORT / LAN / DEVELOP、部屋用スーパーバイザ、mist の起動</td><td class="c no">×</td></tr>
+<tr data-layer="comm"><td><code>web.gleam</code></td><td class="n">259</td><td><span class="chip comm">通信</span></td><td>HTTP(<code>/api/info</code> <code>/api/rooms</code>)・WebSocket(<code>/ws</code>)・<code>web/</code> の静的配信。部屋を作れるのはホストの PC だけ</td><td class="c no">×</td></tr>
+<tr data-layer="comm"><td><code>proto.gleam</code></td><td class="n">53</td><td><span class="chip comm">通信</span></td><td>画面→サーバーの6種(<code>hi hb in host claim follow</code>)を <code>Msg</code> に読む。<code>in</code> の <code>data</code> は <code>Dynamic</code> のまま通す</td><td class="c no">×</td></tr>
+<tr data-layer="state"><td><code>registry.gleam</code></td><td class="n">109</td><td><span class="chip state">状態</span></td><td>部屋コード → 部屋アクター。作成(上限 <code>max_rooms</code> = 20)・検索。部屋は落ちても再起動しない</td><td class="c no">×</td></tr>
+<tr data-layer="state"><td><code>room_actor.gleam</code></td><td class="n">325</td><td><span class="chip state">状態</span></td><td>1部屋 = 1アクター。<code>Attach/Detach/Client/Tick</code> を順に処理、<code>host</code> の op(draw rule setgame addbot rmbot kick again approve deny)、<code>broadcast</code>、優勝時の記録保存</td><td class="c no">×</td></tr>
+<tr data-layer="pure"><td><code>room.gleam</code></td><td class="n">218</td><td><span class="chip pure">純関数</span></td><td><code>Room</code> 型、人の出入り、<code>emit</code>(cue を積む)。<code>games: Dict(String, Game)</code> を持つ</td><td class="c mid">△ <code>:92</code></td></tr>
+<tr data-layer="pure"><td><code>flow.gleam</code></td><td class="n">303</td><td><span class="chip pure">純関数</span></td><td>進行: <code>draw</code> <code>start_round</code> <code>input</code> <code>apply_step</code> <code>finish_match</code> <code>rule</code> <code>set_game</code> <code>again</code> <code>add_bot</code></td><td class="c no">×</td></tr>
+<tr data-layer="pure"><td><code>clock.gleam</code></td><td class="n">147</td><td><span class="chip pure">純関数</span></td><td>時間: ボットの手・切断で停止・60秒で不戦敗・次のラウンドの開始</td><td class="c no">×</td></tr>
+<tr data-layer="pure"><td><code>view.gleam</code></td><td class="n">183</td><td><span class="chip pure">純関数</span></td><td>受け手ごとの <code>state</code> JSON・記録 JSON。後出し防止の出口は「ここと <code>games.view</code> だけ」(冒頭コメント)</td><td class="c no">×</td></tr>
+<tr data-layer="pure"><td><code>bracket.gleam</code></td><td class="n">228</td><td><span class="chip pure">純関数</span></td><td>表の組み合わせ・不戦勝・勝ち上がり・ラウンド名。<code>Match</code> は <code>a</code> と <code>b</code> の2人固定</td><td class="c no">×</td></tr>
+<tr data-layer="pure"><td><code>defs.gleam</code></td><td class="n">99</td><td><span class="chip pure">調整値</span></td><td>調整値。共通(<code>:1-24,41-46</code>)+じゃんけん(<code>:25-39,48-56</code>)+メイクテン(<code>:58-99</code>、約42行)が1ファイルに同居</td><td class="c yes">○ 固有ブロック</td></tr>
+<tr data-layer="pure"><td><code>rng.gleam</code> <code>util.gleam</code> <code>dict_util.gleam</code> <code>tournament_ffi.erl</code></td><td class="n">25 / 26 / 9 / 10</td><td><span class="chip pure">純関数</span></td><td>seed つき乱数・シャッフル / 時計・token・連番(FFI)/ 文字列ハッシュ</td><td class="c no">×</td></tr>
+<tr data-layer="contract"><td><code>minigame.gleam</code></td><td class="n">24</td><td><span class="chip contract">契約</span></td><td><b>型だけ</b>: <code>Cue</code> <code>Outcome</code> <code>Step</code> <code>BotPlan</code>。関数の形は定義されていない(慣習)</td><td class="c no">×</td></tr>
+<tr data-layer="reg"><td><code>games.gleam</code></td><td class="n">122</td><td><span class="chip reg">登録所</span></td><td><code>Game</code> 型(<code>RpsGame</code> <code>Make10Game</code>)と、部品を呼ぶ12の公開関数。<code>bot_wait</code> は部品ごとの判断をここに直書き</td><td class="c yes">○</td></tr>
+<tr data-layer="part"><td><code>rps.gleam</code> / <code>rps_view.gleam</code></td><td class="n">325 / 65</td><td><span class="chip part">部品</span></td><td>じゃんけん。<code>State</code> 17項目・<code>init input tick pause bot_move</code> / <code>view</code> <code>log_json</code></td><td class="c yes">○</td></tr>
+<tr data-layer="part"><td><code>make10.gleam</code> / <code>make10_view.gleam</code></td><td class="n">303 / 95</td><td><span class="chip part">部品</span></td><td>メイクテン。<code>State</code> 20項目。HP 制・別々の問題・時間切れ(<span class="tag guess">作業中</span>)</td><td class="c yes">○</td></tr>
+<tr data-layer="part"><td><code>make10_logic.gleam</code> / <code>frac.gleam</code></td><td class="n">155 / 56</td><td><span class="chip part">部品</span></td><td>合体の再生・解く・分数。JS 側にも同じ規則の写しがある(<code>web/games/make10_logic.js</code>)</td><td class="c yes">○</td></tr>
+<tr data-layer="part"><td><code>make10_tier.gleam</code> / <code>make10_tier_table.gleam</code></td><td class="n">144 / 54</td><td><span class="chip part">部品</span></td><td>難易度(解の数の段階)。表は <code>tools/gen_tiers.mjs --write</code> が書く<b>生成物</b></td><td class="c yes">○</td></tr>
+</table></div></details>
+
+<details open><summary><code>web/</code> — 画面(素の JS / SVG / CSS)・約2,700行(テスト別)</summary>
+<div class="scroll"><table class="t">
+<tr><th>ファイル</th><th>行</th><th>層</th><th>役割</th><th>ゲーム id</th></tr>
+<tr data-layer="ui"><td><code>index.html</code></td><td class="n">21</td><td><span class="chip ui">画面</span></td><td>本番の入口。<code>style_make10.css</code> を <code>:9</code> で link</td><td class="c mid">△</td></tr>
+<tr data-layer="ui"><td><code>app.js</code></td><td class="n">169</td><td><span class="chip ui">画面</span></td><td>画面の切り替え・state の保管・演出キューの配線。試合中のゲーム表示だけは state を保留せず即描く(<code>:60</code>)</td><td class="c no">×</td></tr>
+<tr data-layer="ui"><td><code>net.js</code> / <code>proto.js</code></td><td class="n">117 / 19</td><td><span class="chip ui">画面</span></td><td>WebSocket・再接続・再送・時計合わせ / サーバーの形→画面の形(side 0/1→a/b)</td><td class="c no">×</td></tr>
+<tr data-layer="ui"><td><code>cues.js</code> / <code>cue_scenes.js</code></td><td class="n">65 / 111</td><td><span class="chip ui">画面</span></td><td>演出キュー / 場面 11 種(draw roundStart matchStart reveal matchEnd advance bye champion away back forfeit)。<b>場面に無い type の cue は捨てる</b>(<code>cues.js:22</code>)</td><td class="c mid">△ <code>:67</code></td></tr>
+<tr data-layer="ui"><td><code>layout.js</code> / <code>bracket_view.js</code> / <code>bracket_fx.js</code></td><td class="n">89 / 292 / 103</td><td><span class="chip ui">画面</span></td><td>表の座標(純関数)/ 表の SVG 描画・カメラ / 表の上の演出部品</td><td class="c no">×</td></tr>
+<tr data-layer="ui"><td><code>screens/lobby.js</code></td><td class="n">72</td><td><span class="chip ui">画面</span></td><td>ロビー。ゲーム選択ボタンは <code>games</code> から自動生成(<code>:26</code>)</td><td class="c no">×</td></tr>
+<tr data-layer="ui"><td><code>screens/match_pane.js</code> / <code>watch_pane.js</code></td><td class="n">48 / 32</td><td><span class="chip ui">画面</span></td><td>対戦・観戦。<code>createGameSlot</code>(<code>match_pane.js:13</code>)が GameView を <code>mount/update/unmount</code> する唯一の所</td><td class="c no">×</td></tr>
+<tr data-layer="ui"><td><code>screens/board.js</code> / <code>result_pane.js</code> / <code>entry.js</code> / <code>anon.js</code></td><td class="n">121 / 31 / 47 / 25</td><td><span class="chip ui">画面</span></td><td>表・ホスト進行パネル / 結果(履歴の行は <code>gameOf(id).logLine</code>)/ 入口 / 名前なしの接続</td><td class="c no">×</td></tr>
+<tr data-layer="ui"><td><code>defs.js</code></td><td class="n">100</td><td><span class="chip ui">調整値</span></td><td>調整値(演出の長さ・色・文言)。<code>D.rps</code>(<code>:41</code>)と <code>D.make10</code>(<code>:50</code>)の固有ブロックが同居</td><td class="c yes">○ 固有ブロック</td></tr>
+<tr data-layer="ui"><td><code>settings.js</code> <code>config.js</code> <code>ui.js</code> <code>sfx.js</code></td><td class="n">20 / 3 / 19 / 63</td><td><span class="chip ui">画面</span></td><td>音・動きの設定 / 接続先 / 小さな道具 / 合成の効果音</td><td class="c no">×</td></tr>
+<tr data-layer="reg"><td><code>games/index.js</code></td><td class="n">23</td><td><span class="chip reg">登録所</span></td><td>画面側の登録簿 <code>{ name, create, normalize, ruleText, logLine }</code>。未知の id は rps に落ちる(<code>:23</code>)</td><td class="c yes">○</td></tr>
+<tr data-layer="part"><td><code>games/rps.js</code></td><td class="n">124</td><td><span class="chip part">部品</span></td><td>じゃんけんの GameView。CSS は共通の <code>style_play.css:74-95</code> の中</td><td class="c yes">○</td></tr>
+<tr data-layer="part"><td><code>games/make10.js</code> / <code>make10_logic.js</code> / <code>style_make10.css</code></td><td class="n">185 / 115 / 66</td><td><span class="chip part">部品</span></td><td>メイクテンの GameView・規則(サーバーと同じ式の写し)・専用 CSS</td><td class="c yes">○</td></tr>
+<tr data-layer="dev"><td><code>mock.html</code> / <code>mock_net.js</code></td><td class="n">41 / 182</td><td><span class="chip dev">開発用</span></td><td>サーバー無しで動く偽サーバー。<b>本物の進行を別に書き直している</b>(<code>mock_net.js:43-122</code> がじゃんけんの進行)</td><td class="c yes">○ 10か所</td></tr>
+<tr data-layer="dev"><td><code>mock_bracket.js</code> / <code>mock_make10.js</code></td><td class="n">51 / 86</td><td><span class="chip dev">開発用</span></td><td><code>bracket.gleam</code> の写し / メイクテンの偽進行</td><td class="c yes">○</td></tr>
+<tr data-layer="dev"><td><code>cues.html</code> / <code>gallery.js</code></td><td class="n">34 / 108</td><td><span class="chip dev">開発用</span></td><td>演出ギャラリー。場面を1つずつ単独で再生する(<code>gallery.js:52</code> に手の公開の見本)</td><td class="c mid">△</td></tr>
+<tr data-layer="doc"><td><code>style.css</code> / <code>style_play.css</code> / <code>test/*.mjs</code> / <code>package.json</code></td><td class="n">64 / 95 / 146 / 1</td><td><span class="chip doc">その他</span></td><td>共通 CSS(<code>.rps-*</code> を含む)/ 画面のテスト(表の座標・メイクテンの規則)</td><td class="c mid">△</td></tr>
+</table></div></details>
+
+<details><summary>テスト・ツール・文書・設定</summary>
+<div class="scroll"><table class="t">
+<tr><th>ファイル</th><th>行</th><th>層</th><th>役割</th></tr>
+<tr data-layer="dev"><td><code>test/flow_test.gleam</code></td><td class="n">162</td><td><span class="chip dev">開発用</span></td><td>進行の通し(ボットだけで優勝まで・同じ seed で同じ結果・切断→不戦敗)。<b>メイクテン用の同じテストが同じファイルに複製されている</b>(<code>:118-162</code>)</td></tr>
+<tr data-layer="dev"><td><code>test/tournament_test.gleam</code></td><td class="n">169</td><td><span class="chip dev">開発用</span></td><td>表(bracket)のテスト+じゃんけん4本(<code>:98-169</code>)</td></tr>
+<tr data-layer="dev"><td><code>test/make10_test.gleam</code> / <code>frac_test.gleam</code></td><td class="n">320 / 38</td><td><span class="chip dev">開発用</span></td><td>メイクテンの規則・判定・時間切れ・答えが出ないこと / 分数</td></tr>
+<tr data-layer="dev"><td><code>spec/make10_cases.json</code></td><td class="n">17</td><td><span class="chip dev">開発用</span></td><td>規則の表。Gleam と JS の<b>両方のテストが同じ表を読む</b>(写しのずれの検出)</td></tr>
+<tr data-layer="dev"><td><code>tools/sim.mjs</code></td><td class="n">132</td><td><span class="chip dev">開発用</span></td><td>本物のサーバーに人間役・ボットでつないで優勝まで通す検査。<code>--game make10</code> の分岐を持つ</td></tr>
+<tr data-layer="dev"><td><code>tools/gen_tiers.mjs</code></td><td class="n">110</td><td><span class="chip dev">開発用</span></td><td>難易度表の生成(<code>src/make10_tier_table.gleam</code> を書く)</td></tr>
+<tr data-layer="doc"><td><code>PROTOCOL.md</code></td><td class="n">172</td><td><span class="chip doc">文書</span></td><td>通信の約束。じゃんけんの節(<code>:103</code>)とメイクテンの節(<code>:123</code>)が別々</td></tr>
+<tr data-layer="doc"><td><code>design.md</code> / <code>design_make10.md</code></td><td class="n">376 / 286</td><td><span class="chip doc">文書</span></td><td>設計書。差し替え口の契約は <code>design.md</code> 第6章、メイクテンの当てはめは <code>design_make10.md</code> 第4・7・8章</td></tr>
+<tr data-layer="doc"><td><code>run.sh</code> <code>gleam.toml</code> <code>manifest.toml</code> <code>.gitignore</code> <code>CLAUDE.md</code></td><td class="n">—</td><td><span class="chip doc">設定</span></td><td>起動(<code>./run.sh</code>)・依存・ignore(<code>build/ results/ *.pdf data/</code>)・担当セッション向けの規則</td></tr>
+<tr data-layer="doc"><td><code>data/</code>(<code>.gitignore</code> 済み)</td><td class="n">—</td><td><span class="chip doc">その他</span></td><td>単語クイズ用の単語データ(<code>unit6_1.json</code>、配列の要素は <code>id word pos ipa def_en ja …</code>)と抽出スクリプトが作られ始めている。別セッションの作業</td></tr>
+</table></div></details>
+<p style="font-size:14px;color:var(--mute)">サーバー(<code>src/</code>)の内訳: 部品 1,197行(rps 390 + make10 系 807)・登録所と契約 146行・それ以外の基盤 2,057行。画面の部品は 576行(rps.js・make10 系・偽サーバーの make10・専用 CSS)。<span class="tag fact">事実</span>(<code>wc -l</code>)</p>
+
+<!-- ============================ 4 ============================ -->
+<h2 id="s4">4. import の向き</h2>
+<p>上から下へ依存する。<b>基盤 → 部品の import は <code>games.gleam</code> の1本だけ</b>(<code>import rps</code> <code>rps_view</code> <code>make10</code> <code>make10_view</code>)。部品 → 基盤は <code>defs</code> <code>minigame</code> <code>rng</code> <code>util</code> のみ。<span class="tag fact">事実</span>(<code>grep -n "^import" src/*.gleam</code>)</p>
+<div class="scroll"><div class="svgbox">
+<svg viewBox="0 0 980 470" role="img" aria-label="import の向き">
+  <defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9c97b6"/></marker>
+  <marker id="ah2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c08a00"/></marker></defs>
+  <!-- lines first -->
+  <g class="ln faint" marker-end="url(#ah2)">
+    <line x1="490" y1="54" x2="340" y2="84"/><line x1="490" y1="54" x2="640" y2="84"/>
+    <line x1="340" y1="124" x2="470" y2="154"/><line x1="640" y1="124" x2="530" y2="154"/>
+    <line x1="490" y1="194" x2="205" y2="224"/><line x1="490" y1="194" x2="355" y2="224"/><line x1="490" y1="194" x2="505" y2="224"/><line x1="490" y1="194" x2="655" y2="224"/><line x1="490" y1="194" x2="805" y2="224"/>
+    <line x1="205" y1="264" x2="400" y2="294"/><line x1="355" y1="264" x2="430" y2="294"/><line x1="505" y1="264" x2="470" y2="294"/><line x1="655" y1="264" x2="520" y2="294"/>
+    <line x1="205" y1="264" x2="685" y2="294"/><line x1="355" y1="264" x2="685" y2="294"/>
+  </g>
+  <g class="ln amber" style="stroke-width:2.6" marker-end="url(#ah2a)">
+    <line x1="350" y1="334" x2="225" y2="364"/><line x1="440" y1="334" x2="480" y2="364"/>
+  </g>
+  <g class="ln faint" marker-end="url(#ah2)">
+    <line x1="225" y1="404" x2="205" y2="434"/><line x1="225" y1="404" x2="355" y2="434"/><line x1="480" y1="404" x2="355" y2="434"/><line x1="480" y1="404" x2="505" y2="434"/><line x1="800" y1="404" x2="655" y2="434"/><line x1="800" y1="404" x2="505" y2="434"/>
+  </g>
+  <!-- boxes -->
+  <rect class="b s-comm" x="400" y="14" width="180" height="40" rx="8"/><text class="tt" x="490" y="39" text-anchor="middle">tournament</text>
+  <rect class="b s-comm" x="250" y="84" width="180" height="40" rx="8"/><text class="tt" x="340" y="109" text-anchor="middle">web</text>
+  <rect class="b s-state" x="550" y="84" width="180" height="40" rx="8"/><text class="tt" x="640" y="109" text-anchor="middle">registry</text>
+  <rect class="b s-state" x="390" y="154" width="200" height="40" rx="8"/><text class="tt" x="490" y="179" text-anchor="middle">room_actor</text>
+  <rect class="b s-pure" x="140" y="224" width="130" height="40" rx="8"/><text class="tt" x="205" y="249" text-anchor="middle">clock</text>
+  <rect class="b s-pure" x="290" y="224" width="130" height="40" rx="8"/><text class="tt" x="355" y="249" text-anchor="middle">flow</text>
+  <rect class="b s-pure" x="440" y="224" width="130" height="40" rx="8"/><text class="tt" x="505" y="249" text-anchor="middle">view</text>
+  <rect class="b s-pure" x="590" y="224" width="130" height="40" rx="8"/><text class="tt" x="655" y="249" text-anchor="middle">room</text>
+  <rect class="b s-comm" x="740" y="224" width="130" height="40" rx="8"/><text class="tt" x="805" y="249" text-anchor="middle">proto</text>
+  <rect class="b s-reg" x="330" y="294" width="230" height="40" rx="8"/><text class="tt" x="445" y="319" text-anchor="middle">games(登録所)</text>
+  <rect class="b s-pure" x="620" y="294" width="130" height="40" rx="8"/><text class="tt" x="685" y="319" text-anchor="middle">bracket</text>
+  <rect class="b s-part" x="100" y="364" width="250" height="40" rx="8"/><text class="tt" x="225" y="389" text-anchor="middle">rps · rps_view</text>
+  <rect class="b s-part" x="370" y="364" width="220" height="40" rx="8"/><text class="tt" x="480" y="389" text-anchor="middle">make10 · make10_view</text>
+  <rect class="b s-part" x="640" y="364" width="300" height="40" rx="8"/><text class="tt" x="790" y="389" text-anchor="middle">make10_logic · _tier(+表) · frac</text>
+  <rect class="b s-contract" x="140" y="434" width="130" height="30" rx="8"/><text class="lb" x="205" y="454" text-anchor="middle">minigame</text>
+  <rect class="b s-pure" x="290" y="434" width="130" height="30" rx="8"/><text class="lb" x="355" y="454" text-anchor="middle">defs</text>
+  <rect class="b s-pure" x="440" y="434" width="130" height="30" rx="8"/><text class="lb" x="505" y="454" text-anchor="middle">rng</text>
+  <rect class="b s-pure" x="590" y="434" width="130" height="30" rx="8"/><text class="lb" x="655" y="454" text-anchor="middle">util</text>
+  <text class="mu" x="940" y="60" text-anchor="end">線は代表(全部は下の表)</text>
+  <text class="lb" x="950" y="292" text-anchor="end" style="fill:#8a5a00">黄色の太線:</text>
+  <text class="lb" x="950" y="310" text-anchor="end" style="fill:#8a5a00">基盤→部品の import は</text>
+  <text class="lb" x="950" y="328" text-anchor="end" style="fill:#8a5a00">games.gleam の1本だけ</text>
+</svg>
+</div></div>
+<details><summary>モジュールごとの import(<code>src/</code> 内のものだけ)</summary>
+<div class="scroll"><table class="t">
+<tr><th>モジュール</th><th>import しているもの</th></tr>
+<tr><td><code>tournament</code></td><td>registry · room_actor · web</td></tr>
+<tr><td><code>web</code></td><td>registry · room_actor · util</td></tr>
+<tr><td><code>registry</code></td><td>defs · rng · room_actor · util</td></tr>
+<tr><td><code>room_actor</code></td><td>defs · clock · flow · proto · room · util · view</td></tr>
+<tr><td><code>clock</code></td><td>bracket · defs · dict_util · flow · games · rng · room</td></tr>
+<tr><td><code>flow</code></td><td>bracket · defs · games · minigame · rng · room</td></tr>
+<tr><td><code>view</code></td><td>bracket · defs · games · room · util</td></tr>
+<tr><td><code>room</code></td><td>bracket · defs · <b>games</b>(<code>Game</code> 型を <code>Room.games</code> に持つため)· util</td></tr>
+<tr><td><code>bracket</code></td><td>rng · util</td></tr>
+<tr><td><code>games</code></td><td>defs · minigame · <b>make10 · make10_view · rps · rps_view</b></td></tr>
+<tr><td><code>rps</code> / <code>rps_view</code></td><td>defs · minigame · rng / rps</td></tr>
+<tr><td><code>make10</code> / <code>make10_view</code></td><td>defs · make10_logic · make10_tier · minigame · rng / frac · make10 · make10_logic</td></tr>
+<tr><td><code>make10_logic</code> / <code>make10_tier</code></td><td>defs · frac · rng · util / defs · frac · make10_logic · make10_tier_table · rng · util</td></tr>
+<tr><td><code>proto</code> <code>minigame</code> <code>frac</code> <code>rng</code> <code>dict_util</code></td><td>(src 内の import なし)</td></tr>
+</table></div></details>
+<p><b>純関数と状態の境界</b><span class="tag fact">事実</span>:時計(<code>util.now_ms</code>)と接続(<code>process</code> / <code>actor</code> / <code>simplifile</code>)に触るのは <code>room_actor</code> <code>registry</code> <code>web</code> <code>tournament</code> だけ。<code>flow</code> <code>clock</code> <code>view</code> と部品は時刻を <code>now</code> 引数で受けるので、テストで時計を好きに進められる(<code>test/flow_test.gleam</code> が実際にそうしている)。例外が1つ: <code>room.add_person</code> が <code>util.rand_hex</code>(token)を呼ぶ(<code>room.gleam:154,182</code>)。</p>
+
+<!-- ============================ 5 ============================ -->
+<h2 id="s5">5. 通信の経路と、試合1回の時間軸</h2>
+<h3>メッセージ(<code>PROTOCOL.md</code>)</h3>
+<div class="scroll"><table class="t">
+<tr><th>向き</th><th>種類</th><th>中身</th><th>読む/作る所</th></tr>
+<tr><td>画面→サーバー</td><td><code>hi</code></td><td>token があれば元の人に復帰、無ければ <code>name</code> で参加</td><td><code>proto.gleam:20</code> → <code>room_actor.on_hi :199</code></td></tr>
+<tr><td></td><td><code>hb</code></td><td>5秒ごと。12秒途切れると「切断中」</td><td>何もしない(届いたことで <code>last_seen</code> が更新される)</td></tr>
+<tr><td></td><td><code>in</code></td><td><code>{match, data}</code>。<b><code>data</code> の中身は基盤は見ない</b>(<code>Dynamic</code> のまま部品へ)</td><td><code>room_actor.gleam:186</code> → <code>flow.input :220</code></td></tr>
+<tr><td></td><td><code>host</code></td><td><code>op</code> = draw / rule / setgame / addbot / rmbot / kick / again / approve / deny。ホストだけ</td><td><code>room_actor.on_host :256</code></td></tr>
+<tr><td></td><td><code>claim</code> <code>follow</code></td><td>token を失った人の「これは私」/ 受け付けるが何もしない</td><td><code>on_claim :242</code> / <code>:183</code></td></tr>
+<tr><td>サーバー→画面</td><td><code>hello</code> <code>anon</code> <code>err</code></td><td>参加の返事・名前なしの接続・エラー(<code>code</code> は bad_input / not_in_lobby / too_few など)</td><td><code>view.gleam:153,133,165</code></td></tr>
+<tr><td></td><td><code>state</code></td><td>受け手ごとに全部送る。<code>bracket.matches[].game</code> が部品の <code>view</code></td><td><code>view.state_json :87</code></td></tr>
+<tr><td></td><td><code>cue</code></td><td>演出のきっかけ。基盤が出す10種(draw bye roundStart matchStart matchEnd advance champion away back forfeit)+<b>部品が出す <code>reveal</code></b></td><td><code>room.emit :191</code>、部品の cue は <code>flow.emit_game_cues :183</code></td></tr>
+</table></div>
+
+<h3>時間軸(1試合 = 抽選 → 開始 → 入力 → 公開 → 勝者 → 勝ち上がり → 優勝)</h3>
+<div class="scroll"><div class="svgbox">
+<svg viewBox="0 0 980 800" role="img" aria-label="試合1回の時間軸">
+  <defs>
+    <marker id="s-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2f78d0"/></marker>
+    <marker id="s-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2a8a57"/></marker>
+    <marker id="s-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c08a00"/></marker>
+  </defs>
+  <!-- lanes -->
+  <line class="life" x1="110" y1="46" x2="110" y2="790"/><line class="life" x1="360" y1="46" x2="360" y2="790"/><line class="life" x1="610" y1="46" x2="610" y2="790"/><line class="life" x1="860" y1="46" x2="860" y2="790"/>
+  <rect class="b s-ui" x="20" y="8" width="180" height="36" rx="8"/><text class="tt" x="110" y="31" text-anchor="middle">画面(web/)</text>
+  <rect class="b s-state" x="270" y="8" width="180" height="36" rx="8"/><text class="tt" x="360" y="31" text-anchor="middle">room_actor</text>
+  <rect class="b s-pure" x="520" y="8" width="180" height="36" rx="8"/><text class="tt" x="610" y="31" text-anchor="middle">flow / clock</text>
+  <rect class="b s-part" x="770" y="8" width="180" height="36" rx="8"/><text class="tt" x="860" y="31" text-anchor="middle">games → 部品</text>
+
+  <!-- 1 -->
+  <line class="ln blue" x1="110" y1="84" x2="356" y2="84" marker-end="url(#s-b)"/><text class="lb" x="120" y="77">host draw(ホスト)</text>
+  <line class="ln green" x1="360" y1="116" x2="606" y2="116" marker-end="url(#s-g)"/><text class="lb" x="370" y="109">flow.draw → 表を作る</text>
+  <line class="ln blue dash" x1="360" y1="150" x2="114" y2="150" marker-end="url(#s-b)"/><text class="lb" x="124" y="143">cue draw・bye → state</text>
+  <!-- tick -->
+  <line class="ln green" x1="360" y1="198" x2="606" y2="198" marker-end="url(#s-g)"/><text class="lb" x="370" y="191">Tick(400ms) clock.tick</text>
+  <line class="ln amber" x1="610" y1="228" x2="856" y2="228" marker-end="url(#s-a)"/><text class="lb" x="620" y="221">start_round → games.init</text>
+  <line class="ln blue dash" x1="360" y1="262" x2="114" y2="262" marker-end="url(#s-b)"/><text class="lb" x="124" y="255">cue roundStart・matchStart → state</text>
+  <!-- input -->
+  <line class="ln blue" x1="110" y1="312" x2="356" y2="312" marker-end="url(#s-b)"/><text class="lb" x="120" y="305">in {match, data{op, n…}}(選手)</text>
+  <line class="ln green" x1="360" y1="342" x2="606" y2="342" marker-end="url(#s-g)"/><text class="lb" x="370" y="335">flow.input(選手か確認)</text>
+  <line class="ln amber" x1="610" y1="372" x2="856" y2="372" marker-end="url(#s-a)"/><text class="lb" x="620" y="365">games.input → 部品.input</text>
+  <line class="ln amber dash" x1="860" y1="398" x2="614" y2="398" marker-end="url(#s-a)"/><text class="lb" x="624" y="391">Step(state, cues, result)</text>
+  <rect class="b s-pure" x="480" y="410" width="260" height="30" rx="6"/><text class="lb" x="490" y="430">apply_step: state 保存・cue(reveal)を積む</text>
+  <line class="ln blue dash" x1="360" y1="470" x2="114" y2="470" marker-end="url(#s-b)"/><text class="lb" x="124" y="463">cue reveal → state(公開の瞬間)</text>
+  <!-- tick, bots, deadline -->
+  <line class="ln green" x1="360" y1="520" x2="606" y2="520" marker-end="url(#s-g)"/><text class="lb" x="370" y="513">Tick: clock.tick_match</text>
+  <line class="ln amber" x1="610" y1="550" x2="856" y2="550" marker-end="url(#s-a)"/><text class="lb" x="620" y="543">bot_wait/bot_move・tick・pause</text>
+  <line class="ln amber dash" x1="860" y1="578" x2="614" y2="578" marker-end="url(#s-a)"/><text class="lb" x="624" y="571">Step(result: Outcome 勝者)</text>
+  <rect class="b s-pure" x="430" y="590" width="360" height="30" rx="6"/><text class="lb" x="440" y="610">finish_match: bracket.finish・log・matchEnd・advance</text>
+  <line class="ln blue dash" x1="360" y1="650" x2="114" y2="650" marker-end="url(#s-b)"/><text class="lb" x="124" y="643">cue matchEnd・advance → state(次の枠へ)</text>
+  <!-- champion -->
+  <rect class="b s-state" x="250" y="676" width="230" height="44" rx="6"/><text class="lb" x="260" y="695">最終戦なら phase=Finished・cue champion</text><text class="lb" x="260" y="712">→ results/&lt;コード&gt;.json に保存</text>
+  <line class="ln blue dash" x1="360" y1="750" x2="114" y2="750" marker-end="url(#s-b)"/><text class="lb" x="124" y="743">cue champion → state(優勝)</text>
+  <!-- numbers -->
+  <g><circle class="num" cx="30" cy="84" r="11"/><text class="num-t" x="30" y="88" text-anchor="middle">1</text>
+  <circle class="num" cx="30" cy="198" r="11"/><text class="num-t" x="30" y="202" text-anchor="middle">2</text>
+  <circle class="num" cx="30" cy="312" r="11"/><text class="num-t" x="30" y="316" text-anchor="middle">3</text>
+  <circle class="num" cx="30" cy="470" r="11"/><text class="num-t" x="30" y="474" text-anchor="middle">4</text>
+  <circle class="num" cx="30" cy="520" r="11"/><text class="num-t" x="30" y="524" text-anchor="middle">5</text>
+  <circle class="num" cx="30" cy="590" r="11"/><text class="num-t" x="30" y="594" text-anchor="middle">6</text>
+  <circle class="num" cx="30" cy="676" r="11"/><text class="num-t" x="30" y="680" text-anchor="middle">7</text></g>
+</svg>
+</div></div>
+<div class="scroll"><table class="t">
+<tr><th>#</th><th>いつ</th><th>誰が何をする</th><th>場所</th></tr>
+<tr><td class="c">1 抽選</td><td>ホストが「組み合わせを決める」</td><td><code>host draw</code> → <code>flow.draw</code>: <code>bracket.make</code> で表を作る・<code>phase = Running</code>・最初のラウンドの開始時刻 = 今 + 4.2秒・cue <code>draw</code> と不戦勝の数だけ <code>bye</code> を積む → 全員へ cue、続けて state</td><td><code>room_actor.gleam:262</code> · <code>flow.gleam:41-76</code> · <code>defs.gleam:43</code></td></tr>
+<tr><td class="c">2 開始</td><td>400ms ごとの Tick</td><td><code>clock.tick</code> → <code>maybe_start_round</code> → <code>flow.start_round</code>: cue <code>roundStart</code>。Ready の試合ごとに <code>games.init(game_id, seed, now)</code> で部品の State を作り、表の状態を Playing にして cue <code>matchStart</code></td><td><code>clock.gleam:123-146</code> · <code>flow.gleam:78-111</code> · <code>games.gleam:43</code></td></tr>
+<tr><td class="c">3 入力</td><td>選手が操作</td><td><code>in</code> → 選手か確認(<code>side_of</code>)→ <code>games.input</code> → 部品が検証し <code>Step</code> を返す。選手でない人・終わった試合・不正な入力・古い <code>n</code> は黙って無視</td><td><code>flow.gleam:220-229</code> · <code>games.gleam:58</code> · <code>rps.gleam:139</code> · <code>make10.gleam:144</code></td></tr>
+<tr><td class="c">4 公開</td><td>両者の決定 or 締切</td><td><code>apply_step</code>: 新しい State を保存し、<b>部品の cue(<code>reveal</code>)を中身を見ずにそのまま積む</b>。<code>result</code> が <code>Some</code> なら決着へ。公開後、結果を見せるための保持時間(じゃんけん 2.6秒・メイクテン 3.5秒)は部品の <code>until</code> が持つ</td><td><code>flow.gleam:183-204</code> · <code>rps.gleam:256</code> · <code>make10.gleam:250</code></td></tr>
+<tr><td class="c">5 時間</td><td>400ms ごとの Tick</td><td><code>clock.tick_match</code>: 切断中なら <code>games.pause</code> と cue <code>away</code>、戻れば <code>back</code>、60秒で不戦敗(<code>forfeit</code>)。切断が無ければボット(<code>games.bot_wait</code> が計画を返し、時刻が来たら <code>games.bot_move</code>)、そのあと <code>games.tick</code>(締切・保持時間の終わり)</td><td><code>clock.gleam:72-120,23-45</code></td></tr>
+<tr><td class="c">6 勝者</td><td>部品が <code>Outcome</code> を返す</td><td><code>finish_match</code>: <code>bracket.finish</code>・履歴(<code>games.log</code>)を表に残す・cue <code>matchEnd</code>・敗者は <code>Out</code>・勝者を次の枠へ(cue <code>advance</code>)。そのラウンドの全試合が終われば次の開始時刻 = 今 + 3.8秒</td><td><code>flow.gleam:116-181</code></td></tr>
+<tr><td class="c">7 優勝</td><td>最終戦が終わる</td><td><code>phase = Finished</code>・<code>champion</code>・cue <code>champion</code>。<code>room_actor.save_record</code> が <code>results/&lt;コード&gt;.json</code> に記録</td><td><code>flow.gleam:174-175</code> · <code>room_actor.gleam:104-113</code></td></tr>
+<tr><td class="c">画面</td><td>cue と state が届く</td><td><code>net.js</code> が受け、cue は <code>cues.js</code> の演出キューへ。state は保留し、キューが空になってから反映(試合中のゲーム表示だけは即描く)。<code>match_pane.createGameSlot</code> が <code>gameOf(settings.game).create()</code> した GameView に <code>update(match.game, extra)</code> を渡す</td><td><code>net.js:79-94</code> · <code>app.js:56-64</code> · <code>match_pane.js:13-33</code></td></tr>
+</table></div>
+<p style="font-size:14px;color:var(--mute)">図の丸数字と表の番号(1〜7)は同じ。試合の「勝者が決まる」までのあいだ、基盤は部品の状態を <code>Game</code> のまま持ち運ぶだけで、手(<code>hands</code> など)の中身を見るコードは <code>flow</code> <code>clock</code> <code>view</code> に無い(<code>grep</code> で確認)。<span class="tag fact">事実</span></p>
+
+<!-- ============================ 6 ============================ -->
+<h2 id="s6">6. ミニゲームの契約と、差し替え口</h2>
+<p><b>契約は型では定義されていない。</b><code>src/minigame.gleam</code>(24行)にあるのは <code>Cue</code> <code>Outcome</code> <code>Step</code> <code>BotPlan</code> の型だけ。「部品は <code>init</code> <code>input</code> <code>tick</code> <code>pause</code> <code>bot_move</code> を同じ名前・同じ形で出す」は慣習で、<code>games.gleam</code> が1つずつ手で呼んでいる。<span class="tag fact">事実</span></p>
+<p><code>Step(state, cues, result)</code> / <code>result = Option(Outcome(winner: 0|1, reason, score))</code> / 結果は必ず 0(a) か 1(b)で引き分けは返さない(<code>minigame.gleam:1-2</code>)。</p>
+<div class="scroll"><table class="t">
+<tr><th>関数</th><th>受け取る</th><th>返す</th><th>じゃんけん</th><th>メイクテン</th><th>登録所の呼び先</th></tr>
+<tr><td><code>init</code></td><td>seed, now</td><td>State</td><td><code>rps.gleam:50</code></td><td><code>make10.gleam:65</code></td><td><code>games.gleam:43</code></td></tr>
+<tr><td><code>input</code></td><td>state, side(0/1), data(画面の JSON そのまま), now</td><td>Step</td><td><code>rps.gleam:139</code></td><td><code>make10.gleam:144</code></td><td><code>games.gleam:58</code></td></tr>
+<tr><td><code>tick</code></td><td>state, now</td><td>Step</td><td><code>rps.gleam:279</code></td><td><code>make10.gleam:257</code></td><td><code>games.gleam:65</code></td></tr>
+<tr><td><code>pause</code></td><td>state, on, now</td><td>State</td><td><code>rps.gleam:312</code></td><td><code>make10.gleam:288</code></td><td><code>games.gleam:72</code></td></tr>
+<tr><td><code>bot_move</code></td><td>state, side, now</td><td>Step</td><td><code>rps.gleam:166</code></td><td><code>make10.gleam:185</code></td><td><code>games.gleam:87</code></td></tr>
+<tr><td><code>bot_wait</code></td><td>game, side</td><td>Result(BotPlan, Nil)</td><td colspan="2" style="text-align:center">部品に関数が無い。<b>登録所の中に直書き</b>(<code>games.gleam:97-105</code> と <code>:106-113</code>)</td><td><code>games.gleam:95</code></td></tr>
+<tr><td><code>view</code></td><td>state, side(Option)</td><td>Json</td><td><code>rps_view.gleam:24</code></td><td><code>make10_view.gleam:50</code></td><td><code>games.gleam:79</code></td></tr>
+<tr><td><code>log</code></td><td>state</td><td>List(Json)</td><td><code>rps_view.gleam:9</code></td><td><code>make10_view.gleam:25</code></td><td><code>games.gleam:117</code></td></tr>
+<tr class="sum"><td>ほかに登録所が持つもの</td><td colspan="5"><code>ids</code>(<code>:21</code>)・<code>need_of</code>(<code>:24</code>)・<code>move_ms_of</code>(<code>:31</code>)・<code>is_known</code>(<code>:38</code>)— ロビーの選択と、settings の <code>need</code> / <code>moveSec</code> を出す</td></tr>
+</table></div>
+
+<h3>じゃんけんとメイクテンの対比</h3>
+<div class="scroll"><table class="t">
+<tr><th></th><th>じゃんけん</th><th>メイクテン</th></tr>
+<tr><td>サーバーのファイル</td><td>2本(<code>rps</code> 325 + <code>rps_view</code> 65 = 390行)</td><td>6本(<code>make10</code> 303 + <code>_view</code> 95 + <code>_logic</code> 155 + <code>frac</code> 56 + <code>_tier</code> 144 + <code>_tier_table</code> 54 = 807行)</td></tr>
+<tr><td>画面のファイル</td><td>1本(<code>games/rps.js</code> 124行。CSS は共通の中)</td><td>3本+偽サーバー1本(<code>make10.js</code> 185・<code>make10_logic.js</code> 115・<code>style_make10.css</code> 66・<code>mock_make10.js</code> 86)</td></tr>
+<tr><td>入力 <code>data</code></td><td><code>{op:"pick",hand}</code> → <code>{op:"lock"}</code>(2段階)</td><td><code>{op:"steps",steps:[…]}</code>(全記録を毎回・冪等)/ <code>{op:"pass"}</code></td></tr>
+<tr><td>公開の cue</td><td><code>reveal {n, hands, result, auto}</code></td><td><code>reveal {n, game, result, expr, hp, tier}</code>(型は足さず <code>reveal</code> を流用)</td></tr>
+<tr><td>勝ち方</td><td>先に <code>need</code> 勝(あいこは出し直し・8回でコイン)</td><td>HP 制(相手に当てた数が <code>need</code> で勝ち。連続時間切れでコイン)<span class="tag guess">作業中</span></td></tr>
+<tr><td>ボット</td><td>1手(<code>stages=1</code>)</td><td>3段階(<code>stages=3</code>。丸が 1→2→3 と点く)</td></tr>
+<tr><td>後出し防止</td><td>手は公開後だけ(<code>rps_view</code>)</td><td>答えは Reveal まで状態の外へ出さない(<code>make10_view</code>)</td></tr>
+</table></div>
+
+<h3>画面側の口</h3>
+<div class="scroll"><table class="t">
+<tr><th>何</th><th>形</th><th>場所</th></tr>
+<tr><td>登録簿の1エントリ</td><td><code>{ name, create, normalize, ruleText(settings), logLine(r, {a,b}) }</code></td><td><code>web/games/index.js:11-22</code></td></tr>
+<tr><td>GameView</td><td><code>{ mount(el, ctx), update(view, extra), unmount() }</code>。<code>ctx = { side, now(), send(data) }</code>、<code>extra = { players:{a,b}, awayName, totalMs }</code></td><td><code>web/screens/match_pane.js:13-33</code></td></tr>
+<tr><td>入力の <code>n</code></td><td>画面側の基盤が、送る <code>data</code> に <code>n: normalize(last).n</code> を足す。サーバーは古い <code>n</code> を無視し、<code>net.js</code> は <code>game.n === data.n</code> で再送を整理する → <b>どのゲームも view と input に <code>n</code> を持つ前提</b></td><td><code>match_pane.js:21</code> · <code>net.js:96-100</code></td></tr>
+</table></div>
+
+<h3>部品が基盤に依存していないことの確認 <span class="tag fact">事実</span></h3>
+<p><code>rps.gleam</code> の import: <code>defs · minigame · rng</code>。<code>make10.gleam</code>: <code>defs · make10_logic · make10_tier · minigame · rng</code>。画面側も <code>web/games/rps.js</code> は <code>defs · sfx</code>、<code>make10.js</code> は <code>defs · sfx · ui · make10_logic</code> だけ(+ 作業中の場面 <code>make10_scene.js</code> を動的 import で待つ)。部品は部屋・表・通信の関数を呼ばない。<code>games/*.js</code> を import する本番ファイルは <code>games/index.js</code> だけ(偽サーバーと検査ツールは <code>make10_logic.js</code> を直接読む)。</p>
+
+<!-- ============================ 7 ============================ -->
+<h2 id="s7">7. 新しい勝負を足すとき、実際に触るもの</h2>
+<div class="alert"><b>じゃんけん追加時の差分は残っていない。</b>じゃんけんは土台(表・通信・演出)と同時に作られ、<code>git status</code> でも <code>src/rps.gleam</code> などが未追跡のまま(<code>??</code>)。「足した」実績があるのはメイクテンの1回だけ。<br>ただし、メイクテンを足すときに書き換えられた旧コードの断片から、じゃんけん時代の前提は読める(下の表の「旧」)。</div>
+
+<h3>A. メイクテンを足したとき(実績)</h3>
+<p><span class="tag fact">事実</span> 根拠: commit <code>721485f</code>(S1)<code>043375b</code>(S2)<code>9c81e57</code>(S3)<code>736e9d8</code>(S4)<code>127ad1f</code>(S5)と、その時の編集記録(セッション <code>ebe56467</code> の S1〜S2、<code>4ab8b459</code> の S3〜S5)。土台のファイルが未追跡だったため、<code>git diff</code> では「既存ファイルのどこを変えたか」が出ない。そこは編集記録の置換前後の文字列で確かめた。難易度・HP 制への作り直し(<code>df28515</code> 以降。<code>make10_tier*.gleam</code> と <code>tools/gen_tiers.mjs</code> が増えた)は含めていない。</p>
+<div class="scroll"><table class="t">
+<tr><th>#</th><th>ファイル</th><th>したこと</th><th>種別</th><th>外/中</th><th>次も要るか</th></tr>
+<tr><td class="n">1</td><td><code>src/frac.gleam</code></td><td>分数と四則(56行)</td><td>新規</td><td><span class="chip part">中</span></td><td>ゲーム固有</td></tr>
+<tr><td class="n">2</td><td><code>src/make10_logic.gleam</code></td><td>合体の再生・解く・問題生成</td><td>新規</td><td><span class="chip part">中</span></td><td>ゲーム固有</td></tr>
+<tr><td class="n">3</td><td><code>src/make10.gleam</code></td><td><code>State</code> と <code>init input tick pause bot_move</code></td><td>新規</td><td><span class="chip part">中</span></td><td>ゲーム固有</td></tr>
+<tr><td class="n">4</td><td><code>src/make10_view.gleam</code></td><td><code>view</code> と <code>log_json</code></td><td>新規</td><td><span class="chip part">中</span></td><td>ゲーム固有</td></tr>
+<tr><td class="n">5</td><td><code>src/games.gleam</code></td><td><code>Make10Game</code> を足す。<b>14か所</b>(import ×2・型・<code>ids</code>・<code>need_of</code>・<code>move_ms_of</code>・<code>init</code>・<code>wrap10</code>・<code>input</code>・<code>tick</code>・<code>pause</code>・<code>view</code>・<code>bot_move</code>・<code>bot_wait</code>・<code>log</code>)</td><td>書き換え</td><td><span class="chip reg">登録所</span></td><td class="mid">毎回</td></tr>
+<tr><td class="n">6</td><td><code>src/defs.gleam</code></td><td><code>m10_*</code> の定数(約42行)</td><td>追記</td><td><span class="chip pure">外</span></td><td class="mid">毎回(置き場を替えない限り)</td></tr>
+<tr><td class="n">7</td><td><code>src/minigame.gleam</code></td><td><code>BotPlan</code> 型(ボットが動く時刻を段階つきにするため)</td><td>追記</td><td><span class="chip contract">外</span></td><td>1回きり</td></tr>
+<tr><td class="n">8</td><td><code>src/clock.gleam</code></td><td><code>bot_delay</code> の引数を (min, max) に・段階 <code>stage/stages</code> で待ちを割る(2か所)。<b>旧: <code>defs.bot_min_ms / bot_max_ms</code> に直結</b></td><td>書き換え</td><td><span class="chip pure">外</span></td><td>1回きり</td></tr>
+<tr><td class="n">9</td><td><code>src/view.gleam</code></td><td>settings の <code>need</code> / <code>moveSec</code> を <code>games.need_of / move_ms_of</code> から(2か所)。<b>旧: <code>defs.wins_needed</code> / <code>defs.move_ms</code> に直結</b></td><td>書き換え</td><td><span class="chip pure">外</span></td><td>1回きり</td></tr>
+<tr><td class="n">10</td><td><code>src/flow.gleam</code></td><td><code>set_game</code>(ロビーでだけ・未知 id は <code>bad_input</code>)</td><td>追記</td><td><span class="chip pure">外</span></td><td>1回きり</td></tr>
+<tr><td class="n">11</td><td><code>src/room_actor.gleam</code></td><td>host の op <code>"setgame"</code> を1か所(<code>:268</code>)</td><td>追記</td><td><span class="chip state">外</span></td><td>1回きり</td></tr>
+<tr><td class="n">12</td><td><code>web/games/make10_logic.js</code></td><td>規則(サーバーと同じ式の写し)</td><td>新規</td><td><span class="chip part">中</span></td><td>ゲーム固有</td></tr>
+<tr><td class="n">13</td><td><code>web/games/make10.js</code></td><td>GameView</td><td>新規</td><td><span class="chip part">中</span></td><td>ゲーム固有</td></tr>
+<tr><td class="n">14</td><td><code>web/style_make10.css</code></td><td>専用 CSS</td><td>新規</td><td><span class="chip part">中</span></td><td>ゲーム固有</td></tr>
+<tr><td class="n">15</td><td><code>web/mock_make10.js</code></td><td>偽サーバー用のメイクテン進行</td><td>新規</td><td><span class="chip dev">中(開発用)</span></td><td>ゲーム固有</td></tr>
+<tr><td class="n">16</td><td><code>web/defs.js</code></td><td><code>D.make10</code>(サーバーの値の写し + 画面だけの値)</td><td>追記</td><td><span class="chip ui">外</span></td><td class="mid">毎回</td></tr>
+<tr><td class="n">17</td><td><code>web/games/index.js</code></td><td>登録。<b>rps にも <code>ruleText</code> / <code>logLine</code> を足した</b></td><td>書き換え</td><td><span class="chip reg">登録所</span></td><td class="mid">毎回</td></tr>
+<tr><td class="n">18</td><td><code>web/screens/lobby.js</code></td><td>ゲーム選択ボタン・規則の行を登録簿から。<b>旧: 「じゃんけん · …本先取 · 制限 … 秒」の固定文</b></td><td>書き換え</td><td><span class="chip ui">外</span></td><td>1回きり</td></tr>
+<tr><td class="n">19</td><td><code>web/screens/result_pane.js</code></td><td>履歴の行を <code>gameOf(id).logLine</code> へ。<b>旧: <code>D.rps.hands</code> で手を直接描いていた</b></td><td>書き換え</td><td><span class="chip ui">外</span></td><td>1回きり</td></tr>
+<tr><td class="n">20</td><td><code>web/mock_net.js</code></td><td>偽サーバーに <code>is10()</code> 分岐。<code>:22 :38 :39 :44 :47 :68 :74 :119 :154 :161</code> の10か所</td><td>書き換え</td><td><span class="chip dev">外(開発用)</span></td><td class="mid">毎回</td></tr>
+<tr><td class="n">21–22</td><td><code>web/index.html</code> · <code>web/mock.html</code></td><td><code>style_make10.css</code> の link(各 <code>:9</code>)</td><td>追記</td><td><span class="chip ui">外</span></td><td class="mid">CSS を別ファイルにするなら毎回</td></tr>
+<tr><td class="n">23</td><td><code>web/cue_scenes.js</code></td><td><code>reveal</code> の場面で <code>result === "timeout"</code> を警告音に(<code>:67</code>)</td><td>書き換え</td><td><span class="chip ui">外</span></td><td class="mid">勝負による</td></tr>
+<tr><td class="n">24</td><td><code>tools/sim.mjs</code></td><td><code>--game make10</code>(setgame・段階の合体・答えの非公開・観戦・切断復帰を検査)</td><td>書き換え</td><td><span class="chip dev">外(検査)</span></td><td class="mid">毎回</td></tr>
+<tr><td class="n">25</td><td><code>PROTOCOL.md</code></td><td>メイクテンの <code>match.game</code> の節ほか</td><td>追記</td><td><span class="chip doc">文書</span></td><td class="mid">毎回</td></tr>
+<tr><td class="n">26</td><td><code>test/flow_test.gleam</code></td><td>メイクテンでボットだけ優勝まで・同じ seed で同じ優勝者・<code>set_game</code>(<code>:118-162</code>)</td><td>追記</td><td><span class="chip dev">外(テスト)</span></td><td class="mid">毎回</td></tr>
+<tr><td class="n">27</td><td><code>test/frac_test.gleam</code> · <code>test/make10_test.gleam</code> · <code>web/test/make10_logic.test.mjs</code> · <code>spec/make10_cases.json</code></td><td>部品のテストと規則の表</td><td>新規 ×4</td><td><span class="chip part">中</span></td><td>ゲーム固有</td></tr>
+<tr class="sum"><td></td><td>合計</td><td>新規 12 ファイル(部品4+画面4+テスト4)・既存 18 ファイル(登録所2・1回きり7・その他9)</td><td></td><td></td><td></td></tr>
+</table></div>
+
+<h3>B. 足す場所の地図(3本目が従う形)</h3>
+<div class="plug">
+  <div class="col"><h4>サーバー <code>src/</code></h4>
+    <span class="f new">新規 <code>xxx.gleam</code><small>State と init / input / tick / pause / bot_move</small></span>
+    <span class="f new">新規 <code>xxx_view.gleam</code><small>view(後出し防止)と log_json</small></span>
+    <span class="f must">必ず <code>games.gleam</code><small>14か所(Game に1行・ids・3つの id 関数・wrap・7つの dispatch・bot_wait)</small></span>
+    <span class="f opt">任意 <code>defs.gleam</code><small>定数を部品の中に置けば不要</small></span>
+  </div>
+  <div class="col"><h4>画面 <code>web/</code></h4>
+    <span class="f new">新規 <code>games/xxx.js</code><small>GameView(mount / update / unmount)</small></span>
+    <span class="f must">必ず <code>games/index.js</code><small>1エントリ(name・create・normalize・ruleText・logLine)</small></span>
+    <span class="f opt">任意 <code>defs.js</code> · <code>style_xxx.css</code> + <code>index.html</code> + <code>mock.html</code><small>CSS を JS から読む形にすれば HTML は不要(make10 の場面 <code>make10_scene.js</code> はその方式の予定。作業中)</small></span>
+    <span class="f opt">任意 <code>mock_net.js</code> + <code>mock_xxx.js</code><small>偽サーバーで確かめたいとき。分岐を約7か所</small></span>
+  </div>
+  <div class="col"><h4>検査・文書</h4>
+    <span class="f opt">任意 <code>tools/sim.mjs</code><small>ゲーム分岐(約8行+関数1つ)</small></span>
+    <span class="f opt">任意 <code>test/flow_test.gleam</code><small>ボット通しの複製</small></span>
+    <span class="f new">新規 <code>test/xxx_test.gleam</code></span>
+    <span class="f opt">任意 <code>PROTOCOL.md</code><small>match.game の節を足す</small></span>
+  </div>
+</div>
+
+<h3>C. 単語クイズを足すとしたら <span class="tag guess">推測</span></h3>
+<p>設計書(<code>design_wordquiz.md</code>)はこの時点では無い。<code>data/</code> に単語データ(<code>id word pos ipa def_en ja</code> を持つ配列)が作られ始めていることだけ確かめた。以下は「問題を出して選ぶ(4択など)・サーバーが判定・先に <code>need</code> 問取る」という最も素直な形を仮定した見積もり。仕様が違えば変わる。</p>
+<div class="scroll"><table class="t">
+<tr><th>段</th><th>ファイル</th><th>すること</th><th>新規/既存</th><th>根拠(同じことをした前例)</th></tr>
+<tr><td rowspan="5">最小<br>5本</td><td><code>src/wordquiz.gleam</code></td><td>State・<code>init input tick pause bot_move</code>。正解と選択肢の並びは State の中。時間切れは部品の中で解決</td><td>新規</td><td><code>rps.gleam</code> の形</td></tr>
+<tr><td><code>src/wordquiz_view.gleam</code></td><td><code>view</code> は正解を公開まで載せない。<code>log_json</code></td><td>新規</td><td><code>rps_view.gleam</code> / <code>make10_view.gleam</code></td></tr>
+<tr><td><code>web/games/wordquiz.js</code></td><td>GameView</td><td>新規</td><td><code>rps.js</code></td></tr>
+<tr><td><code>src/games.gleam</code></td><td>14か所</td><td class="mid">既存・必ず</td><td>メイクテンの時と同じ</td></tr>
+<tr><td><code>web/games/index.js</code></td><td>1エントリ</td><td class="mid">既存・必ず</td><td>同上</td></tr>
+<tr><td rowspan="4">動かして試す<br>+5本</td><td><code>tools/gen_words.mjs</code> + 生成物 <code>src/wordquiz_table.gleam</code></td><td>単語データを Gleam に取り込む</td><td>新規 2</td><td><code>tools/gen_tiers.mjs</code> → <code>make10_tier_table.gleam</code>(生成物)</td></tr>
+<tr><td><code>src/defs.gleam</code> · <code>web/defs.js</code></td><td>定数(時間・先取数)</td><td>既存・任意</td><td>メイクテン(部品の中に置けば不要)</td></tr>
+<tr><td><code>web/style_wordquiz.css</code> + <code>index.html</code> + <code>mock.html</code></td><td>専用 CSS と link 2行</td><td>新規 1 + 既存・任意 2</td><td><code>style_make10.css</code> と <code>:9</code> の link</td></tr>
+<tr><td><code>web/mock_net.js</code> + <code>web/mock_wordquiz.js</code></td><td>偽サーバーに3つ目の分岐(約7か所)</td><td>既存・任意 + 新規</td><td><code>mock_make10.js</code></td></tr>
+<tr><td rowspan="3">検査・文書<br>+4本</td><td><code>tools/sim.mjs</code></td><td>ゲーム分岐</td><td>既存・任意</td><td>メイクテン(<code>onMake10</code>)</td></tr>
+<tr><td><code>test/wordquiz_test.gleam</code> + <code>test/flow_test.gleam</code></td><td>規則・答えが出ないこと / ボット通し</td><td>新規 + 既存・任意</td><td><code>make10_test.gleam</code> / <code>flow_test.gleam:145-162</code></td></tr>
+<tr><td><code>PROTOCOL.md</code></td><td>節を足す</td><td>既存・任意</td><td>メイクテン</td></tr>
+<tr class="sum"><td></td><td>合計</td><td colspan="3">最小 5本(新規3・既存2)/ 全部入り 18本(新規8・既存10)。比較: メイクテン実績は 30本(新規12・既存18)</td></tr>
+</table></div>
+<p><b>契約が表現できず、基盤に手が入りそうな点</b>(<span class="tag fact">事実</span>の組み合わせからの見立て):</p>
+<ul>
+  <li><b>問題データの渡し口が無い。</b><code>games.init(id, seed, now)</code>(<code>games.gleam:43</code>)は seed と時刻だけ。メイクテンは「生成した表を Gleam のファイルにする」前例(<code>make10_tier_table.gleam</code>)で解いた。</li>
+  <li><b>その生成物の扱い。</b><code>.gitignore</code> は <code>*.pdf</code> と <code>data/</code> を「授業資料(著作物)とそこから作った単語データ。公開 repo に載せない」として除外している。単語を埋め込んだ <code>src/…_table.gleam</code> はこの除外の対象外(追跡される)。置き場の方針を別に決める必要がある。</li>
+  <li><b>ロビーで出題範囲・向き(英→日 / 日→英)を選ぶ口が無い。</b>host の op は <code>setgame</code> の <code>action</code>(文字列1つ)だけ(<code>room_actor.gleam:268</code>)、<code>settings</code> の鍵は固定(<code>view.gleam:112-118</code>)。選ばせるなら <code>Room</code> 型・<code>flow</code>・<code>view</code>・<code>lobby.js</code> に手が入る。</li>
+  <li>それ以外(入力が小さい・判定がサーバー・時間は 400ms 粒度で足りる・ボットは1手)は、型1(次章)で今の契約のまま入る。</li>
+</ul>
+
+<!-- ============================ 8 ============================ -->
+<h2 id="s8">8. 結合度の診断</h2>
+<h3>8-1. ゲーム id・ゲーム固有の語が「部品と登録所の外」に出ている所</h3>
+<div class="scroll"><table class="t">
+<tr><th>区分</th><th>場所</th><th>中身</th></tr>
+<tr><td>本番(サーバー)</td><td><code>src/room.gleam:92</code></td><td>既定の <code>game_id: "rps"</code>(1行)</td></tr>
+<tr><td>本番(サーバー)</td><td><code>src/defs.gleam:25-39,48-56,58-99</code></td><td>じゃんけん・ボット(名前が <code>ぽん ちょき ぐう ぱあ…</code>)・メイクテンの定数ブロック。引用符つきの id ではないが固有の値</td></tr>
+<tr><td>本番(画面)</td><td><code>web/defs.js:41,50</code></td><td><code>D.rps</code> と <code>D.make10</code>(キー名が id)</td></tr>
+<tr><td>本番(画面)</td><td><code>web/style_play.css:74-95</code> · <code>web/style.css:64</code></td><td><code>.rps-*</code> が共通 CSS の中に</td></tr>
+<tr><td>本番(画面)</td><td><code>web/index.html:9</code> · <code>web/mock.html:9</code></td><td><code>style_make10.css</code> の link</td></tr>
+<tr><td>本番(画面)</td><td><code>web/cue_scenes.js:67</code></td><td><code>reveal</code> の場面が <code>result === "timeout"</code>(メイクテン由来の値)を見る</td></tr>
+<tr><td>偽サーバー</td><td><code>web/mock_net.js:22,38,39,44,47,68,74,119,154,161</code></td><td>10か所(引用符つきの id は <code>:22 :38 :39 :47 :161</code> の5行)。じゃんけんの進行を <code>:43-122</code> に丸ごと再実装</td></tr>
+<tr><td>検査ツール</td><td><code>tools/sim.mjs:7,13,60,86,89,99,122,126</code></td><td>8行(ほかに <code>onMake10</code> 関数 <code>:27-</code>)</td></tr>
+<tr><td>テスト</td><td><code>test/flow_test.gleam:118-162</code> · <code>test/tournament_test.gleam:98-169</code></td><td>メイクテンの通し4本 / じゃんけん4本が基盤のテストファイルの中に</td></tr>
+<tr><td>文書</td><td><code>PROTOCOL.md:103-150</code></td><td>ゲームごとの節が2つ</td></tr>
+<tr class="sum"><td colspan="3">基盤の中核(<code>flow</code> <code>clock</code> <code>view</code> <code>room_actor</code> <code>proto</code> <code>web</code> <code>registry</code> <code>bracket</code> <code>web/app.js</code> <code>net.js</code> <code>screens/*</code>)にゲーム id・手の名前は <b>0</b>。(上の数え方で「引用符つきの id」は 16 行 = 本番3 + 偽サーバー5 + 検査8。<code>is10()</code> の呼び出し5か所を足すと 21)</td></tr>
+</table></div>
+
+<h3>8-2. 設計の良いところ <span class="tag fact">事実</span></h3>
+<div class="box good"><ul>
+  <li><b>依存の一方向</b>: 基盤 → 部品は <code>games.gleam</code> の import 4行だけ(<code>grep -n "^import \(rps\|make10\|frac\)" src/*.gleam</code>)。</li>
+  <li><b>登録所の網羅チェック</b>: <code>Game</code> は閉じた型なので、7つの <code>case g</code>(<code>input tick pause view bot_move bot_wait log</code>)は、足し忘れるとコンパイルが通らない。</li>
+  <li><b>時計と乱数が引数</b>: 部品は <code>now</code> と <code>seed</code> を受けるだけで決定的。<code>test/flow_test.gleam</code> に「同じ seed で同じ優勝者」がある。</li>
+  <li><b>Step が cue を運ぶ</b>: 基盤は部品の cue の中身を見ずに積む(<code>flow.gleam:183-187</code>)。部品の公開の仕方を変えても基盤は変わらない。</li>
+  <li><b>秘密の出口が少ない</b>: <code>view.gleam:1</code> の冒頭が「出口はここと <code>games.view</code> だけ」と明記。各部品に後出し防止のテストがある(<code>rps_no_early_reveal</code>、メイクテンの「答えが出ない」)。ほかに終局後の <code>games.log</code> が出口。</li>
+  <li><b>写しのずれの検出</b>: Gleam と JS に同じ規則の写しがあるが、<code>spec/make10_cases.json</code> を両方のテストが読む。</li>
+  <li><b>画面側の登録簿が自動で効く</b>: ロビーのボタン・規則の行・結果の行は <code>games</code> から作られ、エントリを足せば出る。</li>
+</ul></div>
+
+<h3>8-3. 弱いところ(事実と、触るファイル数への効き)</h3>
+<div class="scroll"><table class="t">
+<tr><th>#</th><th>事実(場所)</th><th>足すときの効き</th></tr>
+<tr><td class="n">1</td><td><b>偽サーバーと検査ツールにゲーム分岐が積み上がる</b>。<code>mock_net.js</code> は10か所に <code>is10()</code> 型の分岐があり、じゃんけんの進行(<code>:43-122</code>)と表の組み合わせ(<code>mock_bracket.js</code>)を本物と別に持つ。<code>sim.mjs</code> も <code>if (game === 'make10')</code> が8行。登録の口は無い。メイクテンの作り直し(<code>36e69d6</code>)でも <code>mock_make10.js</code> が書き換えられた。</td><td>+2〜3ファイル(<code>mock_net.js</code>・<code>mock_xxx.js</code>・<code>sim.mjs</code>)。ゲームが増えるほど <code>mock_net.js</code> の分岐が増える。<b>効き: 大</b> <span class="tag guess">推測</span></td></tr>
+<tr><td class="n">2</td><td><b>データ・設定の渡し口が契約に無い</b>。設計書の契約は <code>init(a, b, opts, rng)</code>(<code>design.md:211</code>)、実物は <code>init(id, seed, now)</code>(<code>games.gleam:43</code>)。<code>settings</code> の鍵は固定(<code>view.gleam:112-118</code>)、host の op は <code>setgame</code> の id だけ(<code>room_actor.gleam:268</code>)。</td><td>データや選べる設定を持つ勝負は、基盤(<code>Room</code>・<code>flow</code>・<code>view</code>・<code>lobby.js</code>)に手が入る。<b>効き: 大(該当する勝負のとき)</b> <span class="tag guess">推測</span></td></tr>
+<tr><td class="n">3</td><td><b>登録所の14か所のうち3つは検出されない</b>。<code>need_of</code>(<code>:27</code>)・<code>move_ms_of</code>(<code>:34</code>)・<code>init</code>(<code>:46</code>)は文字列の <code>case</code> で、最後の <code>_ -&gt;</code> が rps を返す。画面側の <code>gameOf</code> も未知の id を rps にする(<code>index.js:23</code>)。</td><td>ファイル数は増えない(1ファイル)。足し忘れると rps の値で黙って動く。<b>効き: 中</b>(検出の弱さ)</td></tr>
+<tr><td class="n">4</td><td><b>登録所が部品の判断を持つ</b>。<code>bot_wait</code>(<code>games.gleam:95-115</code>、21行)が、rps の <code>s.phase / s.locked</code> とメイクテンの <code>s.merges / s.passed</code> と <code>defs.m10_count</code> を直接読む。契約のコメント(<code>games.gleam:2</code>)の列挙にも <code>bot_wait</code> が無い。</td><td>3本目の判断も <code>games.gleam</code> に書く(ファイル数は同じ、登録所が太る)。<b>効き: 小〜中</b></td></tr>
+<tr><td class="n">5</td><td><b>契約が型で縛られていない</b>。<code>minigame.gleam</code> は型だけ。部品が <code>pause</code> を持たなくても、<code>games.gleam</code> がコンパイルできなくなるだけ。設計書の契約(<code>design.md:206-218</code>)と実物がずれている(<code>init</code> の引数、<code>pause</code> の <code>side</code> 無し、<code>bot_move/bot_wait/log</code> が設計書に無い)。</td><td>3本目の作者は <code>rps.gleam</code> か <code>make10.gleam</code> を写して作る形になる。<b>効き: 中</b> <span class="tag guess">推測</span></td></tr>
+<tr><td class="n">6</td><td><b>同じ小道具が部品ごとにコピー</b>。<code>get put nothing stale int_max0</code> が <code>rps.gleam</code> と <code>make10.gleam</code> に各5(<code>:96 :103 :110 :134 :320</code> / <code>:96 :103 :110 :139 :298</code>)。State の同名項目も13個が共通(<code>phase n need move_ms wins until paused remaining started shown decided log rng</code>)。<code>make10_view.gleam</code> は <code>make10.get</code> を借りる。</td><td>3本目で3つ目のコピー(ファイル数は増えない)。<b>効き: 小</b> <span class="tag guess">推測</span></td></tr>
+<tr><td class="n">7</td><td><b>共通の定数ファイルにゲーム固有のブロック</b>。<code>defs.gleam</code> の約42行がメイクテン、<code>web/defs.js</code> にも <code>D.make10</code>。「サーバーと同じ」はコメントだけで守られる。実例: <code>m10_need = 2</code>(<code>defs.gleam:73</code>)と <code>web/defs.js:52</code> は 2、<code>tools/sim.mjs:89</code> は <code>need !== 3</code> のまま(他セッションが作業中のため未同期)。</td><td>+2ファイル(<code>defs.gleam</code> <code>defs.js</code>)+ <code>sim.mjs</code>。部品の中に置けば減らせる。<b>効き: 中</b></td></tr>
+<tr><td class="n">8</td><td><b>CSS の持ち方が揃っていない</b>。じゃんけんは共通 CSS の中(<code>style_play.css:74-95</code>)、メイクテンは別ファイル+HTML 2本の link(<code>index.html:9</code> <code>mock.html:9</code>)。メイクテンの場面は JS が自分で読む方式の予定(作業中)。</td><td>別ファイル方式なら +3(CSS と HTML 2本)。<b>効き: 小</b></td></tr>
+<tr><td class="n">9</td><td><b>cue の語彙は基盤のもの</b>。画面は <code>cue_scenes.js</code> の11種にない <code>type</code> の cue を捨てる(<code>cues.js:22</code>)。メイクテンは「新しい型は足さない」と決めて <code>reveal</code> を流用し(<code>PROTOCOL.md:146</code>)、<code>reveal</code> の場面が <code>timeout</code> を見るようになった(<code>cue_scenes.js:67</code>)。</td><td>新しい演出が要る勝負は <code>cue_scenes.js</code> を触る(+1)。<b>効き: 小〜中</b> <span class="tag guess">推測</span></td></tr>
+<tr><td class="n">10</td><td><b>共通フィールドの約束が暗黙</b>。<code>view.n</code> と input の <code>n</code>(<code>match_pane.js:21</code>、<code>net.js:96-100</code>)、<code>status</code> の <code>done → revealing</code> の読み替え(各 <code>normalize</code>)、<code>deadlineAt / remainMs / paused / totalMs</code> は、<code>PROTOCOL.md</code> にゲームごとの節として別々に書かれ、「ゲームが満たすべき共通項目」の表は無い。</td><td>3本目の作者は2つの節から共通項目を読み取る必要がある。<b>効き: 小〜中</b> <span class="tag guess">推測</span></td></tr>
+<tr><td class="n">11</td><td><b>テストがゲームごとに複製</b>。<code>flow_test.gleam</code> の「ボットだけで優勝まで」「同じ seed で同じ優勝者」がじゃんけん(<code>:31 :53</code>)とメイクテン(<code>:145 :156</code>)で2組。<code>games.ids</code> を回す共通テストは無い(<code>grep "games.ids" test/</code> が空)。</td><td>+1〜2ファイル。<b>効き: 小</b></td></tr>
+</table></div>
+<p style="font-size:14px;color:var(--mute)">「効き」の大小は私の見立て(<span class="tag guess">推測</span>)。表の「事実」の列は <code>ファイル:行</code> で確かめられる。</p>
+
+<!-- ============================ 9 ============================ -->
+<h2 id="s9">9. 拡張の型 — 設計書の型1・2・3と、今の契約の差</h2>
+<p><code>design.md</code> 第6.2節は、将来の差し替えを3つの型で書いている(「今日はやらない。口だけ」と明記:<code>design.md:227</code>)。</p>
+<div class="scroll"><table class="t">
+<tr><th>型</th><th>設計書の記述</th><th>今のコードで耐えるか</th><th>根拠(事実)</th><th>触る基盤(推測)</th></tr>
+<tr><td><b>型1</b><br>サーバー判定・入力が小さい</td><td>契約のまま(じゃんけん・メイクテンのような)</td><td class="no">耐える(実績2本)</td><td>2本が実際に動き、<code>flow_test.gleam</code> に通しテストがある。単語クイズもここに入る見込み(7章 C)</td><td>データ・設定の渡し口(8-3 の #2)</td></tr>
+<tr><td><b>型2</b><br>リアルタイム(動くもの)</td><td>「同じ契約で <code>tick</code> を 20〜30Hz にしてサーバーが動きを持つ」</td><td class="mid">契約の形は足りるが、基盤が前提としていない</td><td><code>tick</code> の周期は部屋全体の定数 <code>defs.tick_ms = 400</code>(<code>defs.gleam:17</code>、<code>room_actor.gleam:52,77</code>)。変化があると <code>broadcast</code> が全員へ「全試合の <code>game</code> を含む state 全体」を作って送る(<code>room_actor.gleam:116-133</code>、<code>view.gleam:62-73</code>)。最大16人 = 8試合が同時に走る。</td><td><code>room_actor</code>・<code>defs</code>・<code>view</code>(周期・差分配信)。負荷は未測定 <span class="tag guess">推測</span></td></tr>
+<tr><td><b>型3</b><br>外部ページ</td><td>「iframe に <code>{seed, side, 相手の名前}</code> を渡し、<code>postMessage</code> で勝者を報告、一致を採用、食い違えばホストが裁定」</td><td class="mid">該当のコードは無い(未着手)。ただし、契約で書けない形ではない</td><td><code>input</code> の <code>data</code> は何でも通る(<code>Dynamic</code>)・<code>view</code> は任意の JSON・ホストの裁定は既にある(<code>flow.rule :232-250</code>)・GameView の <code>mount</code> は DOM を自由に作れる。静的配信は <code>web/</code> の中だけ(<code>web.gleam:239-258</code>)なので、外部ページは <code>web/</code> にコピーが要る。</td><td>基盤はほぼ不要。置き場・規則(シンボリックリンク禁止)の問題 <span class="tag guess">推測</span></td></tr>
+<tr><td><b>その他</b><br>設計書に無い形</td><td>—</td><td class="yes">3人以上が同時に戦う</td><td><code>Match</code> は <code>a</code> と <code>b</code> の2人固定(<code>bracket.gleam:22-35</code>)、<code>Outcome.winner</code> は 0 か 1(<code>minigame.gleam:13</code>)。</td><td>表・<code>Outcome</code>・<code>flow</code>・画面の表(広く)</td></tr>
+<tr><td></td><td>—</td><td class="mid">引き分け・点数勝負</td><td><code>Outcome</code> に <code>score</code> 欄はあるが、<code>flow.apply_step</code> は捨てている(<code>flow.gleam:194</code> の <code>_</code>)。引き分けは返せない(<code>minigame.gleam:2</code>)。同点は部品の中で解決する規則。</td><td>部品の中で足りる範囲ならなし</td></tr>
+<tr><td></td><td>—</td><td class="mid">相手と別の時刻に遊ぶ(タイムアタックなど)</td><td>切断すると試合ごと止まる(<code>clock.gleam:72-98</code>)、60秒で不戦敗(<code>:99-115</code>)。「両者が同時に居る」前提。</td><td><code>clock</code> の切断の扱い <span class="tag guess">推測</span></td></tr>
+</table></div>
+<h3>設計書の契約(<code>design.md:206-218</code>)と実物の差 <span class="tag fact">事実</span></h3>
+<div class="scroll"><table class="t">
+<tr><th>設計書</th><th>実物</th></tr>
+<tr><td><code>init(a, b, opts, rng) -&gt; GameState</code></td><td><code>init(seed, now) -&gt; State</code>(<code>games.init(id, seed, now)</code>)— 2人の情報・設定が渡らない</td></tr>
+<tr><td><code>pause(state, side, on, now)</code></td><td><code>pause(state, on, now)</code> — どちらが切れたかは渡らない</td></tr>
+<tr><td>(無い)</td><td><code>bot_move</code> · <code>bot_wait</code> · <code>log</code> が追加されている</td></tr>
+<tr><td>画面側 <code>GameView = { mount, update(view), unmount }</code></td><td><code>update(view, extra)</code>。<code>extra</code> に <code>players</code> <code>awayName</code> <code>totalMs</code></td></tr>
+</table></div>
+
+<!-- ============================ 10 ============================ -->
+<h2 id="s10">10. 確認の仕方(このアプリのフォルダで実行)</h2>
+<p>数字や行番号が合わないときは、make10 が変わったか、このページ以降にファイルが動いたということ。コマンドは読むだけ(何も書き換えない)。</p>
+<div class="cmd"><p class="why">基盤にゲーム id が出ているサーバーの箇所(期待: 1行 = <code>src/room.gleam:92</code>)</p><pre>grep -n '"rps"\|"make10"' src/*.gleam | grep -v "^src/games.gleam\|^src/make10\|^src/rps"</pre><button>コピー</button></div>
+<div class="cmd"><p class="why">画面・検査ツールで、登録簿と部品の外に出ているゲーム id(期待: 15行 = defs.js 2 + mock_net.js 5 + sim.mjs 8)</p><pre>grep -n "['\"]rps['\"]\|['\"]make10['\"]\|\brps:\|\bmake10:" web/*.js web/screens/*.js tools/sim.mjs | grep -v "^web/mock_make10.js"</pre><button>コピー</button></div>
+<div class="cmd"><p class="why">偽サーバーの分岐(期待: 5行)</p><pre>grep -n "is10()" web/mock_net.js</pre><button>コピー</button></div>
+<div class="cmd"><p class="why">登録所に、1つのゲームのために触る場所(期待: 19行 = 14か所)</p><pre>grep -n "Make10\|make10" src/games.gleam</pre><button>コピー</button></div>
+<div class="cmd"><p class="why">部品を import している所(期待: games.gleam の4行 + 部品どうし)</p><pre>grep -n "^import \(rps\|make10\|frac\)" src/*.gleam</pre><button>コピー</button></div>
+<div class="cmd"><p class="why">部品が何を import しているか(基盤を呼んでいないことの確認)</p><pre>grep -n "^import" src/rps.gleam src/make10.gleam web/games/rps.js web/games/make10.js</pre><button>コピー</button></div>
+<div class="cmd"><p class="why">サーバーの全モジュールの import(4章の表の元)</p><pre>grep -n "^import" src/*.gleam | grep -v "gleam/\|mist\|simplifile\|envoy"</pre><button>コピー</button></div>
+<div class="cmd"><p class="why">契約の型(関数の形は書かれていないことの確認)</p><pre>sed -n 1,24p src/minigame.gleam</pre><button>コピー</button></div>
+<div class="cmd"><p class="why">tick の周期と、全員へ送る broadcast(型2の根拠)</p><pre>grep -n "tick_ms" src/*.gleam
+sed -n 116,134p src/room_actor.gleam</pre><button>コピー</button></div>
+<div class="cmd"><p class="why">部品内にコピーされた小道具(期待: 10行 = 各5)</p><pre>grep -n "^fn put\|^fn nothing\|^fn stale\|^fn int_max0\|^pub fn get" src/rps.gleam src/make10.gleam</pre><button>コピー</button></div>
+<div class="cmd"><p class="why">メイクテンを足した commit の範囲(7章 A の元。新規かどうかは <code>--stat</code> で)</p><pre>git log --stat --format='%h %ad %s' --date=format:'%H:%M' 721485f^..127ad1f -- .</pre><button>コピー</button></div>
+<div class="cmd"><p class="why">make10 の作業中の変更(別セッションの分)</p><pre>git status --short . | grep -i "make10\|defs\|PROTOCOL"
+git diff --stat -- .</pre><button>コピー</button></div>
+<div class="cmd"><p class="why">行数の確認</p><pre>wc -l src/*.gleam web/*.js web/games/*.js web/screens/*.js</pre><button>コピー</button></div>
+<div class="cmd"><p class="why">テストを走らせる(このページを作る時は走らせていない)</p><pre>gleam test
+node --test web/test/</pre><button>コピー</button></div>
+
+<!-- ============================ 11 ============================ -->
+<h2 id="s11">11. 調べていないこと・限界</h2>
+<div class="box"><ul>
+  <li><b>テスト・検査・画面の動作は実行していない。</b>「通る」とは言っていない。構造はコードを読んで確かめた。</li>
+  <li><b>make10 は変化中。</b>未 commit の変更(HP 制・別々の問題・難易度)と、これから入る場面 <code>make10_scene.js</code> は反映していない。行数・行番号はずれる。</li>
+  <li><b>じゃんけんを足したときの実績は無い</b>(7章冒頭)。足しやすさの実績は、メイクテンの1回分だけ。</li>
+  <li><b>「3本目の見積もり」は仮定つきの推測</b>。単語クイズの仕様(4択か入力か・向き・範囲)が決まれば変わる。<code>design_wordquiz.md</code> は無かった。</li>
+  <li><b>型2の負荷は測っていない。</b>全 state の配信が重いかどうかは未測定。</li>
+  <li><b>画面側(<code>web/</code>)は、ゲームの口(登録簿・GameView・場面・偽サーバー)に絞って読んだ。</b>表の描画(<code>bracket_view.js</code> など)の中身、<code>cues.html</code> のギャラリーは詳しく見ていない。</li>
+  <li>編集記録は Claude の会話履歴(セッション <code>ebe56467</code> / <code>4ab8b459</code>)から読んだ。履歴に無い手作業の変更があれば、表に出ていない。</li>
+</ul></div>
+
+<footer>
+  <code>architecture.html</code>(自己完結・外部ファイルなし)。アプリのコードは変更していない。調べた時刻 2026-12-23 13:34〜13:50、git HEAD <code>36e69d6</code> + 未 commit の変更。
+</footer>
+</div>
+
+<script>
+// コピーボタン
+document.querySelectorAll('.cmd').forEach(function (c) {
+  var b = c.querySelector('button'), p = c.querySelector('pre');
+  b.addEventListener('click', function () {
+    var t = p.textContent;
+    var done = function () { b.textContent = 'コピー済み'; setTimeout(function () { b.textContent = 'コピー'; }, 1400); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { fallback(t, done); });
+    else fallback(t, done);
+  });
+});
+function fallback(t, done) {
+  var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select();
+  try { document.execCommand('copy'); done(); } catch (e) {} a.remove();
+}
+// 層のフィルタ(ファイル地図)
+var off = {};
+document.querySelectorAll('#filters button[data-f]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var f = b.dataset.f; off[f] = !off[f]; b.classList.toggle('off', !!off[f]);
+    document.querySelectorAll('tr[data-layer]').forEach(function (tr) { tr.style.display = off[tr.dataset.layer] ? 'none' : ''; });
+  });
+});
+document.getElementById('openAll').addEventListener('click', function () { document.querySelectorAll('details').forEach(function (d) { d.open = true; }); });
+document.getElementById('closeAll').addEventListener('click', function () { document.querySelectorAll('details').forEach(function (d) { d.open = false; }); });
+</script>
+</body>
+</html>
