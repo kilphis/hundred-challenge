@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "id": "20261223-000000",
+  "model": "gemma4:12b",
+  "settings": {
+    "foresight": true,
+    "min_user_chars": 12,
+    "ai_max_chars": 80
+  },
+  "turns": [
+    {
+      "n": 1,
+      "author": "user",
+      "text": "雨の駅で、ぼくは知らない切符を拾った。",
+      "edited_from": null,
+      "candidates": null,
+      "picked": null,
+      "own_proposal": null,
+      "t": "2026-12-23T09:17:14+09:00"
+    },
+    {
+      "n": 2,
+      "author": "ai",
+      "text": "切符にはぼくの名前が印刷されていた。",
+      "edited_from": null,
+      "candidates": [
+        {
+          "key": "calm",
+          "text": "ホームの時計だけが遅れて針を進めた。",
+          "temp": 0.5,
+          "ms": 1
+        },
+        {
+          "key": "twist",
+          "text": "切符にはぼくの名前が印刷されていた。",
+          "temp": 1.0,
+          "ms": 1
+        },
+        {
+          "key": "vivid",
+          "text": "七番線の赤い傘の女性が手元を見つめた。",
+          "temp": 0.8,
+          "ms": 1
+        }
+      ],
+      "picked": 2,
+      "own_proposal": "自分ならまず、切符の裏を見ると思う。",
+      "t": "2026-12-23T09:17:14+09:00"
+    },
+    {
+      "n": 3,
+      "author": "user",
+      "text": "ぼくは切符の行き先をもう一度確かめた。",
+      "edited_from": null,
+      "candidates": null,
+      "picked": null,
+      "own_proposal": null,
+      "t": "2026-12-23T09:17:14+09:00"
+    },
+    {
+      "n": 4,
+      "author": "user",
+      "text": "改札の灯りが、水たまりの上でいつまでも揺れていた。",
+      "edited_from": "改札の灯りが水たまりに揺れていた。",
+      "candidates": [
+        {
+          "key": "calm",
+          "text": "改札の灯りが水たまりに揺れていた。",
+          "temp": 0.5,
+          "ms": 1
+        },
+        {
+          "key": "twist",
+          "text": "隣の誰かが突然ぼくの名を呼んだ。",
+          "temp": 1.0,
+          "ms": 1
+        },
+        {
+          "key": "vivid",
+          "text": "紺色の制服の駅員が青い帽子を直した。",
+          "temp": 0.8,
+          "ms": 1
+        }
+      ],
+      "picked": 1,
+      "own_proposal": "行き先の欄だけが、なぜか空白のままだった。",
+      "t": "2026-12-23T09:17:14+09:00"
+    }
+  ],
+  "summary": {
+    "user_chars": 63,
+    "ai_chars": 18,
+    "ai_picked": 2,
+    "ai_edited": 1,
+    "own_picked": 0
+  }
+}

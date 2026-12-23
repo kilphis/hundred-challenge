@@ -1,0 +1,11 @@
+Screen { layout: vertical; background: $surface; }
+#status { height: 1; padding: 0 1; background: $primary 20%; color: $text; }
+#story-scroll { height: 1fr; border: round $primary; border-title-color: $primary; padding: 0 1; }
+#cands { height: auto; min-height: 6; border: round $secondary; border-title-color: $secondary; padding: 0 1; }
+#input { margin: 0; border: round $accent; }
+#input:disabled { opacity: 50%; }
+#hint { height: 1; padding: 0 1; color: $text-muted; }
+SummaryScreen { align: center middle; }
+#summary-box { width: 60; height: auto; border: round $primary; background: $surface; padding: 1 2; }
+HelpScreen { align: center middle; }
+#help-box { width: 70; height: auto; border: round $primary; background: $surface; padding: 1 2; }
