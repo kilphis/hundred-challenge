@@ -57,17 +57,6 @@ fn away_sides(r: Room, m: Match, now: Int) -> List(Int) {
   })
 }
 
-fn last_seen(r: Room, m: Match, side: Int) -> Int {
-  case bracket.side_pid(m, side) {
-    Some(pid) ->
-      case room.find(r, pid) {
-        Ok(p) -> p.last_seen
-        Error(_) -> 0
-      }
-    None -> 0
-  }
-}
-
 /// 1試合ぶんの時間経過: 切断なら止めて待つ、待ちきれたら不戦敗、そうでなければボットと部品の時計を進める
 fn tick_match(r: Room, mid: String, now: Int) -> Room {
   case flow.current(r, mid) {
@@ -97,51 +86,37 @@ fn tick_match(r: Room, mid: String, now: Int) -> Room {
           room.emit(r1, "away", [#("match", json.string(mid)), #("pid", flow.pid_json(who))], now)
         }
         _, Ok(t) ->
-          case now - t >= defs.away_wait_ms {
-            False -> r
-            True -> {
-              // 待ちきれた: 切れている側の負け。両方なら、先に切れた(最後に見えた時刻が古い)方の負け
-              let loser = case away {
-                [s0, s1] ->
-                  case last_seen(r, m, s0) <= last_seen(r, m, s1) {
-                    True -> s0
-                    False -> s1
-                  }
-                [s0] -> s0
-                _ -> 0
+          // ホストが「待つ」を選んだ試合は、戻るまで止めておく。そうでなければ短い猶予のあと、切れている側の不戦敗
+          case list.contains(r.waiting, mid) || now - t < defs.away_wait_ms {
+            True -> r
+            False ->
+              case flow.away_loser(r, m, now) {
+                Some(loser) -> flow.forfeit(r, mid, m, loser, now)
+                None -> r
               }
-              let r1 = room.emit(r, "forfeit", [#("match", json.string(mid)), #("pid", flow.pid_json(bracket.side_pid(m, loser)))], now)
-              flow.finish_match(r1, mid, 1 - loser, "forfeit", now)
-            }
           }
       }
     }
   }
 }
 
-/// 部屋を見回す。試合の時間経過と、次のラウンドの開始
+/// 部屋を見回す。試合の時間経過と、両者がそろった試合の開始(順次開始。ほかの試合を待たない)
 pub fn tick(r: Room, now: Int) -> Room {
   case r.phase, r.bracket {
     Running, Some(br) -> {
       let playing = list.filter(br.matches, fn(m) { m.state == Playing }) |> list.map(fn(m) { m.id })
       let r1 = list.fold(playing, r, fn(acc, mid) { tick_match(acc, mid, now) })
-      maybe_start_round(r1, now)
+      start_due(r1, now)
     }
     _, _ -> r
   }
 }
 
-fn maybe_start_round(r: Room, now: Int) -> Room {
-  case r.phase, r.bracket {
-    Running, Some(br) -> {
-      let next = r.round_started + 1
-      let prev_done = next == 0 || bracket.round_done(br, next - 1)
-      case next < br.rounds && prev_done && now >= r.next_start_at {
-        True -> flow.start_round(r, next, now)
-        False -> r
-      }
-    }
+/// 開始時刻を過ぎた試合を始める。始めた瞬間に切れている選手がいれば不戦敗になり、次の試合が Ready になるので、
+/// 開始時刻(ready_at)の過ぎた試合が出なくなるまで繰り返す(全員が切れていても止まらず優勝まで進む)
+fn start_due(r: Room, now: Int) -> Room {
+  case r.phase, flow.due_matches(r, now) {
+    Running, [mid, ..] -> start_due(flow.start_match(r, mid, now), now)
     _, _ -> r
   }
 }
-

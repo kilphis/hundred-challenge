@@ -1,7 +1,8 @@
 // 疑似クライアント: N 人(人間)+ M 人(ボット)で、組み合わせ → 優勝まで WebSocket で通しで遊ばせて検査する。
 // 使い方: node tools/sim.mjs [--port 8090] [--humans 8] [--bots 0] [--drop 1] [--game rps|make10|wordquiz]
 //   --game make10  ホストが先に setgame を送り、人間役は make10_logic.js の solve の答えを 1〜5 秒後に段階的に送る。検査に「playing の間 expr/result が null・答えの式が JSON に無い・mine は自分が送った記録だけ・観戦に mine が無い」が加わる
-//   --drop 1  選手の1人を試合中に切って、14.5秒後に token で戻す(切断 → 一時停止 → 再開の確認)
+//   --drop 1  選手の1人を試合中に切って、11秒後(猶予の約15秒より前)に token で戻す(切断 → 一時停止 → 再開の確認)
+//   --drop 2  選手の1人を試合中に切って、戻らない(猶予のあと不戦敗)。25秒後に token で戻ると観戦者(out)として復帰する
 // 検査: 優勝が決まる / 全員が同じ優勝者を見る / 公開前に hands が来ない / mine は自分の手だけ / 一時停止の cue が出る
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
 const game = arg('game', 'rps'), port = +arg('port', 8090), humans = +arg('humans', 8), bots = +arg('bots', 0), drop = +arg('drop', 0);
@@ -121,9 +122,10 @@ while (Date.now() < deadline && host.state?.phase !== 'finished') {
   await sleep(300);
   if (drop && !dropped) {
     const c = cs.slice(1).find((c) => (c.state?.bracket?.matches ?? []).some((m) => m.state === 'playing' && m.game && m.game.side));
-    if (c) { dropped = c; console.log(`${c.name} を切る`); c.drop(); setTimeout(async () => { await c.connect(created.code); returned = true; console.log(`${c.name} が戻った`); }, 14500); }
+    if (c) { dropped = c; console.log(`${c.name} を切る`); c.drop(); setTimeout(async () => { await c.connect(created.code); returned = true; console.log(`${c.name} が戻った`); }, drop === 2 ? 25000 : 11000); }
   }
 }
+while (drop === 2 && dropped && !returned && Date.now() < deadline) await sleep(300); // 不戦敗のあと戻る人を待つ
 await sleep(1500);
 const st = host.state;
 console.log(`phase=${st.phase} champion=${st.champion} 経過=${Math.round((Date.now() - t0) / 1000)}秒`);
@@ -135,9 +137,17 @@ if (played !== n - 1) bad(`実戦の試合数 ${played} (期待 ${n - 1})`);
 if (!ms.every((m) => m.state === 'done')) bad('終わっていない試合がある');
 if (drop) {
   const kinds = host.cues.map((c) => c.type);
-  if (!kinds.includes('away') || !kinds.includes('back')) bad('away / back の cue が出ていない'); else console.log('切断 → 一時停止(away)→ 再開(back)を確認');
-  if (!returned) bad('切った人が戻れていない');
-  else if (dropped.state?.you.pid !== dropped.pid) bad('戻った人が同じ席でない');
+  if (!dropped) bad('切る試合が見つからなかった');
+  else if (!kinds.includes('away')) bad('away の cue が出ていない');
+  else if (drop === 1) {
+    if (!kinds.includes('back')) bad('back の cue が出ていない'); else console.log('切断 → 一時停止(away)→ 再開(back)を確認');
+    if (!returned) bad('切った人が戻れていない');
+    else if (dropped.state?.you.pid !== dropped.pid) bad('戻った人が同じ席でない');
+  } else {
+    if (!kinds.includes('forfeit')) bad('不戦敗(forfeit)の cue が出ていない'); else console.log('切断 → 猶予のあと不戦敗(forfeit)を確認');
+    if (!returned) bad('切った人が戻れていない');
+    else if (dropped.state?.you.pid !== dropped.pid || dropped.state?.you.role !== 'out') bad(`不戦敗の人が観戦者(out)として戻れていない ${JSON.stringify(dropped.state?.you)}`); else console.log('不戦敗のあと、同じ pid で観戦者(out)として復帰を確認');
+  }
 }
 if (game === 'wordquiz') WQ.finish(host, ms, bad);
 if (game === 'make10') {

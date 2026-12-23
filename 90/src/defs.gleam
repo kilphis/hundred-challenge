@@ -17,10 +17,11 @@ pub const name_max = 8
 pub const tick_ms = 400
 
 /// この時間なにも届かない人は「切断中」(ms)。画面は5秒ごとに hb を送る
-pub const away_ms = 12_000
+pub const away_ms = 8_000
 
-/// 切断してから不戦敗になるまで待つ時間(ms)
-pub const away_wait_ms = 60_000
+/// 切断と分かってから不戦敗になるまで待つ時間(ms)。切れてから合計 away_ms + away_wait_ms(約15秒)で不戦敗。
+/// 試合の開始時にすでに切断中の選手は、待たずに不戦敗
+pub const away_wait_ms = 7_000
 
 // ---- じゃんけん ----
 /// 1回の出し直しの制限時間(ms)
@@ -102,8 +103,11 @@ pub const m10_tier_easy_min = 22
 /// 先に取る点(3問先取)
 pub const wq_need = 3
 
-/// 1問の制限時間(ms)。出題形式の予告帯(wq_intro_ms)が消えてから数える
+/// 1問の制限時間(ms)。和→英・英→和。出題形式の予告帯(wq_intro_ms)が消えてから数える
 pub const wq_move_ms = 12_000
+
+/// 定義→英の制限時間(ms)。定義文を読む時間があるので長い
+pub const wq_move_def_ms = 20_000
 
 /// 問題の最初に出題形式を告げる帯の長さ(ms)。この間は両者とも答えられない
 pub const wq_intro_ms = 1_600
@@ -120,6 +124,14 @@ pub const wq_choices = 4
 /// 出題の形式(混ぜる)。en2ja=英→和 ja2en=和→英 def2en=定義→英
 pub const wq_forms = ["en2ja", "ja2en", "def2en"]
 
+/// ロビーで選ぶ「出題形式」の値と表示名。mix=混ぜる(wq_forms の全部)。先頭が既定
+pub const wq_form_choices = [
+  #("mix", "混ぜる"),
+  #("en2ja", "英→和"),
+  #("ja2en", "和→英"),
+  #("def2en", "定義→英"),
+]
+
 /// 選択肢に使える帳の最小の語数
 pub const wq_min_words = 6
 
@@ -127,6 +139,11 @@ pub const wq_min_words = 6
 pub const wq_bot_min_ms = 2_500
 
 pub const wq_bot_max_ms = 9_000
+
+/// 定義→英でボットが答えるまでの幅(ms)。読む時間の分だけ後ろへずらす
+pub const wq_bot_def_min_ms = 4_000
+
+pub const wq_bot_def_max_ms = 14_000
 
 pub const wq_bot_acc_pct = 70
 
