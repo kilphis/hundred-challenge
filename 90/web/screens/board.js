@@ -122,6 +122,8 @@ export function createBoard(el, app) {
 
   return {
     bv, update, refresh,
+    /** いま画面に出している試合の id(観戦ペインで選んでいる試合)。出していなければ null */
+    viewing: () => (st && mode() === "watch" ? wp.selected : null),
     live(s) { byPid = mapPid(s.people); mp.live(s, byPid, mySide); wp.live(s, byPid); },
     destroy() { clearInterval(tickT); bv.destroy(); wp.destroy(); mp.destroy(); rp.destroy(); },
   };

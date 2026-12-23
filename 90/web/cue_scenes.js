@@ -6,6 +6,8 @@ import { sfx } from "./sfx.js";
 import { sleep } from "./cues.js";
 
 const shuffled = (n) => { const a = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+/** 試合の音(と振動)を鳴らしてよいか。規則は audible.js。ctx に無い場面(cues の試写)は鳴らす */
+const ok = (ctx, id) => (ctx.audible ? ctx.audible(id) : true);
 const nameOf = (bv, pid) => bv.person(pid)?.name ?? "?";
 
 /** 勝者の札が子の位置から親の枠へ飛ぶ(advance / bye 共通) */
@@ -55,7 +57,7 @@ export const scenes = {
   async matchStart(c, ctx) {
     await ctx.waitState(c.seq);
     ctx.flush(); // 自分の試合なら、ここで対戦の画面になる
-    sfx.play("start"); sfx.buzz(30);
+    if (ok(ctx, c.match)) { sfx.play("start"); sfx.buzz(30); }
     const pos = ctx.bv.pos(`node:${c.match}`);
     if (ctx.mine(c.match)) await ctx.banner("対戦!", { kind: "small", ms: 800, rate: ctx.rate });
     else if (pos) fx.ring(ctx.bv, pos, "#ff8a3d", ctx.rate);
@@ -64,7 +66,7 @@ export const scenes = {
   async reveal(c, ctx) {
     // 手の公開は、対戦画面が state(match.game)から自分で出す。ここは音と、表の上の合図だけ
     // メイクテンの時間切れ(誰も取れなかった)は、決着の音でなく警告音にする
-    if (c.result === "timeout") { sfx.play("warn"); sfx.buzz(60); } else { sfx.play("reveal"); sfx.buzz([20, 40, 60]); }
+    if (ok(ctx, c.match)) { if (c.result === "timeout") { sfx.play("warn"); sfx.buzz(60); } else { sfx.play("reveal"); sfx.buzz([20, 40, 60]); } }
     const pos = ctx.bv.pos(`node:${c.match}`);
     if (!ctx.mine(c.match) && pos) fx.ring(ctx.bv, pos, "#7e68e8", ctx.rate);
   },
@@ -76,7 +78,7 @@ export const scenes = {
       const won = c.winner === ctx.me;
       sfx.play(won ? "win" : "lose"); sfx.buzz(won ? [40, 30, 40] : 200);
       await ctx.banner(won ? "勝ち!" : "まけ…", { kind: won ? "win" : "lose", ms: 1300, rate });
-    } else {
+    } else if (ok(ctx, c.match)) {
       sfx.play("lose");
     }
     const lk = bv.sourceKey(c.match, c.loser), wk = bv.sourceKey(c.match, c.winner);
@@ -105,7 +107,7 @@ export const scenes = {
   },
 
   // 切断・復帰・不戦敗: 表の上の小さな合図だけ(止まったことは対戦画面の「接続を待っています」が伝える)
-  async away(c, ctx) { sfx.play("warn"); const p = ctx.bv.pos(`node:${c.match}`); if (p) fx.ring(ctx.bv, p, "#e53935", ctx.rate); },
-  async back(c, ctx) { sfx.play("join"); const p = ctx.bv.pos(`node:${c.match}`); if (p) fx.ring(ctx.bv, p, "#2eb872", ctx.rate); },
-  async forfeit(c, ctx) { sfx.play("warn"); const p = ctx.bv.pos(`node:${c.match}`); if (p) fx.ring(ctx.bv, p, "#8d6e63", ctx.rate); },
+  async away(c, ctx) { if (ok(ctx, c.match)) sfx.play("warn"); const p = ctx.bv.pos(`node:${c.match}`); if (p) fx.ring(ctx.bv, p, "#e53935", ctx.rate); },
+  async back(c, ctx) { if (ok(ctx, c.match)) sfx.play("join"); const p = ctx.bv.pos(`node:${c.match}`); if (p) fx.ring(ctx.bv, p, "#2eb872", ctx.rate); },
+  async forfeit(c, ctx) { if (ok(ctx, c.match)) sfx.play("warn"); const p = ctx.bv.pos(`node:${c.match}`); if (p) fx.ring(ctx.bv, p, "#8d6e63", ctx.rate); },
 };
