@@ -7,6 +7,7 @@ import gleam/dict
 import gleam/json.{type Json}
 import gleam/list
 import gleam/option.{type Option, None, Some}
+import link
 import minigame
 import room.{type Person, type Room}
 import util
@@ -73,15 +74,23 @@ fn bracket_json(r: Room, me: String) -> Json {
   }
 }
 
-fn person_json(p: Person, now: Int) -> Json {
-  json.object([
+fn person_json(p: Person, now: Int, extra: List(#(String, Json))) -> Json {
+  json.object(list.append([
     #("pid", json.string(p.pid)),
     #("name", json.string(p.name)),
     #("color", json.int(p.color)),
     #("bot", json.bool(p.bot)),
     #("role", json.string(room.role_name(p.role))),
     #("away", json.bool(room.is_away(p, now))),
-  ])
+  ], extra))
+}
+
+/// ホストにだけ付ける、その人のつながり方(原因の診断用。画面側 web/diag.js が読む)
+fn link_field(r: Room, x: Person) -> List(#(String, Json)) {
+  case x.bot, dict.get(r.links, x.pid) {
+    False, Ok(l) -> [#("link", link.to_json(l, x.last_seen))]
+    _, _ -> []
+  }
 }
 
 /// その人に送る state。host だけ claims が入る
@@ -118,7 +127,7 @@ pub fn state_json(r: Room, p: Person, now: Int) -> String {
       #("awayWaitSec", json.int(defs.away_wait_ms / 1000)),
       #("options", json.array(games.options(r.game_id, r.opts), opt_json)),
     ])),
-    #("people", json.array(r.people, fn(x) { person_json(x, now) })),
+    #("people", json.array(r.people, fn(x) { person_json(x, now, case is_host { True -> link_field(r, x) False -> [] }) })),
     #("bracket", bracket_json(r, p.pid)),
     #("champion", opt_pid(r.champion)),
     #("watchers", json.int(list.count(r.people, fn(x) { x.role == room.Spectator }))),
@@ -178,7 +187,7 @@ pub fn record_json(r: Room) -> String {
   json.object([
     #("code", json.string(r.code)),
     #("champion", json.nullable(r.champion, fn(pid) { json.string(room.name_of(r, pid)) })),
-    #("people", json.array(r.people, fn(x) { person_json(x, 0) })),
+    #("people", json.array(r.people, fn(x) { person_json(x, 0, []) })),
     #("bracket", bracket_json(r, "")),
   ])
   |> json.to_string

@@ -28,7 +28,8 @@ develop 起動(`DEVELOP=1`)のときだけ、`/api/*` に `access-control-allow-
 
 ```jsonc
 {"t":"hi","token":"…","name":"あや"}     // token があれば元の人として復帰。無ければ name で新しく参加
-{"t":"hb"}                               // 5秒ごと。12秒届かないと「切断中」
+{"t":"hb","vis":"visible","on":true}     // 5秒ごと(画面が裏に回った・回線が変わったときもすぐ)。vis は "visible"|"hidden"、on は navigator.onLine。8秒届かないと「切断中」。vis・on は省略可(ホストの診断用)
+{"t":"diag","code":1006,"hidden":true,"on":true,"ms":9000}   // つなぎ直せた直後に1回。切れたときの close code・そのときの画面の裏/回線・つながらなかった時間(ms)
 {"t":"in","match":"r0m1","data":{"op":"pick","hand":"rock","n":1}}   // じゃんけん: 選ぶ(何度でも変えられる)
 {"t":"in","match":"r0m1","data":{"op":"lock","n":1}}                 // 決定。確定後は変えられない。n は何回目の出し直しか(古い n は無視)
 {"t":"host","op":"draw"}                                // 組み合わせを決める(ロビーのみ・2人以上)

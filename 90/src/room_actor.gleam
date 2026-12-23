@@ -10,6 +10,8 @@ import gleam/json
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/otp/actor
+import gleam/result
+import link
 import proto
 import room.{type Room, Lobby, Player, Room, Spectator}
 import simplifile
@@ -66,8 +68,13 @@ fn handle(m: Model, msg: Msg) -> actor.Next(Model, Msg) {
   case msg {
     Attach(id, out) -> actor.continue(Model(..m, conns: dict.insert(m.conns, id, Conn(out, None))))
     Detach(id) -> {
-      let r = Room(..m.room, claims: list.filter(m.room.claims, fn(c) { c.conn != id }))
-      actor.continue(finish(Model(..m, room: r, conns: dict.delete(m.conns, id)), True, now))
+      let conns = dict.delete(m.conns, id)
+      let r0 = case dict.get(m.conns, id) {
+        Ok(Conn(_, Some(pid))) -> edit_link(m.room, pid, fn(l) { link.detached(l, count_conns(conns, pid), now) })
+        _ -> m.room
+      }
+      let r = Room(..r0, claims: list.filter(r0.claims, fn(c) { c.conn != id }))
+      actor.continue(finish(Model(..m, room: r, conns: conns), True, now))
     }
     Client(id, text) -> {
       let #(m2, changed) = on_client(m, id, text, now)
@@ -137,6 +144,22 @@ fn say(conn: Conn, text: String) -> Nil {
   process.send(conn.out, text)
 }
 
+fn link_of(r: Room, pid: String) -> link.Link {
+  dict.get(r.links, pid) |> result.unwrap(link.new())
+}
+
+fn put_link(r: Room, pid: String, l: link.Link) -> Room {
+  Room(..r, links: dict.insert(r.links, pid, l))
+}
+
+fn edit_link(r: Room, pid: String, f: fn(link.Link) -> link.Link) -> Room {
+  put_link(r, pid, f(link_of(r, pid)))
+}
+
+fn count_conns(conns: Dict(Int, Conn), pid: String) -> Int {
+  dict.values(conns) |> list.count(fn(c) { c.pid == Some(pid) })
+}
+
 fn bind(m: Model, id: Int, pid: String) -> Model {
   let conns =
     dict.to_list(m.conns)
@@ -151,7 +174,8 @@ fn bind(m: Model, id: Int, pid: String) -> Model {
         _, _ -> acc
       }
     })
-  Model(..m, conns: conns)
+  let room = edit_link(m.room, pid, fn(l) { link.bound(l, count_conns(conns, pid)) })
+  Model(..m, conns: conns, room: room)
 }
 
 fn on_client(m: Model, id: Int, text: String, now: Int) -> #(Model, Bool) {
@@ -179,7 +203,12 @@ fn on_client(m: Model, id: Int, text: String, now: Int) -> #(Model, Bool) {
 
 fn dispatch(m: Model, id: Int, conn: Conn, msg: proto.Msg, now: Int) -> #(Model, Bool) {
   case msg, conn.pid {
-    proto.Hb, _ -> #(m, False)
+    proto.Hb(vis, on), Some(pid) -> {
+      let #(l, changed) = link.report(link_of(m.room, pid), vis, on, now)
+      #(Model(..m, room: put_link(m.room, pid, l)), changed)
+    }
+    proto.Diag(code, hidden, on, ms), Some(pid) ->
+      #(Model(..m, room: edit_link(m.room, pid, fn(l) { link.dropped(l, code, hidden, on, ms, now) })), True)
     proto.Follow, _ -> #(m, False)
     proto.Hi(token, name), _ -> on_hi(m, id, conn, token, name, now)
     proto.Claim(pid), None -> on_claim(m, id, conn, pid)

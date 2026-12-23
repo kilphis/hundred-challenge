@@ -101,6 +101,24 @@ export const D = {
     paused: (name, sec) => `${name} さんの接続を待っています${sec != null ? `(あと ${sec} 秒)` : ""}`,
     champion: "優勝",
   },
+  // ホストの診断(web/diag.js)。接続待ちの原因を、サーバーが見た事実から言い当てる
+  diag: {
+    state: { watching: "見ている", hidden: "画面が裏", away: "切断中", unknown: "未確認" },
+    ago: (s) => (s < 90 ? `${s}秒` : `${Math.round(s / 60)}分`),
+    // 切断中の原因(上から当てはまった最初のもの)
+    cause: {
+      closedHidden: "画面が裏に回ったまま切れた(スマホのロック・別アプリ・別タブ)",
+      closedOffline: "端末が「回線なし」と報告したあとに切れた(Wi-Fi・電波)",
+      closedSilent: "画面から何も届かないまま切れた(ページを閉じた・読み込み中)",
+      closedVisible: "画面は表だったのに切れた(回線の瞬断・ルーター・サーバー側)",
+      openHidden: "つながりは開いたまま、画面が裏で信号が止まっている(ブラウザの節電・スリープ直前)",
+      openStuck: "つながりは開いたまま信号だけ止まった(端末のスリープ・固まり・回線詰まり)",
+    },
+    hiddenNow: (sec) => `画面が裏(${sec}秒前から)。戻れば続く`,
+    drop: { 1006: "異常切断(回線が落ちた)", 1001: "ページを離れた・閉じた", 1000: "正常に閉じた", other: (c) => `コード ${c}` },
+    lastDrop: (ago, reason, ms, hidden, on) => `直前の切断 ${ago}前: ${reason} · ${Math.round(ms / 1000)}秒つながらず${hidden ? " · 画面は裏" : ""}${on ? "" : " · 回線なし"}`,
+    rebinds: (n) => `つなぎ直し ${n}回`,
+  },
 };
 
 export function roundName(round, rounds) {
