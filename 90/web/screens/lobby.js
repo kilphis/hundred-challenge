@@ -5,6 +5,7 @@ import { store } from "../net.js";
 import { sfx } from "../sfx.js";
 import { games, gameOf } from "../games/index.js";
 import { esc, dot, copyText } from "../ui.js";
+import { createIdleSlot, idleWhere } from "./idle_slot.js";
 
 export function createLobby(el, app) {
   const seen = new Set();
@@ -32,8 +33,10 @@ export function createLobby(el, app) {
       </section>
       <section class="claims" hidden></section>
       <button class="big go" data-a="draw" hidden>組み合わせを決める</button>
+      <div class="idle-lobby"></div>
     </div>`;
   const $ = (s) => el.querySelector(s);
+  const idleSlot = createIdleSlot($(".idle-lobby"), app); // ひま時間の学習カード(ゲームに idle があるときだけ)
   const info = app.info ?? {};
   const baseUrl = () => ($(".base").value.trim() || info.publicUrl || info.lanUrl || location.origin).replace(/\/$/, "");
   const inviteUrl = () => `${baseUrl()}/?code=${st?.code}`;
@@ -56,6 +59,7 @@ export function createLobby(el, app) {
 
   function update(s) {
     st = s;
+    idleSlot.update(s, idleWhere({ phase: s.phase, role: s.you?.role }));
     const host = s.you?.isHost, players = s.people.filter((p) => p.role !== "spectator");
     $(".invite").hidden = !host; $(".bots").hidden = !host; $(".wait").hidden = !!host; $(".go").hidden = !host;
     const opts = s.settings.options ?? [], chosen = (o) => o.choices.find((c) => c.id === o.value)?.label ?? o.value;
@@ -74,7 +78,7 @@ export function createLobby(el, app) {
     const seat = host ? players.length - idle : players.length;
     const row = (p) => `
       <div class="pl ${seen.has(p.pid) ? "" : "pop-in"} ${p.conn === "away" ? "away" : ""} ${dg.get(p.pid)?.kind === "hidden" ? "hid" : ""} ${p.pid === s.you?.pid ? "me" : ""}" ${dg.get(p.pid)?.cause ? `title="${esc(dg.get(p.pid).cause)}"` : ""}>
-        ${dot(p)}<span class="nm">${esc(p.name)}</span>${p.bot ? '<i class="bot">BOT</i>' : ""}${p.pid === s.hostPid ? '<i class="host">ホスト</i>' : ""}${dg.has(p.pid) && !p.bot && dg.get(p.pid).kind !== "watching" ? `<i class="lkst ${dg.get(p.pid).kind}">${esc(dg.get(p.pid).label)}${p.role === "player" && dg.get(p.pid).kind !== "unknown" ? ` · ${D.diag.out}` : ""}</i>` : ""}
+        ${dot(p)}<span class="nm">${esc(p.name)}</span>${p.bot ? '<i class="bot">BOT</i>' : ""}${p.pid === s.hostPid ? '<i class="host">ホスト</i>' : ""}${dg.has(p.pid) && !p.bot && !["watching", "unknown"].includes(dg.get(p.pid).kind) ? `<i class="lkst ${dg.get(p.pid).kind}">${esc(dg.get(p.pid).label)}${p.role === "player" ? ` · ${D.diag.out}` : ""}</i>` : ""}
         ${host && p.pid !== s.you.pid ? `<button class="x" data-a="kick" data-pid="${p.pid}" aria-label="外す">×</button>` : ""}
       </div>`;
     $(".plist").innerHTML = players.map(row).join("");
@@ -94,5 +98,5 @@ export function createLobby(el, app) {
     s.people.forEach((p) => seen.add(p.pid)); first = false;
     const g = $(".go"); g.disabled = seat < 2; g.textContent = seat < 2 ? (idle ? `席に着ける人が足りません(裏・切断 ${idle}人)` : "2人以上で始められます") : `組み合わせを決める(${seat}人${idle ? ` · 裏・切断 ${idle}人は外れます` : ""})`;
   }
-  return { update, destroy() {} };
+  return { update, destroy() { idleSlot.destroy(); } };
 }

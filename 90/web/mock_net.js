@@ -20,7 +20,8 @@ export function createNet(o = {}) {
   const q = new URLSearchParams(location.search);
   const cfg = {
     n: Math.min(16, Math.max(2, +(q.get("n") || o.n || 8))), speed: +(q.get("speed") || 1),
-    auto: q.get("auto") === "1", spec: +(q.get("spec") || 0), seed: +(q.get("seed") || Date.now()), game: ["make10", "wordquiz"].includes(q.get("game")) ? q.get("game") : "rps",
+    auto: q.get("auto") === "1", spec: +(q.get("spec") || 0), lspec: +(q.get("lspec") || 0), // lspec = ロビーにいる観戦者の数(見た目の確認用)
+    seed: +(q.get("seed") || Date.now()), game: ["make10", "wordquiz"].includes(q.get("game")) ? q.get("game") : "rps",
   };
   const handlers = {};
   const net = { status: "idle", offset: OFFSET, pid: "p0", token: "mock", code: "MOCK", isHost: true, role: "player", lastSeq: 0, cfg,
@@ -28,7 +29,7 @@ export function createNet(o = {}) {
   const wire = (m) => JSON.parse(JSON.stringify(m)); // 本物と同じく、値渡しにする
   const emit = (t, m) => setTimeout(() => (handlers[t] || []).forEach((f) => f(wire(m))), 0);
   const T = (ms) => ms / cfg.speed;
-  let timers = [], seq = 0, room, myName = store.get("kachi.name") || "あなた";
+  let timers = [], seq = 0, room, wishRole = q.get("role"), myName = store.get("kachi.name") || "あなた";
   const at = (ms, fn) => { const t = setTimeout(fn, T(ms)); timers.push(t); return t; };
 
   const reset = () => {
@@ -143,17 +144,19 @@ export function createNet(o = {}) {
   }
   function addBot() {
     const i = room.people.length;
-    if (i >= 16) return;
+    if (room.people.filter((p) => p.role === "player").length >= 16) return;
     room.people.push({ pid: `p${i}`, name: NAMES[(i - 1) % NAMES.length], color: i % 16, bot: true, role: "player", away: false });
     push();
   }
   function start() {
-    reset(); setTimeout(() => { net.status = "open"; emit("status", "open"); emit("hello", { t: "hello", pid: "p0", token: "mock", role: "player", isHost: true, now: Date.now() + OFFSET }); push(); }, 30);
+    reset(); if (wishRole === "spectator") room.people[0].role = "spectator";
+    setTimeout(() => { net.status = "open"; emit("status", "open"); emit("hello", { t: "hello", pid: "p0", token: "mock", role: room.people[0].role, isHost: true, now: Date.now() + OFFSET }); push(); }, 30);
     for (let i = 1; i < cfg.n; i++) at(300 + i * 280, addBot);
+    for (let i = 0; i < cfg.lspec; i++) at(300 + i * 200, () => { room.people.push({ pid: `l${i}`, name: `みる${i + 1}`, color: 5 + i, bot: false, role: "spectator", away: false }); push(); });
     if (cfg.auto) at(400 + cfg.n * 280 + 1500, draw);
   }
 
-  net.connect = (patch = {}) => { if (patch.name) { myName = patch.name; } net.status = "connecting"; emit("status", "connecting"); start(); };
+  net.connect = (patch = {}) => { if (patch.name) { myName = patch.name; } wishRole = patch.role ?? wishRole; net.status = "connecting"; emit("status", "connecting"); start(); };
   net.info = async () => ({ isHost: true, publicUrl: null, lanUrl: null, develop: true });
   net.room = async () => ({ code: "MOCK", phase: room?.phase ?? "lobby", count: room?.people.length ?? 0 });
   net.createRoom = async (name) => { if (name) myName = name; return "MOCK"; };
@@ -164,6 +167,14 @@ export function createNet(o = {}) {
     if (data.op === "pick" && HANDS.includes(data.hand)) { g.sel[s] = data.hand; push(); }
     else if (data.op === "lock" && g.sel[s]) lock(m, s);
   };
+  /** ロビーだけ。本物と同じ規則: 抽選のあとは断る、参加者が16人のとき 観戦者 → 参加者 は断る */
+  net.setRole = (role) => {
+    const me = person("p0");
+    if (room.phase !== "lobby") return emit("err", { t: "err", code: "not_in_lobby", msg: "抽選のあとは、参加・観戦を変えられません" });
+    if (!["player", "spectator"].includes(role)) return emit("err", { t: "err", code: "bad_input", msg: "参加・観戦のどちらかを選んでください" });
+    if (role === "player" && me.role !== "player" && room.people.filter((p) => p.role === "player").length >= 16) return emit("err", { t: "err", code: "players_full", msg: "参加者がいっぱいです(16人まで)" });
+    me.role = role; push();
+  };
   net.host = (op, ex = {}) => {
     if (op === "draw") draw();
     else if (op === "setgame") { if (room.phase === "lobby" && ex.action in RULES) { cfg.game = ex.action; room.settings = settingsOf(ex.action); push(); } }
@@ -173,6 +184,8 @@ export function createNet(o = {}) {
     else if (op === "rmbot" || op === "kick") { room.people = room.people.filter((p) => p.pid !== ex.pid); push(); }
     else if (op === "rule") { const m = room.bracket.matches.find((x) => x.id === ex.match); if (m?.g) { clearTimeout(m.g.dt); endMatch(m, ex.action === "coin" ? (Math.random() < 0.5 ? "a" : "b") : ex.action, ex.action === "coin" ? "coin" : "host"); } }
   };
+  // 待機中の学習(study)。本物は {"t":"study"} → {"t":"study","cards":[…]}。単語クイズ以外は []
+  net.send = (d) => { if (d?.t === "study") emit("study", { t: "study", cards: mocks.wordquiz && room?.settings.game === "wordquiz" ? mocks.wordquiz.study() : [] }); };
   net.follow = () => {};
   net.claim = () => {};
   net.close = () => { timers.forEach(clearTimeout); };
