@@ -105,11 +105,10 @@ export const D = {
     yourNext: (name, round) => `次は ${round}: ${name} と対戦`,
     spectating: (n) => `観戦 ${n}人`,
     watching: "👁 観戦中",
-    paused: (name, sec) => `${name} さんの接続を待っています${sec != null ? `(あと ${sec} 秒)` : ""}`,
-    champion: "優勝",
     idle: { title: "ひまなときに", close: "とじる" },
     gallery: { btn: "⊞ 全試合", single: "1試合ずつ", loud: "音が出ています", soundHere: "この試合の音を出す", empty: "進行中の試合がありません" },
-    idle: { title: "ひまなときに", close: "とじる" },
+    paused: (name, sec) => `${name} さんの接続を待っています${sec != null ? `(あと ${sec} 秒)` : ""}`,
+    champion: "優勝",
     // 参加者 ⇄ 観戦者(ロビーだけ。抽選のあとは変えられない)
     roles: {
       pick: "どちらで入る?", player: "参加する", spectator: "観戦する",
