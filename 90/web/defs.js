@@ -1,0 +1,100 @@
+// 画面側の調整値。数値・色・文言・演出の長さはここだけに書く(仕組みのコードに数字を書かない)。
+
+export const D = {
+  // 名前札の色(person.color の番号 % 長さ)。明るい地に白い文字が読める中間の明度
+  palette: [
+    "#ef5350", "#ff8a3d", "#f2b01e", "#8bc34a", "#2eb872", "#1fb5ad", "#29a3e8", "#4f7cf0",
+    "#7e68e8", "#b45fe0", "#e45fb0", "#ff6f91", "#a1887f", "#6d8b9a", "#c0a000", "#43a047",
+  ],
+
+  // 表の座標(layout.js)。pitch = 葉の間隔(横断方向)、gap = 列の間隔(進行方向)
+  layout: {
+    pitch: { ltr: 64, btt: 80 },
+    gap: { ltr: 124, btt: 98 },
+    pad: 46,
+    card: { w: 76, h: 58 }, // 札1枚が占める四角(重なり検査にも使う)
+  },
+
+  card: { r: 20, nameShowZoom: 0.8, nameMaxFull: 5, nameMaxLong: 7 },
+
+  camera: {
+    maxZoom: 2.6,
+    focusZoom: 1.25, // 自分の次の試合へ寄るときの拡大(全体表示より小さければ全体)
+    easeMs: 520,
+    fitPad: 10,
+  },
+
+  // 演出キュー。holdMs = その場面の最短の間(次の cue はこの間待つ)
+  cue: {
+    graceMs: 90, // state が先に来たとき、同じ瞬間の cue を待つ時間
+    staleMs: 10000, // これより古い cue は再生しない(サーバー時刻の at との差)
+    maxQueue: 14, // これを超えたら古い cue から捨てる(表は state で必ず正しくなる)
+    timeoutMs: 12000, // 1場面がこれを超えたら打ち切る
+    hold: { draw: 600, roundStart: 1500, matchStart: 800, reveal: 700, matchEnd: 1500, advance: 1200, bye: 800, champion: 4600, away: 200, back: 200, forfeit: 200 },
+    fall: { staggerMs: 150, durMs: 560, fromY: 260 }, // 抽選: 札が落ちてくる
+    fly: { durMs: 820, arc: 54 }, // 勝ち上がり: 札が次の枠へ飛ぶ
+    shake: { durMs: 700 },
+    fastRate: 0.25, // スキップ・動きを減らす設定のときの時間の倍率
+    confetti: { n: 46, durMs: 1700, win: 22 },
+  },
+
+  rps: {
+    moveMs: 12000, // 制限時間のバーの全長(サーバーから総時間が来ればそちら)
+    warnMs: 3000,
+    hands: { rock: "✊", scissors: "✌️", paper: "🖐️" },
+    handNames: { rock: "グー", scissors: "チョキ", paper: "パー" },
+    revealMs: 900,
+  },
+
+  // メイクテン。規則の値は src/defs.gleam の m10_* と同じ(サーバーと同じ)。mock と表示の値は画面側だけ
+  make10: {
+    target: 10, low: 1, high: 9, count: 4, retry: 100, fallback: [1, 2, 3, 4], // サーバーと同じ
+    moveMs: 45000, need: 1, // サーバーと同じ(バーの全長は view の totalMs が優先)
+    ops: [["+", "+"], ["-", "−"], ["*", "×"], ["/", "÷"]], // [記号(通信), 表示]。− は U+2212
+    warnMs: 8000, // 残りがこれ未満でバーが赤くなり、1秒ごとに warn 音
+    passConfirmMs: 3000, // 「あきらめる」の確認の有効時間
+    badMs: 1400, // 「その組み合わせは計算できません」を出す長さ
+    mock: { botMinMs: 5000, botMaxMs: 14000, revealHold: 3500, timeoutCap: 2, openMs: 0 }, // 偽サーバー用(ボットは3段階で合体する)
+    text: { zero: "その組み合わせは計算できません", pending: "10! 判定中…", missed: "あー、先に取られた", wrong: (s) => `最後は ${s} でした`, timeout: "時間切れ!", passed: "あきらめた", thinking: "考え中…" },
+  },
+
+  net: {
+    hbMs: 5000,
+    retryMs: [500, 1000, 2000, 5000],
+    awayWarnMs: 15000,
+  },
+
+  sfx: { master: 0.5 },
+
+  names: { final: ["決勝", "準決勝", "準々決勝"], nth: (r) => `${r + 1}回戦` },
+
+  text: {
+    appName: "勝ちのぼり",
+    tagline: "友だちと勝ち上がる、ひとやすみトーナメント",
+    reconnecting: "再接続中…",
+    wait: "ホストを待っています",
+    bye: "不戦",
+    drawN: (n) => `あいこ ×${n}`,
+    yourNext: (name, round) => `次は ${round}: ${name} と対戦`,
+    spectating: (n) => `観戦 ${n}人`,
+    paused: (name, sec) => `${name} さんの接続を待っています${sec != null ? `(あと ${sec} 秒)` : ""}`,
+    champion: "優勝",
+  },
+};
+
+export function roundName(round, rounds) {
+  const fromEnd = rounds - 1 - round;
+  return D.names.final[fromEnd] ?? D.names.nth(round);
+}
+
+export function colorOf(person) {
+  const c = person && Number.isFinite(person.color) ? person.color : 0;
+  return D.palette[((c % D.palette.length) + D.palette.length) % D.palette.length];
+}
+
+export function initialOf(name) {
+  const s = Array.from(String(name ?? "?").trim());
+  return s.length ? s[0] : "?";
+}
+
+export const NAME_MAX = 8;

@@ -1,0 +1,23 @@
+// 画面側の対戦ゲームの登録簿(差し替え口)。サーバーの settings.game と同じ id。
+// GameView = { mount(el, ctx), update(view, extra), unmount() }。normalize は view から n・勝者側などを読む入口。
+// ruleText(settings) = ロビーの規則の行。logLine(r, {a, b}) = 結果画面の「対戦の記録」の1行(HTML。名前は esc 済み)。
+import { D } from "../defs.js";
+import { esc } from "../ui.js";
+import { createRps, normalize } from "./rps.js";
+import { createMake10, normalize as normalizeMake10 } from "./make10.js";
+
+const HAND = D.rps.hands;
+
+export const games = {
+  rps: {
+    name: "じゃんけん", create: createRps, normalize,
+    ruleText: (s) => `じゃんけん · ${s.need}本先取 · 制限 ${s.moveSec} 秒`,
+    logLine: (r, { a, b }) => `${r.n}回目 ${HAND[r.hands[0]]} - ${HAND[r.hands[1]]} ${r.result === "draw" ? "あいこ" : r.result === "a" ? `${esc(a?.name)}の勝ち` : `${esc(b?.name)}の勝ち`}${r.auto?.some(Boolean) ? "(おまかせ)" : ""}`,
+  },
+  make10: {
+    name: "メイクテン", create: createMake10, normalize: normalizeMake10,
+    ruleText: (s) => `メイクテン · 4つの数で10 · ${s.need}問先取 · 制限 ${s.moveSec} 秒`,
+    logLine: (r, { a, b }) => `${r.n}問目 ${r.nums.join(" ")} ${r.result === "timeout" ? `時間切れ(答えの一例 ${esc(r.expr)})` : `${esc((r.result === "a" ? a : b)?.name)}の勝ち ${esc(r.expr)}`}`,
+  },
+};
+export const gameOf = (id) => games[id] ?? games.rps;

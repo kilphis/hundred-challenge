@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>勝ちのぼり — 偽サーバー</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style_play.css">
+<link rel="stylesheet" href="/style_make10.css">
+<style>
+  #mockbar { position: fixed; right: 6px; top: 52px; z-index: 100; background: #fffe; border: 2px solid #7e68e8; border-radius: 12px; padding: 2px 8px; font: 12px/1.6 system-ui; max-width: 92vw; color: #333; } #mockbar[open] { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } #mockbar summary { cursor: pointer; }
+  #mockbar button, #mockbar select { padding: 1px 8px; font-size: 12px; border-radius: 8px; box-shadow: none; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<details id="mockbar"><summary>偽サーバー(つまみ)</summary>
+  N=<select id="n"></select>
+  速さ <select id="speed"><option>1</option><option>2</option><option>4</option></select>
+  <label><input type="checkbox" id="auto"> 自分も自動</label>
+  <button id="again">やり直す</button>
+  <button id="drop">切断(帯)</button>
+  <button id="away">相手が切断</button>
+</details>
+<script type="module">
+  // サーバーの代わりに mock_net.js をつなぐ(本物は index.html の createNet)。ボット数人 + あなたで、抽選から優勝まで進む。
+  import { start } from "/app.js";
+  import { createNet } from "/mock_net.js";
+  const q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
+  const A = start({ createNet, autoConnect: true });
+  for (let i = 2; i <= 16; i++) $("n").add(new Option(i + (["3", "5", "6", "7", "11", "13"].includes(String(i)) ? "(不戦あり)" : ""), i));
+  $("n").value = q.get("n") || 8; $("speed").value = q.get("speed") || 1; $("auto").checked = q.get("auto") === "1";
+  const go = () => { const p = new URLSearchParams(location.search); p.set("n", $("n").value); p.set("speed", $("speed").value); p.set("auto", $("auto").checked ? "1" : "0"); location.search = p; };
+  ["n", "speed", "auto", "again"].forEach((id) => $(id).addEventListener("change", go));
+  $("again").onclick = go;
+  $("drop").onclick = () => A.net.mock.drop();
+  $("away").onclick = () => A.net.mock.awayMine(6000);
+  window.A = A;
+</script>
+</body>
+</html>

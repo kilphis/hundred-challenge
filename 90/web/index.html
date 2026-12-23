@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>勝ちのぼり</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style_play.css">
+<link rel="stylesheet" href="/style_make10.css">
+<script src="/config.js"></script>
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+  // 本物のサーバーにつなぐ。偽サーバー(mock.html)は ./mock_net.js の createNet に替えるだけ。
+  import { start } from "/app.js";
+  import { createNet } from "/net.js";
+  start({ createNet });
+</script>
+</body>
+</html>
