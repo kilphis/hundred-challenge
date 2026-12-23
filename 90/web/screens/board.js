@@ -9,6 +9,7 @@ import { sideOf, otherSide } from "../proto.js";
 import { createMatchPane } from "./match_pane.js";
 import { createWatchPane } from "./watch_pane.js";
 import { createResultPane } from "./result_pane.js";
+import { createIdleSlot, idleWhere } from "./idle_slot.js";
 
 export function createBoard(el, app) {
   el.innerHTML = `
@@ -19,9 +20,11 @@ export function createBoard(el, app) {
       <div class="pane match-pane" hidden></div>
       <div class="pane result-pane" hidden></div>
       <div class="hostpanel" hidden></div>
+      <div class="idle-slot"></div>
     </div>`;
   const $ = (s) => el.querySelector(s), board = $(".board");
   const wp = createWatchPane($(".watch-pane"), app), mp = createMatchPane($(".match-pane"), app), rp = createResultPane($(".result-pane"), app);
+  const idle = createIdleSlot($(".idle-slot"), app);
   let st = null, peek = false, mySide = null, byPid = new Map();
 
   const bv = createBracketView($(".bv-wrap"), {
@@ -57,6 +60,7 @@ export function createBoard(el, app) {
     } else { mp.clear(); mySide = null; }
     if (md === "watch") wp.update(s, byPid); else if (md !== "match") wp.slot.clear();
     if (md === "result") rp.update(s, byPid);
+    idle.update(s, idleWhere({ phase: s.phase, mode: md, role: you.role }));
     hud(); hostPanel();
   }
   const refresh = () => st && update(st);
@@ -125,6 +129,6 @@ export function createBoard(el, app) {
     /** いま画面に出している試合の id(観戦ペインで選んでいる試合)。出していなければ null */
     viewing: () => (st && mode() === "watch" ? wp.selected : null),
     live(s) { byPid = mapPid(s.people); mp.live(s, byPid, mySide); wp.live(s, byPid); },
-    destroy() { clearInterval(tickT); bv.destroy(); wp.destroy(); mp.destroy(); rp.destroy(); },
+    destroy() { clearInterval(tickT); idle.destroy(); bv.destroy(); wp.destroy(); mp.destroy(); rp.destroy(); },
   };
 }
