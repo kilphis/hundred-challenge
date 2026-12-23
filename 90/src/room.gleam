@@ -132,6 +132,14 @@ pub fn name_of(room: Room, pid: String) -> String {
 }
 
 /// 切断中か。ボットは常に接続中。画面が5秒ごとに送る hb が途切れると切断とみなす
+/// 画面が裏に回っている(画面の報告。ボットや未報告は False)。抽選では席に座らせない
+pub fn is_hidden(room: Room, p: Person) -> Bool {
+  case dict.get(room.links, p.pid) {
+    Ok(l) -> !p.bot && l.vis == "hidden"
+    Error(_) -> False
+  }
+}
+
 pub fn is_away(p: Person, now: Int) -> Bool {
   !p.bot && now - p.last_seen > defs.away_ms
 }

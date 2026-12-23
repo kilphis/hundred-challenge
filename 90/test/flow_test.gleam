@@ -6,8 +6,9 @@ import gleam/dict
 import gleam/dynamic/decode
 import gleam/json
 import gleam/list
-import gleam/option.{Some}
+import gleam/option.{None, Some}
 import gleam/string
+import link
 import room.{type Room}
 import util
 import view
@@ -61,6 +62,19 @@ pub fn same_seed_same_result_test() {
 pub fn draw_needs_two_test() {
   let r = lobby_with_bots(1, 1)
   assert flow.draw(r, 0) == Error("too_few")
+}
+
+/// 画面が裏の人は抽選で席に座らない(観戦者になり、「もう一度」で戻る)。表の人だけで組む
+pub fn draw_leaves_hidden_out_test() {
+  let r0 = humans(3, 5)
+  let hide = fn(r: Room, pid) { room.Room(..r, links: dict.insert(r.links, pid, link.Link(..link.new(), vis: "hidden"))) }
+  let r1 = r0 |> hide("p3")
+  let assert Ok(r2) = flow.draw(r1, 0)
+  let assert Ok(p3) = room.find(r2, "p3")
+  assert p3.role == room.Spectator
+  assert list.length(room.players(r2)) == 2
+  // 表の人が1人だけなら始められない
+  assert flow.draw(r1 |> hide("p2"), 0) == Error("too_few")
 }
 
 /// 切断: 試合が止まり、待ち時間を過ぎると不戦敗。戻れば再開する
@@ -159,4 +173,119 @@ pub fn make10_same_seed_same_champion_test() {
     run_until_done(r, 0, 900_000).champion
   }
   assert go() == go()
+}
+
+// ---- 切断で止まらない(待たずに進める) ----
+
+fn humans(n: Int, seed: Int) -> Room {
+  let r0 = room.new("TEST", "h1", True, seed, 0)
+  list.fold(util.seq(2, n + 1), r0, fn(acc, i) {
+    room.add_person(acc, "h" <> string.inspect(i), room.Player, False, 0).0
+  })
+}
+
+/// silent 以外の人は「いま見えた」ことにして、時計を進める
+fn tick_but(r: Room, silent: List(String), t: Int) -> Room {
+  let seen =
+    list.fold(r.people, r, fn(acc, p) {
+      case list.contains(silent, p.pid) {
+        True -> acc
+        False -> room.touch(acc, p.pid, t)
+      }
+    })
+  clock.tick(seen, t)
+}
+
+fn state_of(r: Room, mid: String) -> bracket.MState {
+  let assert Some(br) = r.bracket
+  let assert Ok(m) = bracket.find(br, mid)
+  m.state
+}
+
+/// 切断の猶予は、検出と合わせて 15 秒前後(待たない)
+pub fn away_grace_is_short_test() {
+  assert defs.away_ms + defs.away_wait_ms <= 16_000
+}
+
+/// 止まった試合(切断+ホストが「待つ」)があっても、他の試合の勝ち上がりで次のラウンドの試合が始まる
+pub fn stalled_match_does_not_block_next_round_test() {
+  let assert Ok(r1) = flow.draw(humans(8, 5), 0)
+  let t0 = defs.draw_hold_ms + 1
+  let r2 = tick_but(r1, [], t0)
+  assert state_of(r2, "r0m3") == Playing
+  let assert Some(br) = r2.bracket
+  let assert Ok(m3) = bracket.find(br, "r0m3")
+  let assert #(Some(pa), Some(pb)) = #(m3.a.pid, m3.b.pid)
+  // r0m3 の2人が切れ、ホストは待つ。r0m0 と r0m1 は決着
+  let r3 = flow.rule(r2, "r0m3", "wait", t0)
+  let r4 = flow.rule(flow.rule(r3, "r0m0", "a", t0 + 10), "r0m1", "a", t0 + 10)
+  let t1 = t0 + 10 + defs.round_hold_ms + defs.tick_ms
+  let r5 = tick_but(r4, [pa, pb], t1)
+  // 準々決勝が1試合止まっていても、準決勝の r1m0 は始まっている
+  assert state_of(r5, "r1m0") == Playing
+  assert state_of(r5, "r0m3") == Playing
+  // 切断と分かると止まる。待つを選んだので、猶予を過ぎても不戦敗にならない
+  let t2 = t0 + defs.away_ms + 1_000
+  let r6 = tick_but(r5, [pa, pb], t2)
+  assert dict.has_key(r6.away_since, "r0m3")
+  let r7 = tick_but(r6, [pa, pb], t2 + 60_000)
+  assert state_of(r7, "r0m3") == Playing
+}
+
+/// ホストが待つを選ばなければ、猶予(約15秒)を過ぎた止まった試合は不戦敗になり、次のラウンドへ進む
+pub fn stalled_match_forfeits_and_round_advances_test() {
+  let assert Ok(r1) = flow.draw(humans(8, 5), 0)
+  let t0 = defs.draw_hold_ms + 1
+  let r2 = tick_but(r1, [], t0)
+  let assert Some(br) = r2.bracket
+  let assert Ok(m3) = bracket.find(br, "r0m3")
+  let assert #(Some(pa), Some(pb)) = #(m3.a.pid, m3.b.pid)
+  let r3 = flow.rule(flow.rule(r2, "r0m0", "a", t0 + 10), "r0m1", "a", t0 + 10)
+  // 切れたと分かった時刻から猶予(away_wait_ms)を過ぎると不戦敗
+  let t1 = t0 + defs.away_ms + 1_000
+  let r4 = tick_but(tick_but(r3, [pa, pb], t1), [pa, pb], t1 + defs.away_wait_ms + 1)
+  let assert Some(br2) = r4.bracket
+  let assert Ok(m3b) = bracket.find(br2, "r0m3")
+  assert m3b.state == bracket.Done && m3b.reason == "forfeit"
+  assert state_of(r4, "r1m0") == Playing
+}
+
+/// 開始の時点で切れている選手は待たずに不戦敗。戻れば同じ pid で観戦者(out)として画面を見られる
+pub fn away_at_start_forfeits_and_returns_as_out_test() {
+  let assert Ok(r1) = flow.draw(humans(2, 5), 0)
+  // 開始時刻を過ぎて、p2 だけが 8 秒以上黙っている
+  let t = defs.away_ms + 2_000
+  let r2 = tick_but(r1, ["p2"], t)
+  assert r2.phase == room.Finished && r2.champion == Some("p1")
+  let assert Some(br) = r2.bracket
+  let assert Ok(m) = bracket.find(br, "r0m0")
+  assert m.reason == "forfeit"
+  assert !dict.has_key(r2.away_since, "r0m0")
+  assert string.contains(json.to_string(json.array(r2.pending, fn(j) { j })), "\"forfeit\"")
+  // 戻る: 席には戻れないが観戦者として見られる
+  let r3 = room.touch(r2, "p2", t + 5_000)
+  let assert Ok(p2) = room.find(r3, "p2")
+  assert string.contains(view.state_json(r3, p2, t + 5_000), "\"you\":{\"pid\":\"p2\",\"role\":\"out\"")
+}
+
+/// 全員が切れていても、試合は止まらず優勝まで進む(止まる人がいない)
+pub fn everyone_away_still_finishes_test() {
+  let assert Ok(r1) = flow.draw(humans(4, 5), 0)
+  let r2 = run_until_done(r1, defs.draw_hold_ms, 600_000)
+  // 誰も touch しない(全員 last_seen=0 のまま)。人間だけの部屋でも優勝が決まる
+  assert r2.phase == room.Finished
+  assert r2.champion != None
+}
+
+/// 抽選の前に、切れている人は外して観戦者にする。来る人が2人に満たなければ組めない
+pub fn draw_leaves_out_away_players_test() {
+  let r0 = humans(3, 5)
+  let t = 30_000
+  let r1 = room.touch(room.touch(r0, "p1", t), "p2", t)
+  let assert Ok(r2) = flow.draw(r1, t)
+  let assert Some(br) = r2.bracket
+  assert list.length(br.matches) == 1
+  let assert Ok(p3) = room.find(r2, "p3")
+  assert p3.role == room.Spectator
+  assert flow.draw(room.touch(r0, "p1", t), t) == Error("too_few")
 }

@@ -66,15 +66,17 @@ export function createLobby(el, app) {
     $(".codebig").textContent = s.code; $(".url").value = inviteUrl();
     $(".n").textContent = `(${players.length}人)`;
     const dg = new Map(host ? s.people.map((p) => [p.pid, diagnose(p, app.net.now())]) : []);
-    const idle = players.filter((p) => dg.get(p.pid) && dg.get(p.pid).kind !== "watching").length;
+    // 画面が裏の人・切断中の人は、抽選では席に座らない(サーバーも同じ判定)
+    const idle = players.filter((p) => dg.get(p.pid) && ["hidden", "away"].includes(dg.get(p.pid).kind)).length;
+    const seat = host ? players.length - idle : players.length;
     $(".plist").innerHTML = s.people.map((p) => `
       <div class="pl ${seen.has(p.pid) ? "" : "pop-in"} ${p.conn === "away" ? "away" : ""} ${dg.get(p.pid)?.kind === "hidden" ? "hid" : ""} ${p.pid === s.you?.pid ? "me" : ""}" ${dg.get(p.pid)?.cause ? `title="${esc(dg.get(p.pid).cause)}"` : ""}>
-        ${dot(p)}<span class="nm">${esc(p.name)}</span>${p.bot ? '<i class="bot">BOT</i>' : ""}${p.pid === s.hostPid ? '<i class="host">ホスト</i>' : ""}${dg.has(p.pid) && !p.bot && dg.get(p.pid).kind !== "watching" ? `<i class="lkst ${dg.get(p.pid).kind}">${esc(dg.get(p.pid).label)}</i>` : ""}
+        ${dot(p)}<span class="nm">${esc(p.name)}</span>${p.bot ? '<i class="bot">BOT</i>' : ""}${p.pid === s.hostPid ? '<i class="host">ホスト</i>' : ""}${dg.has(p.pid) && !p.bot && dg.get(p.pid).kind !== "watching" ? `<i class="lkst ${dg.get(p.pid).kind}">${esc(dg.get(p.pid).label)}${p.role === "player" && dg.get(p.pid).kind !== "unknown" ? ` · ${D.diag.out}` : ""}</i>` : ""}
         ${host && p.pid !== s.you.pid ? `<button class="x" data-a="kick" data-pid="${p.pid}" aria-label="外す">×</button>` : ""}
       </div>`).join("");
     if (!first && s.people.some((p) => !seen.has(p.pid))) sfx.play("join");
     s.people.forEach((p) => seen.add(p.pid)); first = false;
-    const g = $(".go"); g.disabled = players.length < 2; g.textContent = players.length < 2 ? "2人以上で始められます" : `組み合わせを決める(${players.length}人${idle ? ` · 裏・切断 ${idle}人` : ""})`;
+    const g = $(".go"); g.disabled = seat < 2; g.textContent = seat < 2 ? (idle ? `席に着ける人が足りません(裏・切断 ${idle}人)` : "2人以上で始められます") : `組み合わせを決める(${seat}人${idle ? ` · 裏・切断 ${idle}人は外れます` : ""})`;
   }
   return { update, destroy() {} };
 }

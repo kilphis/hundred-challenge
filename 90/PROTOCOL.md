@@ -32,7 +32,7 @@ develop 起動(`DEVELOP=1`)のときだけ、`/api/*` に `access-control-allow-
 {"t":"diag","code":1006,"hidden":true,"on":true,"ms":9000}   // つなぎ直せた直後に1回。切れたときの close code・そのときの画面の裏/回線・つながらなかった時間(ms)
 {"t":"in","match":"r0m1","data":{"op":"pick","hand":"rock","n":1}}   // じゃんけん: 選ぶ(何度でも変えられる)
 {"t":"in","match":"r0m1","data":{"op":"lock","n":1}}                 // 決定。確定後は変えられない。n は何回目の出し直しか(古い n は無視)
-{"t":"host","op":"draw"}                                // 組み合わせを決める(ロビーのみ・2人以上)
+{"t":"host","op":"draw"}                                // 組み合わせを決める(ロビーのみ・席に着ける人が2人以上)。切断中の人と、画面が裏(hb の vis:"hidden")の人は観戦者になり、「もう一度」で席に戻る
 {"t":"host","op":"rule","match":"r1m0","action":"a"}    // 裁定: "a" / "b" が勝ち、"coin" は乱数
 {"t":"host","op":"addbot"}  {"t":"host","op":"rmbot","pid":"p5"}  {"t":"host","op":"kick","pid":"p3"}   // ロビーのみ
 {"t":"host","op":"again"}                               // 優勝のあと、同じ顔ぶれでロビーへ

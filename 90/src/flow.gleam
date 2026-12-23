@@ -11,6 +11,7 @@ import gleam/json
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import minigame.{type Cue, type Step, Ctx, Outcome}
+import gleam/result
 import rng
 import room.{type Room, Finished, Lobby, Out, Player, Room, Running}
 
@@ -39,10 +40,15 @@ fn get_bracket(r: Room) -> Result(bracket.Bracket, Nil) {
 
 /// ホストが「組み合わせを決める」。ロビーで2人以上のとき。失敗は err の code を返す
 pub fn draw(r: Room, now: Int) -> Result(Room, String) {
-  let ps = room.players(r)
+  // 抽選の前に、切れている人と画面が裏の人は外して観戦者にする(来ない人を試合の席で待たない)。
+  // 外れた人は「もう一度」でまた席に着ける
+  let out = fn(p) { room.is_away(p, now) || room.is_hidden(r, p) }
+  let away = list.filter(room.players(r), out)
+  let ps = list.filter(room.players(r), fn(p) { !out(p) })
   case r.phase, list.length(ps) {
     Lobby, n if n >= 2 -> {
-      let #(seed, r1) = next_seed(r)
+      let r0 = list.fold(away, r, fn(acc, p) { room.set_role(acc, p.pid, room.Spectator) })
+      let #(seed, r1) = next_seed(r0)
       let br = bracket.make(list.map(ps, fn(p) { p.pid }), seed)
       let order =
         bracket.round_matches(br, 0)
@@ -57,6 +63,8 @@ pub fn draw(r: Room, now: Int) -> Result(Room, String) {
           away_since: dict.new(),
           round_started: -1,
           next_start_at: now + defs.draw_hold_ms,
+          ready_at: ready_all(br, now + defs.draw_hold_ms),
+          waiting: [],
           champion: None,
           saved: False,
         )
@@ -76,39 +84,120 @@ pub fn draw(r: Room, now: Int) -> Result(Room, String) {
   }
 }
 
-pub fn start_round(r: Room, round: Int, now: Int) -> Room {
+/// Ready の試合すべてに同じ開始時刻を付ける(抽選のあと)
+fn ready_all(br: bracket.Bracket, at: Int) -> dict.Dict(String, Int) {
+  br.matches
+  |> list.filter(fn(m) { m.state == Ready })
+  |> list.map(fn(m) { #(m.id, at) })
+  |> dict.from_list
+}
+
+/// 開始待ちの試合の、いちばん早い開始時刻を next_start_at に写す(無ければ 0)
+fn sync_next_start(r: Room) -> Room {
+  let ts = case r.bracket {
+    None -> []
+    Some(br) ->
+      br.matches
+      |> list.filter(fn(m) { m.state == Ready })
+      |> list.filter_map(fn(m) { dict.get(r.ready_at, m.id) })
+  }
+  Room(..r, next_start_at: list.reduce(ts, int.min) |> result.unwrap(0))
+}
+
+/// 両者がそろい、開始時刻(ready_at)を過ぎた試合の id(試合の並び順)
+pub fn due_matches(r: Room, now: Int) -> List(String) {
+  case r.bracket {
+    None -> []
+    Some(br) ->
+      br.matches
+      |> list.filter(fn(m) { m.state == Ready && dict.get(r.ready_at, m.id) |> result.unwrap(0) <= now })
+      |> list.map(fn(m) { m.id })
+  }
+}
+
+/// 1試合を始める(順次開始)。そのラウンドで最初の試合なら roundStart も出す。
+/// 始めた時点で切れている選手は、待たずに不戦敗にする
+pub fn start_match(r: Room, mid: String, now: Int) -> Room {
   case get_bracket(r) {
     Error(_) -> r
-    Ok(br) -> {
-      let r1 =
-        room.emit(
-          Room(..r, round_started: round),
-          "roundStart",
-          [#("round", json.int(round)), #("name", json.string(bracket.round_name(round, br.rounds)))],
-          now,
-        )
-      list.fold(bracket.round_matches(br, round), r1, fn(acc, m) {
-        case m.state == Ready {
-          False -> acc
-          True -> {
-            let #(seed, acc1) = next_seed(acc)
-            let g = games.init(acc1.game_id, Ctx(seed, now, acc1.tseed, slot_of(br, m.id), acc1.opts))
-            let br2 = case acc1.bracket {
-              Some(b) -> bracket.set_state(b, m.id, Playing)
-              None -> br
-            }
-            let acc2 = Room(..acc1, bracket: Some(br2), games: dict.insert(acc1.games, m.id, g))
+    Ok(br) ->
+      case bracket.find(br, mid) {
+        Ok(m) if m.state == Ready -> {
+          let r1 = case m.round > r.round_started {
+            False -> r
+            True ->
+              room.emit(
+                Room(..r, round_started: m.round),
+                "roundStart",
+                [#("round", json.int(m.round)), #("name", json.string(bracket.round_name(m.round, br.rounds)))],
+                now,
+              )
+          }
+          let #(seed, r2) = next_seed(r1)
+          let g = games.init(r2.game_id, Ctx(seed, now, r2.tseed, slot_of(br, m.id), r2.opts))
+          let r3 =
+            Room(
+              ..r2,
+              bracket: Some(bracket.set_state(br, m.id, Playing)),
+              games: dict.insert(r2.games, m.id, g),
+              ready_at: dict.delete(r2.ready_at, m.id),
+            )
+          let r4 =
             room.emit(
-              acc2,
+              r3,
               "matchStart",
               [#("match", json.string(m.id)), #("a", pid_json(m.a.pid)), #("b", pid_json(m.b.pid))],
               now,
             )
+          let r5 = sync_next_start(r4)
+          case away_loser(r5, m, now) {
+            Some(loser) -> forfeit(r5, mid, m, loser, now)
+            None -> r5
           }
         }
-      })
+        _ -> r
+      }
+  }
+}
+
+/// 切れている選手の側のうち、負ける側。両方切れていれば、先に切れた(最後に見えた時刻が古い)方。切れていなければ None
+pub fn away_loser(r: Room, m: Match, now: Int) -> Option(Int) {
+  let away =
+    list.filter([0, 1], fn(side) {
+      case bracket.side_pid(m, side) {
+        Some(pid) ->
+          case room.find(r, pid) {
+            Ok(p) -> room.is_away(p, now)
+            Error(_) -> True
+          }
+        None -> False
+      }
+    })
+  let seen = fn(side) {
+    case bracket.side_pid(m, side) {
+      Some(pid) ->
+        case room.find(r, pid) {
+          Ok(p) -> p.last_seen
+          Error(_) -> 0
+        }
+      None -> 0
     }
   }
+  case away {
+    [s0, s1] ->
+      case seen(s0) <= seen(s1) {
+        True -> Some(s0)
+        False -> Some(s1)
+      }
+    [s0] -> Some(s0)
+    _ -> None
+  }
+}
+
+/// 切断の不戦敗: forfeit の cue を出して、相手の勝ちにする
+pub fn forfeit(r: Room, mid: String, m: Match, loser: Int, now: Int) -> Room {
+  let r1 = room.emit(r, "forfeit", [#("match", json.string(mid)), #("pid", pid_json(bracket.side_pid(m, loser)))], now)
+  finish_match(r1, mid, 1 - loser, "forfeit", now)
 }
 
 // ---- 決着 ----
@@ -136,6 +225,7 @@ pub fn finish_match(r: Room, mid: String, winner: Int, reason: String, now: Int)
               bracket: Some(br2),
               games: dict.delete(r.games, mid),
               away_since: dict.delete(r.away_since, mid),
+              waiting: list.filter(r.waiting, fn(x) { x != mid }),
             )
           let r2 =
             room.emit(
@@ -167,10 +257,13 @@ pub fn finish_match(r: Room, mid: String, winner: Int, reason: String, now: Int)
                   ],
                   now,
                 )
-              case bracket.round_done(br2, m.round) {
-                True -> Room(..r4, next_start_at: now + defs.round_hold_ms)
-                False -> r4
+              // 次の試合の両者がそろったら、その試合だけが「勝ち上がりを見せたあと」に始まる(止まった試合を待たない)
+              let r5 = case bracket.find(br2, nid) {
+                Ok(nm) if nm.state == Ready ->
+                  Room(..r4, ready_at: dict.insert(r4.ready_at, nid, now + defs.round_hold_ms))
+                _ -> r4
               }
+              sync_next_start(r5)
             }
             _, Some(w) ->
               room.emit(Room(..r3, phase: Finished, champion: Some(w)), "champion", [#("pid", json.string(w))], now)
@@ -243,6 +336,8 @@ pub fn rule(r: Room, mid: String, action: String, now: Int) -> Room {
               let #(k, r2) = rng.below(r.rng, 2)
               finish_match(Room(..r, rng: r2), mid, k, "coin", now)
             }
+            // 切断を待つ: 不戦敗の猶予を打ち切らず、戻るまで試合を止めておく
+            "wait" -> Room(..r, waiting: [mid, ..list.filter(r.waiting, fn(x) { x != mid })])
             _ -> r
           }
         _ -> r
@@ -288,6 +383,8 @@ pub fn again(r: Room, _now: Int) -> Room {
         champion: None,
         round_started: -1,
         next_start_at: 0,
+        ready_at: dict.new(),
+        waiting: [],
         saved: False,
         people: list.map(r.people, fn(p) { room.Person(..p, role: Player) }),
       )

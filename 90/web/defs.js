@@ -104,6 +104,7 @@ export const D = {
   // ホストの診断(web/diag.js)。接続待ちの原因を、サーバーが見た事実から言い当てる
   diag: {
     state: { watching: "見ている", hidden: "画面が裏", away: "切断中", unknown: "未確認" },
+    out: "抽選から外れます",
     ago: (s) => (s < 90 ? `${s}秒` : `${Math.round(s / 60)}分`),
     // 切断中の原因(上から当てはまった最初のもの)
     cause: {
