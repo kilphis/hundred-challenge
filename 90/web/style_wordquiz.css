@@ -1,5 +1,6 @@
 /* 単語クイズ(スマホ縦・幅 360 で成立)。明るい配色が既定。色は style.css の変数 */
 .wq { width: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; padding: 10px 14px calc(14px + env(safe-area-inset-bottom)); user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.wq { position: relative; }
 .wq-bar { height: 12px; background: var(--line); border-radius: 99px; overflow: hidden; flex: none; }
 .wq-bar i { display: block; height: 100%; background: var(--accent2); transform-origin: left; border-radius: 99px; will-change: transform; }
 .wq-bar.warn i { background: var(--bad); } .wq-bar.paused i { background: var(--sub); }
@@ -26,6 +27,14 @@
 .wq-ch.bad { border-color: var(--bad); background: #ffe9e9; color: #8a2326; }
 .wq-ch.dim, .wq-ch.dim:disabled { opacity: .5; }
 .lobby .opts { gap: 8px; align-items: center; flex-wrap: wrap; } .lobby .opts button.on { border-color: var(--accent); background: #fff0e6; color: #3a3350; font-weight: 800; }
+/* 出題形式の帯(画面中央)。問題文と選択肢は帯が消えるまで隠す(場所は確保) */
+.wq-intro { position: absolute; left: -14px; right: -14px; top: 38%; z-index: 5; display: grid; place-items: center; pointer-events: none; }
+.wq-intro b { background: var(--accent2); color: #fff; font-size: clamp(22px, 7vw, 36px); font-weight: 900; padding: 16px 20px; width: 100%; text-align: center; box-shadow: 0 6px 0 rgba(0, 0, 0, .14), var(--shadow); letter-spacing: .04em; }
+.wq-intro.go { animation: wqband linear both; }
+@keyframes wqband { 0% { opacity: 0; transform: scale(.4) rotate(-6deg); } 12% { opacity: 1; transform: scale(1.12) rotate(-2deg); } 20% { transform: scale(1) rotate(-2deg); } 80% { opacity: 1; transform: scale(1) rotate(-2deg); } 100% { opacity: 0; transform: scale(1.05) rotate(-2deg); } }
+.wq[data-intro="1"] .wq-card .prompt, .wq[data-intro="1"] .wq-card .hint, .wq[data-intro="1"] .wq-choices { visibility: hidden; }
+html.calm .wq-intro.go { animation-name: wqbandcalm; }
+@keyframes wqbandcalm { 0%, 100% { opacity: 0; } 15%, 85% { opacity: 1; } }
 @keyframes wqpop { from { transform: scale(.9); } to { transform: none; } }
 @keyframes wqpulse { 50% { transform: scale(1.08); } }
 html.calm .wq-row.pop, html.calm .wq-ch.good, html.calm .wq-row .mp { animation: none; }

@@ -164,8 +164,10 @@ host の操作はホスト(`hostPid` の人)だけが効く。それ以外は `e
   "answer":null, "word":null,               // 公開後だけ: 正解の番号 / {"word","pos","ipa","ja","def"}
   "result":null, "ms":null,                 // 公開後 "a"|"b"|"timeout"(点なし)と、取った側のかかった ms
   "wins":[1,0], "need":3, "voids":0,
-  "totalMs":12000, "deadlineAt":1766450012000, "remainMs":0, "paused":false }
+  "startAt":1766450001600,                  // 回答が開く時刻。問題の最初に出題形式の帯(下)が出て、startAt で消える。制限時間は startAt から
+  "totalMs":12000, "deadlineAt":1766450013600, "remainMs":0, "paused":false }  // deadlineAt = startAt + totalMs
 ```
+- **出題形式の帯**(cue ではなく view の `startAt` で表す): 問題が替わると、`startAt` まで(`wq_intro_ms` = 1.6 秒)は両者とも押せない(サーバーは `startAt` より前の `pick` を黙って無視)。画面は `playing` かつ `now < startAt` の間、画面中央に形式の帯(`form` ごとの文言は画面の defs。英→和「意味を選べ!」・和→英「英単語を選べ!」・定義→英「定義から単語を答えよ!」)を出し、問題文と選択肢は `startAt` で出す。帯の有無が state だけで決まるので、再接続した人にも残りの間だけ同じ帯が出て、見逃しても表は正しい。ボットの間合いも `startAt` から数える
 - `in` の `data`: `{"op":"pick","n":1,"i":2}`(`n` は画面が付ける)。**選択肢の文字でなく番号を送る**。公開中・切断中・古い `n`・範囲外・ロック中は黙って無視
 - cue は既存の `reveal` を使い回す: `{"type":"reveal","match":"r0m1","n":1,"game":"wordquiz","result":"a","answer":0,"word":"Complex"}`。`result` が `timeout` なら点なし
 - `log` の要素: `{"n":1,"form":"en2ja","word":"Complex","pos":"adj.","ja":"複雑な","result":"a","ms":2410,"foul":[false,true]}`

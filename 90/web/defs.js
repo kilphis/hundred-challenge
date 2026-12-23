@@ -55,13 +55,15 @@ export const D = {
     warnMs: 4000, // 残りがこれ未満でバーが赤くなり、1秒ごとに warn 音
     optTimeoutMs: 2500, // 押したのにサーバーから答えが来ないとき、手元の「押した」表示を戻すまで
     tapBuzzMs: 15,
+    // 問題の最初に出題形式を告げる帯の文言(長さは view の startAt が決める=サーバーの wq_intro_ms)。つづり打ちが入ったら spell を使う
+    intro: { en2ja: "意味を選べ!", ja2en: "英単語を選べ!", def2en: "定義から単語を答えよ!", spell: "つづりを答えよ!" },
     forms: { en2ja: "英語 → 日本語", ja2en: "日本語 → 英語", def2en: "英語の説明 → 英語" },
     text: {
       you: "あなた", matchPoint: "あと1点!", foul: "お手つき!", thinking: "考え中…", foulWait: "お手つき! 相手の答えを待っています",
       voidN: (n) => `点なし ×${n}`, bothFoul: "どちらもお手つき(点なし)", timeout: "時間切れ(点なし)",
       won: (sec) => `先に正解! ${sec}秒`, missed: (name, sec) => `${name} が先に正解 ${sec}秒 … あー、先に取られた`, first: (name, sec) => `${name} が先に正解! ${sec}秒`,
     },
-    mock: { moveMs: 12000, need: 3, voidCap: 3, revealHold: 2000, botMinMs: 2500, botMaxMs: 9000, botAccPct: 70, deckLabel: "練習帳(12語)" }, // サーバーと同じ値(偽サーバー用)
+    mock: { introMs: 1600, moveMs: 12000, need: 3, voidCap: 3, revealHold: 2000, botMinMs: 2500, botMaxMs: 9000, botAccPct: 70, deckLabel: "練習帳(12語)" }, // サーバーと同じ値(偽サーバー用)
   },
 
   // メイクテン。規則の値は src/defs.gleam の m10_* と同じ(サーバーと同じ)。mock と表示の値は画面側だけ

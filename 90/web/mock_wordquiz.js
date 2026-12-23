@@ -30,7 +30,8 @@ export function createMockWordquiz(env) {
   }
   function newRound(m) {
     const g = m.g;
-    Object.assign(g, { n: g.n + 1, status: "playing", result: null, ms: null, foul: { a: false, b: false }, mine: { a: null, b: null }, paused: false, started: Date.now(), deadline: Date.now() + OFFSET + M.moveMs });
+    const startAt = Date.now() + OFFSET + M.introMs; // 出題形式の帯が消えて回答が開く時刻(サーバー時刻)。制限時間はここから
+    Object.assign(g, { n: g.n + 1, status: "playing", result: null, ms: null, foul: { a: false, b: false }, mine: { a: null, b: null }, paused: false, startAt, deadline: startAt + M.moveMs });
     makeQ(g); arm(m);
   }
   const start = (m) => { m.g = { n: 0, wins: { a: 0, b: 0 }, voids: 0, bag: shuffle(WORDS.map((_, i) => i)) }; newRound(m); };
@@ -43,7 +44,7 @@ export function createMockWordquiz(env) {
     for (const s of ["a", "b"]) {
       const who = person(m[s].pid), auto = who && !who.bot && cfg.auto;
       if (!who?.bot && !auto) continue;
-      at(rnd(M.botMinMs, M.botMaxMs) * (auto ? 0.4 : 1), () => {
+      at(M.introMs * cfg.speed + rnd(M.botMinMs, M.botMaxMs) * (auto ? 0.4 : 1), () => {
         if (!live(s)) return;
         const wrong = [0, 1, 2, 3].filter((i) => i !== g.q.answer);
         input(m, s, { op: "pick", n: g.n, i: Math.random() * 100 < M.botAccPct ? g.q.answer : wrong[Math.floor(Math.random() * 3)] });
@@ -53,7 +54,7 @@ export function createMockWordquiz(env) {
 
   function input(m, s, data) {
     const g = m.g;
-    if (!g || !s || data.op !== "pick" || data.n !== g.n || g.status !== "playing" || g.paused || g.foul[s] || !(data.i >= 0 && data.i < 4)) return;
+    if (!g || !s || data.op !== "pick" || data.n !== g.n || g.status !== "playing" || g.paused || g.foul[s] || !(data.i >= 0 && data.i < 4) || Date.now() + OFFSET < g.startAt) return;
     g.mine[s] = data.i;
     if (data.i === g.q.answer) return resolve(m, s);
     g.foul[s] = true;
@@ -69,7 +70,7 @@ export function createMockWordquiz(env) {
   }
   function resolve(m, s) {
     const g = m.g;
-    g.wins[s]++; g.voids = 0; g.ms = Date.now() - g.started;
+    g.wins[s]++; g.voids = 0; g.ms = Date.now() + OFFSET - g.startAt;
     close(m, s, () => { if (g.wins[s] >= M.need) endMatch(m, s, "played"); else { newRound(m); push(); } });
   }
   function voidQ(m) {
@@ -85,7 +86,7 @@ export function createMockWordquiz(env) {
     return { game: "wordquiz", n: g.n, status: rev ? (done ? "done" : "revealing") : "playing", side, form: q.form, prompt: q.prompt, hint: q.hint, choices: q.choices,
       mine: side ? g.mine[side] : null, foul: [g.foul.a, g.foul.b], answer: rev ? q.answer : null, word: rev ? { word: w.word, pos: w.pos, ipa: w.ipa, ja: w.ja, def: w.def } : null,
       result: rev ? g.result : null, ms: rev && g.result !== "timeout" ? g.ms : null, wins: [g.wins.a, g.wins.b], need: M.need, voids: g.voids,
-      totalMs: M.moveMs, deadlineAt: g.paused ? 0 : g.deadline, remainMs: g.paused ? g.remain : 0, paused: g.paused };
+      startAt: g.startAt, totalMs: M.moveMs, deadlineAt: g.paused ? 0 : g.deadline, remainMs: g.paused ? g.remain : 0, paused: g.paused };
   }
   return { start, arm, input, view };
 }

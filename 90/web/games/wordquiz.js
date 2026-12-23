@@ -14,7 +14,7 @@ export function normalize(v) {
 }
 
 export function createWordquiz() {
-  let el, ctx, v = null, extra = {}, opt = null, raf = 0, lastTick = -1, shownN = -1, optTimer = 0;
+  let el, ctx, v = null, extra = {}, opt = null, raf = 0, lastTick = -1, shownN = -1, optTimer = 0, wasIntro = null, bandN = -1;
   const $ = (s) => el.querySelector(s);
   const stars = (w, need) => Array.from({ length: need }, (_, i) => (i < w ? "★" : "☆")).join("");
 
@@ -23,6 +23,7 @@ export function createWordquiz() {
     el.innerHTML = `
       <div class="wq">
         <div class="wq-bar"><i></i></div>
+        <div class="wq-intro" hidden><b></b></div>
         <div class="wq-row opp"><span class="nm"></span><span class="stars"></span><b class="mp" hidden>${T.text.matchPoint}</b><span class="st"></span></div>
         <div class="wq-card">
           <div class="form"></div><div class="prompt"></div><div class="hint"></div>
@@ -40,7 +41,9 @@ export function createWordquiz() {
   const mi = () => (ctx.side === "b" ? 1 : 0);
   /** 自分が押した番号(手元の楽観表示 → サーバーの mine の順) */
   const myPick = () => (opt && v && opt.n === v.n ? opt.i : null) ?? v?.mine ?? null;
-  const canPick = () => !!(v && ctx.side && v.status === "playing" && !v.paused && myPick() == null && !v.foul[mi()]);
+  /** 出題形式の帯の間(回答はまだ開いていない)。サーバーの startAt で決まるので、再接続しても同じ */
+  const inIntro = () => !!(v && v.status === "playing" && v.startAt && ctx.now() < v.startAt);
+  const canPick = () => !!(v && ctx.side && v.status === "playing" && !v.paused && !inIntro() && myPick() == null && !v.foul[mi()]);
 
   function onClick(e) {
     const b = e.target.closest(".wq-ch");
@@ -74,7 +77,7 @@ export function createWordquiz() {
     if (!v) return;
     const side = ctx.side, ms = side ?? "a", os = other(ms), m = mi(), o = 1 - m;
     const rev = v.status === "revealing", name = (s) => extra.players?.[s]?.name ?? s.toUpperCase();
-    const root = $(".wq"); root.dataset.status = v.status;
+    const root = $(".wq"); root.dataset.status = v.status; root.dataset.intro = inIntro() ? "1" : "";
     $(".me .nm").textContent = side ? T.text.you : name(ms); $(".opp .nm").textContent = name(os);
     for (const [row, k] of [[".me", m], [".opp", o]]) {
       $(`${row} .stars`).textContent = stars(v.wins[k], v.need);
@@ -100,6 +103,19 @@ export function createWordquiz() {
       b.disabled = !canPick();
     });
     $(".wq-msg").textContent = messageOf(rev, side, ms, name);
+    showBand();
+  }
+
+  /** 帯: 画面中央にポンと出て、少し残って消える。問題ごとに1回(再接続では残りだけ) */
+  function showBand() {
+    const band = $(".wq-intro"), on = inIntro();
+    band.hidden = !on;
+    if (!on || bandN === v.n) return;
+    bandN = v.n;
+    band.firstChild.textContent = T.intro[v.form] ?? "";
+    band.style.animationDuration = `${Math.max(200, v.startAt - ctx.now())}ms`;
+    band.classList.remove("go"); void band.offsetWidth; band.classList.add("go");
+    sfx.play("join"); sfx.buzz(T.tapBuzzMs);
   }
 
   function messageOf(rev, side, ms, name) {
@@ -118,12 +134,14 @@ export function createWordquiz() {
     if (v.status !== "playing") left = total;
     left = Math.max(0, Math.min(total, left));
     fill.style.transform = `scaleX(${left / total})`;
-    const warn = v.status === "playing" && left < T.warnMs;
+    const intro = inIntro();
+    if (intro !== wasIntro) { wasIntro = intro; render(); } // 帯が消えた瞬間に問題と選択肢を出し、押せるようにする
+    const warn = v.status === "playing" && !intro && left < T.warnMs;
     bar.classList.toggle("warn", warn); bar.classList.toggle("paused", !!v.paused);
     const sec = Math.ceil(left / 1000);
     if (warn && ctx.side && !v.paused && sec !== lastTick && myPick() == null) { lastTick = sec; sfx.play("warn"); }
   }
 
-  function unmount() { cancelAnimationFrame(raf); clearTimeout(optTimer); el?.removeEventListener("click", onClick); if (el) el.replaceChildren(); v = null; }
+  function unmount() { cancelAnimationFrame(raf); bandN = -1; wasIntro = null; clearTimeout(optTimer); el?.removeEventListener("click", onClick); if (el) el.replaceChildren(); v = null; }
   return { mount, update, unmount };
 }

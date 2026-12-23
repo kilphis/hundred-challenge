@@ -20,11 +20,13 @@ export function onWordquiz(c, mt, g, bad) {
   if (g.side === null && g.mine !== null) bad(`${c.name}: 観戦なのに mine が来た`);
   if (g.mine !== null && g.mine !== c.picks[key]) bad(`${c.name}: 自分が押した番号でない mine=${g.mine} (${key})`);
   if (!Array.isArray(g.foul) || g.foul.length !== 2) bad(`${c.name}: foul の形が違う`);
+  if (!Number.isInteger(g.startAt) || g.startAt <= 0) bad(`${c.name}: startAt が無い ${key}`);
+  else if (g.startAt !== (shared.get(key + ':start') ?? (shared.set(key + ':start', g.startAt), g.startAt))) bad(`${c.name}: startAt が人によって違う ${key}`);
   // 人間役: 1問に1回、でたらめに押す(正解を知らないので当たりは 1/4。当たらなければお手つきでロック)
   if (g.side && g.status === 'playing' && !g.paused && !c.sent.has(key)) {
     c.sent.add(key);
     const i = Math.floor(Math.random() * 4);
-    setTimeout(() => { c.picks[key] = i; c.send({ t: 'in', match: mt.id, data: { op: 'pick', n: g.n, i } }); }, 300 + Math.random() * 1500);
+    setTimeout(() => { c.picks[key] = i; c.send({ t: 'in', match: mt.id, data: { op: 'pick', n: g.n, i } }); }, Math.max(0, g.startAt - Date.now()) + 300 + Math.random() * 1500); // 帯が消えてから
   }
 }
 

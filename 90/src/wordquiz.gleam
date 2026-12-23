@@ -76,11 +76,11 @@ pub fn init(ctx: Ctx) -> State {
     mine: #(None, None),
     wins: #(0, 0),
     voids: 0,
-    until: ctx.now + defs.wq_move_ms,
+    until: ctx.now + defs.wq_intro_ms + defs.wq_move_ms,
     paused: False,
     remaining: 0,
     paused_at: 0,
-    started: ctx.now,
+    started: ctx.now + defs.wq_intro_ms,
     shown: None,
     decided: None,
     log: [],
@@ -121,7 +121,8 @@ pub fn input(s: State, side: Int, data: Dynamic, now: Int) -> Step(State) {
 /// 人もボットも通る口。Playing・切断中でない・自分がロックされていない・範囲内のときだけ受理
 fn accept(s: State, side: Int, i: Int, now: Int) -> Step(State) {
   case s.phase, s.paused, get(s.foul, side), i >= 0 && i < list.length(s.q.choices) {
-    Playing, False, False, True -> {
+    // 予告帯の間(now < started)は押せない。制限時間は帯が消えてから数える
+    Playing, False, False, True if now >= s.started -> {
       let s1 = State(..s, mine: put(s.mine, side, Some(i)))
       case i == s1.q.answer {
         True -> resolve(s1, side, now)
@@ -222,8 +223,8 @@ fn next_question(s: State, now: Int) -> State {
     q: q,
     foul: #(False, False),
     mine: #(None, None),
-    until: now + s.move_ms,
-    started: now,
+    until: now + defs.wq_intro_ms + s.move_ms,
+    started: now + defs.wq_intro_ms,
     shown: None,
     rng: r2,
   )
@@ -241,7 +242,7 @@ pub fn pause(s: State, on: Bool, now: Int) -> State {
 
 // ---- ボット ----
 
-/// ボットが動く計画。押せない状態なら Error
+/// ボットが動く計画。押せない状態なら Error(started は予告帯が消える時刻なので、ボットの間合いも帯のあとから)
 pub fn bot_plan(s: State, side: Int) -> Result(BotPlan, Nil) {
   case s.phase, s.paused, get(s.foul, side) {
     Playing, False, False -> Ok(BotPlan(s.started, s.n, defs.wq_bot_min_ms, defs.wq_bot_max_ms, 0, 1))

@@ -77,6 +77,7 @@ pub fn view(s: State, side: Option(Int)) -> Json {
     #("wins", json.array([s.wins.0, s.wins.1], json.int)),
     #("need", json.int(s.need)),
     #("voids", json.int(s.voids)),
+    #("startAt", json.int(s.started)),
     #("totalMs", json.int(s.move_ms)),
     #("deadlineAt", json.int(s.until)),
     #("remainMs", json.int(s.remaining)),

@@ -102,8 +102,11 @@ pub const m10_tier_easy_min = 22
 /// 先に取る点(3問先取)
 pub const wq_need = 3
 
-/// 1問の制限時間(ms)
+/// 1問の制限時間(ms)。出題形式の予告帯(wq_intro_ms)が消えてから数える
 pub const wq_move_ms = 12_000
+
+/// 問題の最初に出題形式を告げる帯の長さ(ms)。この間は両者とも答えられない
+pub const wq_intro_ms = 1_600
 
 /// 正解が出たあと、答えを見せるために次へ進まない時間(ms)
 pub const wq_reveal_hold_ms = 2_000

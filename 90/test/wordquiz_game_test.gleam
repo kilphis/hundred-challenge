@@ -1,6 +1,7 @@
 //// 単語クイズの部品: 早押し・お手つき・点なし・コイン・pause・答えが出ない・ボット。
 //// 帳は組み込みの練習帳(opts で固定)。
 
+import defs
 import gleam/dict
 import gleam/dynamic/decode
 import gleam/json
@@ -25,8 +26,9 @@ fn dyn(s: String) -> decode.Dynamic {
   d
 }
 
+/// now は「回答が開いてから(予告帯が消えてから)の ms」
 fn pick(s: State, side: Int, i: Int, now: Int) -> minigame.Step(State) {
-  wordquiz.input(s, side, dyn("{\"op\":\"pick\",\"n\":" <> string.inspect(s.n) <> ",\"i\":" <> string.inspect(i) <> "}"), now)
+  wordquiz.input(s, side, dyn("{\"op\":\"pick\",\"n\":" <> string.inspect(s.n) <> ",\"i\":" <> string.inspect(i) <> "}"), s.started + now)
 }
 
 fn wrong(s: State) -> Int {
@@ -123,20 +125,20 @@ pub fn voids_reset_on_point_test() {
   let s = start()
   let v = wordquiz.tick(s, s.until).state
   let n = wordquiz.tick(v, v.until).state
-  let got = pick(n, 0, n.q.answer, n.started + 100).state
+  let got = pick(n, 0, n.q.answer, 100).state
   assert got.voids == 0
 }
 
 pub fn first_to_need_wins_match_test() {
   let play = fn(s: State, side: Int) {
-    let r = pick(s, side, s.q.answer, s.started + 1500).state
+    let r = pick(s, side, s.q.answer, 1500).state
     wordquiz.tick(r, r.until).state
   }
   let s1 = play(start(), 0)
   let s2 = play(s1, 1)
   let s3 = play(s2, 0)
   assert s3.wins == #(2, 1) && s3.phase == Playing
-  let fin = pick(s3, 0, s3.q.answer, s3.started + 900)
+  let fin = pick(s3, 0, s3.q.answer, 900)
   assert fin.state.decided != None
   let end = wordquiz.tick(fin.state, fin.state.until)
   let assert Some(o) = end.result
@@ -220,4 +222,26 @@ pub fn log_test() {
   let assert [j] = wordquiz_view.log_json(a)
   let t = json.to_string(j)
   assert string.contains(t, "\"result\":\"a\"") && string.contains(t, "\"ms\":2410")
+}
+
+/// 予告帯の間は押せない(制限時間は帯が消えてから数える)。帯が消えた瞬間から押せる
+pub fn intro_blocks_input_test() {
+  let s = start()
+  assert s.started == defs.wq_intro_ms && s.until == defs.wq_intro_ms + defs.wq_move_ms
+  let early = pick(s, 0, s.q.answer, -1)
+  assert early.state == s && early.cues == []
+  assert pick(s, 1, wrong(s), -500).state == s
+  assert pick(s, 0, s.q.answer, 0).state.phase == Reveal
+  // 締切は帯のあとから数える: 開始から wq_move_ms 後ではまだ切れない
+  assert wordquiz.tick(s, defs.wq_move_ms).state == s
+  assert wordquiz.tick(s, s.until).state.phase == Reveal
+  // 次の問題も同じ(帯 → 回答)
+  let v = wordquiz.tick(s, s.until).state
+  let n2 = wordquiz.tick(v, v.until).state
+  assert n2.started == v.until + defs.wq_intro_ms
+  assert pick(n2, 0, n2.q.answer, -1).state == n2
+  // 全員に同じ startAt が見える
+  list.each([Some(0), Some(1), None], fn(side) {
+    assert string.contains(view_str(s, side), "\"startAt\":" <> string.inspect(defs.wq_intro_ms))
+  })
 }
