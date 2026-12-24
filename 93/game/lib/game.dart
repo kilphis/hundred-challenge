@@ -56,6 +56,8 @@ class HimoriGame extends FlameGame with KeyboardEvents {
   final PlayerInput input = PlayerInput();
   final Set<LogicalKeyboardKey> _keys = {};
   bool _atk = false, _cast = false, _dash = false, _act = false;
+  /// テスト用: K を押し続けている扱いにする。
+  bool holdCast = false;
 
   PartyMember get current => party[active];
   Iterable<Monster> get monsters => world.children.whereType<Monster>();
@@ -382,6 +384,7 @@ class HimoriGame extends FlameGame with KeyboardEvents {
         ..move = _moveVec()
         ..attack = _atk
         ..cast = _cast
+        ..castHeld = holdCast || _keys.contains(LogicalKeyboardKey.keyK)
         ..dash = _dash
         ..interact = _act;
       for (final p in party) {

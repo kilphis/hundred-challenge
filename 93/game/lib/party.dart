@@ -6,12 +6,15 @@ import 'package:flame/components.dart';
 
 import 'actor.dart';
 import 'defs.dart';
+import 'fx.dart';
 import 'game.dart';
 
 /// キー入力を 1 つにまとめたもの(game が毎フレーム作る)。
 class PlayerInput {
   Vector2 move = Vector2.zero();
   bool attack = false, cast = false, dash = false, interact = false;
+  /// K を押し続けている(回転斬りの溜め)。
+  bool castHeld = false;
 }
 
 enum Role { hero, mage }
@@ -40,6 +43,7 @@ class PartyMember extends Actor {
   /// 灼熱の爆心。溜めを始めた瞬間の前方で決まる(撃つまで動かない)。
   Vector2 skillAt = Vector2.zero();
   double _spinA0 = 0;
+  bool _cued = false;
 
   bool get skilling => skill != Skill.none;
   double get skillCdLeft => _magicCd;
@@ -51,6 +55,7 @@ class PartyMember extends Actor {
   void startSkill(Skill s) {
     skill = s;
     skillPhase = 0;
+    _cued = false;
     skillT = _windTotal;
     _magicCd = s == Skill.spin ? kSpinCd : kInfernoCd;
     glowColor = const Color(0xFFFF9A3C);
@@ -71,14 +76,25 @@ class PartyMember extends Actor {
     glow = 0;
   }
 
-  void _tickSkill(double dt) {
+  void _tickSkill(double dt, PlayerInput inp) {
     skillT -= dt;
     if (stun <= 0) setState(AState.idle);
     switch (skillPhase) {
       case 0:
-        // 溜め: 体が脈打って染まる
+        // 溜め: 体が脈打って染まる。回転斬りは長押し(溜め切ったら離すと発動、早く離すと中止)
+        final hold = skill == Skill.spin;
+        if (hold && skillT < 0) skillT = 0;
         glow = windFrac * (0.55 + 0.45 * math.sin(clock * 28).abs());
-        if (skillT <= 0) {
+        if (hold && skillT > 0 && !inp.castHeld) {
+          cancelSkill();
+          _magicCd = 0; // 溜め切る前に離したなら、無かったことにする
+          return;
+        }
+        if (hold && skillT <= 0 && !_cued) {
+          _cued = true;
+          game.addFx(FxOnce('glint', bodyPos + Vector2(0, -8)));
+        }
+        if (skillT <= 0 && (!hold || !inp.castHeld)) {
           if (skill == Skill.spin) {
             skillPhase = 1;
             skillT = kSpinAct;
@@ -124,7 +140,7 @@ class PartyMember extends Actor {
     if (_dashCd > 0) _dashCd -= dt;
     if (_magicCd > 0) _magicCd -= dt;
     if (skilling) {
-      _tickSkill(dt);
+      _tickSkill(dt, inp);
       return;
     }
     final busy = state == AState.attack || state == AState.cast;

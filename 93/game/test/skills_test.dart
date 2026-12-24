@@ -41,12 +41,17 @@ void main() {
         m.stun = 99; // 動かさず、範囲だけ確かめる
       }
       await settle(g);
+      g.holdCast = true;
       g.press(cast: true);
       await step(g, 0.1);
       expect(g.hero.skilling, isTrue);
       expect(ms.every((m) => m.alive), isTrue, reason: '溜めの間はまだ斬れていない');
-      await step(g, kSpinWind);
-      expect(ms.every((m) => !m.alive), isTrue, reason: '4 体とも一掃');
+      await step(g, kSpinWind + 0.5);
+      expect(g.hero.skillPhase, 0, reason: '溜め切っても、押している間は発動しない');
+      expect(ms.every((m) => m.alive), isTrue);
+      g.holdCast = false; // 離す
+      await step(g, 0.1);
+      expect(ms.every((m) => !m.alive), isTrue, reason: '離した瞬間に 4 体とも一掃');
       // 後隙: 動けない
       final p0 = g.hero.position.clone();
       g.hero.stun = 0;
@@ -58,12 +63,29 @@ void main() {
     });
   });
 
+  testWidgets('回転斬り: 溜め切る前に離すと中止(クールダウンなし)', (t) async {
+    final g = await boot(t, dark: false);
+    await t.runAsync(() async {
+      g.fire.power = 100;
+      g.hero.position = Vector2(160, 200);
+      await settle(g);
+      g.holdCast = true;
+      g.press(cast: true);
+      await step(g, 0.2);
+      g.holdCast = false;
+      await step(g, 0.1);
+      expect(g.hero.skilling, isFalse);
+      expect(g.hero.skillCdLeft, 0);
+    });
+  });
+
   testWidgets('溜めの最中に殴られると技が潰れる', (t) async {
     final g = await boot(t, dark: false);
     await t.runAsync(() async {
       g.fire.power = 100;
       g.hero.position = Vector2(160, 200);
       await settle(g);
+      g.holdCast = true;
       g.press(cast: true);
       await step(g, 0.2);
       expect(g.hero.skilling, isTrue);

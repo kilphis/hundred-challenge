@@ -88,10 +88,10 @@ class Hud extends PositionComponent {
     _icon(canvas, mg == Magic.inferno ? 'ui_m_beam' : 'ui_m_${mg.name}', 4, 70, a: 0.9);
     _text.draw(canvas, mg == Magic.inferno ? '灼熱  E でえらぶ' : 'E でえらぶ', 21, 73, size: 5.5, color: const Color(0xAAFFF3C4));
     final cur = game.current;
-    final ready = cur.skillCdLeft <= 0 ? 'K 回転斬り' : '';
+    final ready = cur.skillCdLeft <= 0 ? 'K 長押しで回転斬り' : '';
     if (cur.role == Role.hero && game.playing && !cur.skilling) {
       _text.draw(canvas, ready.isEmpty ? '回転斬り あと${cur.skillCdLeft.ceil()}' : ready, 4, 84,
-          size: 5.5, color: ready == 'K 回転斬り' ? const Color(0xFFFFD25A) : const Color(0x88FFF3C4));
+          size: 5.5, color: ready == 'K 長押しで回転斬り' ? const Color(0xFFFFD25A) : const Color(0x88FFF3C4));
     }
 
     // 火力バー(右上)と夜明けまでの時間
