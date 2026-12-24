@@ -81,20 +81,19 @@ class PartyMember extends Actor {
     if (stun <= 0) setState(AState.idle);
     switch (skillPhase) {
       case 0:
-        // 溜め: 体が脈打って染まる。回転斬りは長押し(溜め切ったら離すと発動、早く離すと中止)
-        final hold = skill == Skill.spin;
-        if (hold && skillT < 0) skillT = 0;
+        // 溜め: 体が脈打って染まる。大技は長押し(溜め切ったら離すと発動、早く離すと中止)
+        if (skillT < 0) skillT = 0;
         glow = windFrac * (0.55 + 0.45 * math.sin(clock * 28).abs());
-        if (hold && skillT > 0 && !inp.castHeld) {
+        if (skillT > 0 && !inp.castHeld) {
           cancelSkill();
           _magicCd = 0; // 溜め切る前に離したなら、無かったことにする
           return;
         }
-        if (hold && skillT <= 0 && !_cued) {
+        if (skillT <= 0 && !_cued) {
           _cued = true;
           game.addFx(FxOnce('glint', bodyPos + Vector2(0, -8)));
         }
-        if (skillT <= 0 && (!hold || !inp.castHeld)) {
+        if (skillT <= 0 && !inp.castHeld) {
           if (skill == Skill.spin) {
             skillPhase = 1;
             skillT = kSpinAct;

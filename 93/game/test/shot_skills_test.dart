@@ -18,11 +18,13 @@ void main() {
         g.spawn('slime', at: g.hero.position + Vector2(dx.toDouble(), dy.toDouble())).stun = 99;
       }
       await settle(g);
+      g.holdCast = true;
       g.press(cast: true);
-      await step(g, kSpinWind * 0.8);
+      await step(g, kInfernoWind * 0.8);
     });
     await snap(t, 'skill_wind');
-    await t.runAsync(() => step(g, kSpinWind * 0.2 + 0.08));
+    g.holdCast = false;
+    await t.runAsync(() => step(g, kInfernoWind * 0.2 + 0.08));
     await snap(t, 'skill_burst');
   });
 }

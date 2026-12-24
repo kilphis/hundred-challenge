@@ -86,7 +86,7 @@ class Hud extends PositionComponent {
     // 灼熱の絵はまだ無いので、光線の絵に字を添える
     final mg = game.mage.magic;
     _icon(canvas, mg == Magic.inferno ? 'ui_m_beam' : 'ui_m_${mg.name}', 4, 70, a: 0.9);
-    _text.draw(canvas, mg == Magic.inferno ? '灼熱  E でえらぶ' : 'E でえらぶ', 21, 73, size: 5.5, color: const Color(0xAAFFF3C4));
+    _text.draw(canvas, mg == Magic.inferno ? '灼熱(K 長押し)  E でえらぶ' : 'E でえらぶ', 21, 73, size: 5.5, color: const Color(0xAAFFF3C4));
     final cur = game.current;
     final ready = cur.skillCdLeft <= 0 ? 'K 長押しで回転斬り' : '';
     if (cur.role == Role.hero && game.playing && !cur.skilling) {

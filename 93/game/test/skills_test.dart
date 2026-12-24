@@ -113,8 +113,12 @@ void main() {
         m.stun = 99;
       }
       await settle(g);
+      g.holdCast = true;
       g.press(cast: true);
-      await step(g, kInfernoWind + 0.2);
+      await step(g, kInfernoWind + 0.3);
+      expect(ms.every((m) => m.alive), isTrue, reason: '溜め切っても、押している間は撃たない');
+      g.holdCast = false;
+      await step(g, 0.1);
       expect(ms.take(3).every((m) => !m.alive), isTrue, reason: '輪の中の 3 体');
       expect(ms.last.alive, isTrue, reason: '輪の外は無傷');
       expect(g.mage.skilling, isTrue, reason: '後隙');
