@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flame/components.dart';
 
 import 'actor.dart';
+import 'campaign_defs.dart';
 import 'defs.dart';
 import 'fx.dart';
 import 'game.dart';
@@ -81,6 +82,14 @@ class Monster extends Actor {
     if (s != AState.attack) return;
     Sfx.play(kAtkSfx[md.actor.id] ?? 'hit_light', vol: 0.4);
     final r = md.reach + 8;
+    if (md.actor.id == 'troll') {
+      game.shakeT = 0.4;
+      game.addFx(FxOnce('impact_ring', position + Vector2(facing.x * 20, 0), scale: 2));
+    }
+    if (md.actor.id == 'spirit') {
+      game.addFx(FxOnce('splash', game.fire.position + Vector2(0, -12)));
+      game.addFx(FxOnce('steam_rise', game.fire.position + Vector2(0, -22)));
+    }
     if (game.fire.position.distanceTo(position) <= r + 6) game.fire.hurtFire(md.attackFire);
     if (md.attackHuman > 0) {
       for (final m in game.party) {
@@ -145,6 +154,7 @@ class Monster extends Actor {
     if (isWolf) sp = (_growled && inLight) ? def.speed : (kWolfRunSpeed[def.id] ?? 50);
     if (inLight) sp *= md.lightSlow;
     if (inLight && game.fire.scares) sp *= kScareSlow;
+    if (game.traps.any((t) => t.kind == TrapKind.ward && t.position.distanceTo(position) <= t.def.radius)) sp *= kWardSlow;
     var v = dir * sp;
     if (md.zigzag > 0) {
       final perp = Vector2(-dir.y, dir.x);

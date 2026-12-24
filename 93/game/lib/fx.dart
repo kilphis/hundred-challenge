@@ -12,7 +12,7 @@ import 'party.dart';
 const List<String> kFxNames = [
   'campfire', 'flame_s', 'flame_l', 'ember_rise', 'smoke_puff', 'glint', 'star_burst', 'poof', 'heal',
   'shield_bubble', 'magic_circle', 'impact_ring', 'hit_spark_s', 'hit_spark_l', 'block_spark', 'crit_star',
-  'slash_h', 'slash_v', 'slash_d',
+  'slash_h', 'slash_v', 'slash_d', 'dust_puff', 'shine_ring', 'rain_hit', 'ripple', 'splash', 'steam_rise',
 ];
 
 /// 1 回だけ再生して消えるエフェクト。位置 = 絵の中心(anchor が中央)。

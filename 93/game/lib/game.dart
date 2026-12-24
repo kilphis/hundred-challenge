@@ -10,6 +10,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show KeyEventResult;
 
 import 'anim_bank.dart';
+import 'campaign.dart';
+import 'campaign_defs.dart';
 import 'defs.dart';
 import 'fire.dart';
 import 'fx.dart';
@@ -21,9 +23,14 @@ import 'party.dart';
 import 'scenery.dart';
 import 'sfx.dart';
 
+export 'campaign.dart';
+
+/// 夜(戦う)・朝(結果の画面)・昼(薪集めと罠)。
+enum Phase { night, morning, day }
+
 class HimoriGame extends FlameGame with KeyboardEvents {
   /// [autostart] false = タイトルから(アプリ)。true = すぐ夜が始まる(テスト・やり直し)。
-  HimoriGame({int seed = 7, bool autostart = true, this.onRestart})
+  HimoriGame({int seed = 7, bool autostart = true, this.onRestart, this.save})
       : rng = math.Random(seed),
         started = autostart,
         super(camera: CameraComponent.withFixedResolution(width: kViewW, height: kViewH));
@@ -38,9 +45,20 @@ class HimoriGame extends FlameGame with KeyboardEvents {
   double levelUpT = 0, hitStop = 0;
   bool lost = false, won = false, started;
   bool halted = false;
-  /// やり直し(アプリが新しいゲームを作る)。
-  final void Function()? onRestart;
-  late final NightDirector night;
+  /// やり直し(アプリが新しいゲームを作る)。null = 最初の晩から。
+  final void Function(Save? save)? onRestart;
+  /// この持ち物・この晩から始める。
+  final Save? save;
+
+  // ---- 通し(campaign.dart) ----
+  Phase phase = Phase.night;
+  int nightNo = 1, nightKills = 0;
+  double nightMinFire = kFireMax, dayLeft = 0, dayWoodNext = 0, shakeT = 0;
+  TrapKind trapKind = TrapKind.spike;
+  Save nightStart = const Save();
+  /// テスト・調整用: 始める晩。`--dart-define=START_NIGHT=4`
+  static const int startNight = int.fromEnvironment('START_NIGHT', defaultValue: 1);
+  late NightDirector night;
   late StageData stage;
   double minFire = kFireMax;
   String banner = '';
@@ -48,9 +66,11 @@ class HimoriGame extends FlameGame with KeyboardEvents {
   /// デバッグ: 1〜6 で敵を出す・H で群れ。`./run.sh --dart-define=DEBUG_KEYS=true`
   static const bool debugKeys = bool.fromEnvironment('DEBUG_KEYS');
 
-  bool get playing => started && !won && !lost && !halted;
+  bool get playing => started && !won && !lost && !halted && phase != Phase.morning;
   /// 結果の画面が出てからの秒(すぐ R で飛ばさないため)。
+  // ignore: unnecessary_getters_setters
   double get endSec => _endT;
+  set endSec(double v) => _endT = v;
   int get woodsOnGround => world.children.whereType<WoodItem>().length;
   /// 毎フレーム作る入力(操作中の 1 人に渡す)。
   final PlayerInput input = PlayerInput();
@@ -68,7 +88,9 @@ class HimoriGame extends FlameGame with KeyboardEvents {
     for (final n in kFxNames) {
       await AnimBank.load(n, dir: kFxDir);
     }
-    await AnimBank.load('item_wood_glow');
+    for (final n in ['item_wood_glow', 'trap_spike_pop', 'trap_ward_glow']) {
+      await AnimBank.load(n);
+    }
     for (final d in [heroDef, mageDef, ...kMonsters.values.map((m) => m.actor)]) {
       await AnimBank.preload(d);
     }
@@ -83,41 +105,27 @@ class HimoriGame extends FlameGame with KeyboardEvents {
     mage = PartyMember(Role.mage, this, at: c + Vector2(24, 24))..restSpot = Vector2(26, 20);
     party = [hero, mage];
     world.addAll(party);
-    world.add(LightLayer(fire, () => current.position));
+    world.add(LightLayer(fire, () => current.position, this));
     night = NightDirector(this);
     world.add(night);
     camera.viewport.add(Hud(this));
     _switchTo(0);
     camera.setBounds(Rectangle.fromLTWH(kViewW / 2, kViewH / 2, kWorldW - kViewW, kWorldH - kViewH));
     camera.follow(current, snap: true);
+    restore(save ?? Save(night: startNight.clamp(1, kNights.length)));
     if (started) _begin();
   }
 
   // ---- 流れ ----
   void _begin() {
     Sfx.play('game_start');
-    Sfx.startLoops();
-    say('夜が来た。夜明けまで 火を守れ', sec: 4);
+    beginNight();
   }
 
   void start() {
     if (started) return;
     started = true;
     _begin();
-  }
-
-  /// 夜明け(勝ち)。残ったモンスターは朝日で消える。
-  void dawn() {
-    if (won || lost) return;
-    won = true;
-    _endT = 0;
-    for (final m in monsters.toList()) {
-      addFx(FxOnce('poof', m.bodyPos));
-      m.removeFromParent();
-    }
-    Sfx.stopLoops();
-    Sfx.play('game_win', vol: 0.8);
-    addFx(FxOnce('star_burst', fire.position + Vector2(0, -20), scale: 2));
   }
 
   void lose() {
@@ -351,6 +359,7 @@ class HimoriGame extends FlameGame with KeyboardEvents {
   // ---- 倒した ----
   void onMonsterDown(Monster m) {
     kills++;
+    nightKills++;
     exp += m.md.exp;
     addFx(FxOnce('poof', m.bodyPos, scale: 0.7));
     Sfx.play(kDieSfx[m.md.actor.id] ?? 'dead_enemy', vol: 0.5);
@@ -378,8 +387,10 @@ class HimoriGame extends FlameGame with KeyboardEvents {
       }
       if (levelUpT > 0) levelUpT -= dt;
       if (bannerT > 0) bannerT -= dt;
-      if (won || lost) _endT += dt;
-      fire.frozen = !playing;
+      if (won || lost || phase == Phase.morning) _endT += dt;
+      if (shakeT > 0) shakeT -= dt;
+      camera.viewfinder.anchor = shakeT > 0 ? Anchor(0.5 + math.sin(shakeT * 90) * shakeT * 0.03, 0.5) : Anchor.center;
+      fire.frozen = !playing || phase == Phase.day;
       input
         ..move = _moveVec()
         ..attack = _atk
@@ -393,7 +404,11 @@ class HimoriGame extends FlameGame with KeyboardEvents {
       if (playing) {
         _pickupAndFeed();
         _autoFeed(dt);
-        minFire = math.min(minFire, fire.power);
+        if (phase == Phase.day) tickDay(dt);
+        if (phase == Phase.night) {
+          minFire = math.min(minFire, fire.power);
+          nightMinFire = math.min(nightMinFire, fire.power);
+        }
         Sfx.fireVolume(fire.power);
         if (fire.out) {
           say('火が消えた…');
@@ -476,15 +491,29 @@ class HimoriGame extends FlameGame with KeyboardEvents {
         return KeyEventResult.handled;
       }
       if (won || lost) {
-        if (_endT > 1 && (go || k == LogicalKeyboardKey.keyR)) onRestart?.call();
+        // R = この晩をもう一度 / T = 最初の晩から(勝ったあとはどれも最初から)
+        if (_endT > 1) {
+          if (won && (go || k == LogicalKeyboardKey.keyR || k == LogicalKeyboardKey.keyT)) onRestart?.call(null);
+          if (lost && (go || k == LogicalKeyboardKey.keyR)) onRestart?.call(nightStart);
+          if (lost && k == LogicalKeyboardKey.keyT) onRestart?.call(null);
+        }
+        return KeyEventResult.handled;
+      }
+      if (phase == Phase.morning) {
+        if (_endT > 1 && go) beginDay();
         return KeyEventResult.handled;
       }
       if (k == LogicalKeyboardKey.escape || k == LogicalKeyboardKey.keyP) {
         halted = !halted;
-        halted ? Sfx.stopLoops() : Sfx.startLoops();
+        halted ? Sfx.stopLoops() : Sfx.startLoops(rain: phase == Phase.night && spec.rain);
         return KeyEventResult.handled;
       }
       if (halted) return KeyEventResult.handled;
+      if (phase == Phase.day) {
+        if (k == LogicalKeyboardKey.keyF) placeTrap();
+        if (k == LogicalKeyboardKey.keyG) cycleTrap();
+        if (k == LogicalKeyboardKey.enter) endDay();
+      }
       if (k == LogicalKeyboardKey.keyE) cycleMagic();
       if (k == LogicalKeyboardKey.keyJ) _atk = true;
       if (k == LogicalKeyboardKey.keyK) _cast = true;
@@ -492,6 +521,8 @@ class HimoriGame extends FlameGame with KeyboardEvents {
       if (k == LogicalKeyboardKey.shiftLeft || k == LogicalKeyboardKey.shiftRight) _dash = true;
       if (k == LogicalKeyboardKey.keyQ) swap();
       if (debugKeys) {
+        // N = 夜を明けさせる / 昼を終える
+        if (k == LogicalKeyboardKey.keyN) phase == Phase.day ? endDay() : dawn();
         if (k == LogicalKeyboardKey.keyH) spawnPack(n: 3, alpha: rng.nextBool());
         final id = _spawnKeys[k];
         if (id != null) spawn(id);

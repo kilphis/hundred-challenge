@@ -7,6 +7,7 @@ import 'package:flame/flame.dart';
 import 'package:flame/text.dart';
 
 import 'anim_bank.dart';
+import 'campaign_defs.dart';
 import 'defs.dart';
 import 'fx.dart';
 import 'game.dart';
@@ -104,8 +105,17 @@ class Hud extends PositionComponent {
     if (low) canvas.drawRect(Rect.fromLTWH(kViewW - 69, 6, 62, 7), Paint()..color = const Color(0x55FF4030));
     final n = game.night;
     canvas.drawRect(Rect.fromLTWH(kViewW - 68, 17, 60, 3), Paint()..color = const Color(0xFF161B2F));
-    canvas.drawRect(Rect.fromLTWH(kViewW - 68, 17, 60 * n.progress, 3), Paint()..color = const Color(0xFF8FB8FF));
-    _text.draw(canvas, '夜明けまで ${n.left.ceil()}', kViewW - 8, 22, size: 6.5, anchor: Anchor.topRight);
+    final day = game.phase == Phase.day;
+    final prog = day ? 1 - game.dayLeft / kDaySec : n.progress;
+    canvas.drawRect(Rect.fromLTWH(kViewW - 68, 17, 60 * prog.clamp(0, 1), 3),
+        Paint()..color = day ? const Color(0xFFFFD25A) : const Color(0xFF8FB8FF));
+    _text.draw(canvas, day ? '昼 あと ${game.dayLeft.ceil()}' : '第${game.nightNo}夜  夜明けまで ${n.left.ceil()}', kViewW - 8, 22,
+        size: 6.5, anchor: Anchor.topRight);
+    if (day && game.playing) {
+      final d = kTraps[game.trapKind]!;
+      _text.draw(canvas, 'F: ${d.name} を置く(薪 ${d.cost})  G: 罠えらび  Enter: 夜にする  ${game.traps.length}/$kMaxTraps',
+          kViewW / 2, kViewH - 4, size: 6.5, anchor: Anchor.bottomCenter);
+    }
 
     _wood(canvas);
     if (game.bannerT > 0 && game.banner.isNotEmpty) {
@@ -116,7 +126,7 @@ class Hud extends PositionComponent {
     if (game.levelUpT > 0) {
       _text.draw(canvas, 'LEVEL UP!', kViewW / 2, 46, size: 10, color: const Color(0xFFFFD25A), anchor: Anchor.topCenter);
     }
-    if (n.t < 14 && game.playing) {
+    if (n.t < 14 && game.playing && game.phase == Phase.night && game.nightNo == 1) {
       _text.draw(canvas, '薪は 暗がりの 光る木から。Space で 焚き火へ', kViewW / 2, kViewH - 12,
           size: 6.5, anchor: Anchor.bottomCenter);
     }

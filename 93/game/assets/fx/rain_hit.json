@@ -1,0 +1,8 @@
+{
+ "name": "rain_hit",
+ "frame_w": 16,
+ "frame_h": 8,
+ "frames": 4,
+ "fps": 14,
+ "loop": false
+}
