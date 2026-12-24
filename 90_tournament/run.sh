@@ -43,7 +43,9 @@ if (( lan )); then
 fi
 
 cf=""; srv=""; dev=""
-trap 'kill $cf $srv $dev 2>/dev/null; rm -f "$log"' EXIT INT TERM
+# Ctrl-C で後片付けだけして続きを実行しないよう、INT/TERM は exit する(後片付けは EXIT で1回)
+trap 'kill $cf $srv $dev 2>/dev/null; rm -f "$log"' EXIT
+trap 'exit 130' INT TERM
 
 # トンネルを先に立て、出てきた URL をサーバーに渡す(招待に載せる)
 if (( tunnel )); then
