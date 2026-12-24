@@ -2,8 +2,6 @@
 import 'package:flame/components.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:himori/defs.dart';
-import 'package:himori/game.dart';
-import 'package:himori/party.dart';
 
 import 'helpers.dart';
 
