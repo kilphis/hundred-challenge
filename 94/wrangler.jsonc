@@ -1,0 +1,6 @@
+// Cloudflare Workers の静的配信(サーバー側のコードは無し)
+{
+  "name": "kage-ate-quiz",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" }
+}

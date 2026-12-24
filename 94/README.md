@@ -4,3 +4,4 @@
 
 - モデル: `asset1204/models` から11個を `parts/` にコピーし、`uv run make_models.py` で `models/*.glb` にする(API 不要)
 - 任意: `uv run fetch.py` で Sketchfab のモデルに差し替える(`.env` のトークンが要る。`data.js` が上書きされる)
+- 公開: `./deploy.sh`(Cloudflare Workers の静的配信。`./deploy.sh --local` で手元確認)
