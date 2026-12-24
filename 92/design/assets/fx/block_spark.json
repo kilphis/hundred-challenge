@@ -1,0 +1,8 @@
+{
+ "name": "block_spark",
+ "frame_w": 32,
+ "frame_h": 32,
+ "frames": 4,
+ "fps": 14,
+ "loop": false
+}

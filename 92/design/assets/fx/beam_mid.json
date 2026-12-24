@@ -1,0 +1,8 @@
+{
+ "name": "beam_mid",
+ "frame_w": 16,
+ "frame_h": 16,
+ "frames": 4,
+ "fps": 14,
+ "loop": true
+}

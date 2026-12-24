@@ -1,0 +1,8 @@
+{
+ "name": "steam_rise",
+ "frame_w": 16,
+ "frame_h": 32,
+ "frames": 8,
+ "fps": 10,
+ "loop": true
+}

@@ -1,0 +1,8 @@
+{
+ "name": "crit_star",
+ "frame_w": 48,
+ "frame_h": 48,
+ "frames": 6,
+ "fps": 12,
+ "loop": false
+}

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>day92 人物の見た目 4案</title>
+<style>
+  body{margin:0;background:#f6e7c8;color:#3a2418;font:15px/1.6 -apple-system,"Hiragino Sans",sans-serif}
+  header{padding:20px 28px 4px}
+  h1{margin:0 0 4px;font-size:22px}
+  header p{margin:4px 0;max-width:900px}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;padding:18px 28px 40px;max-width:1200px}
+  .card{background:#fff9ec;border:2px solid #3a2418;border-radius:10px;padding:14px 16px 16px}
+  .card h2{margin:0 0 2px;font-size:18px}
+  .card h2 span{display:inline-block;background:#3a2418;color:#f6e7c8;border-radius:6px;padding:0 9px;margin-right:8px}
+  .core{margin:2px 0 10px;font-weight:600}
+  canvas{width:100%;image-rendering:pixelated;border:2px solid #3a2418;border-radius:4px;background:#000;display:block}
+  .row{display:flex;gap:14px;margin-top:10px;align-items:flex-start}
+  .row img{image-rendering:pixelated;width:132px;flex:none;background:#f6e7c8;border:1px solid #b98557;border-radius:4px}
+  ul{margin:0;padding-left:1.2em}
+  li{margin:1px 0}
+  small{color:#5e3b26}
+</style>
+</head>
+<body>
+<header>
+  <h1>day92 人物の見た目 4案(静止画+エフェクトの動き)</h1>
+  <p>人物は 22×24 ドット(体は共通のひな形。頭・服・持ち物だけ違う)。右の小さい絵が人物の等倍を拡大したもの、上の画面は<b>素材(asset1204)の床・壁・小物・エフェクトを実際に重ねた動く見本</b>です(人物は2コマ分の上下ゆれだけ。本番は手描きのコマで動かします)。</p>
+  <p>案は「人物の見た目」と「ゲームの核」がセットです。どれが好きか(混ぜたい所があればそれも)を教えてください。</p>
+</header>
+<div class="grid" id="grid"></div>
+
+<script>
+const SC = 3;                  // 画面の拡大率(論理 160x96)
+const W = 160, H = 96;
+
+const A = (p) => { const i = new Image(); i.src = 'assets/' + p; return i; };
+const IMG = {};
+const need = (p) => (IMG[p] ||= A(p));
+
+const FXDATA = {"beam_end": [16, 16, 4, 14], "beam_mid": [16, 16, 4, 14], "beam_start": [16, 16, 4, 14], "block_spark": [32, 32, 4, 14], "crit_star": [48, 48, 6, 12], "ember_rise": [24, 40, 8, 12], "flame_s": [16, 24, 6, 12], "glint": [24, 24, 5, 14], "heal": [32, 40, 8, 12], "hit_spark_l": [40, 40, 5, 14], "hit_spark_s": [24, 24, 4, 14], "impact_ring": [32, 32, 5, 12], "magic_circle": [48, 48, 8, 12], "poof": [40, 40, 7, 12], "shield_bubble": [40, 40, 6, 12], "slash_d": [48, 48, 5, 14], "slash_h": [48, 32, 5, 14], "sparkle_a": [16, 16, 4, 12], "splash": [32, 32, 6, 12], "star_burst": [32, 32, 6, 12], "steam_rise": [16, 32, 8, 10], "torch": [24, 40, 6, 12]}; // 名前 -> [frame_w, frame_h, frames, fps](file:// では fetch できないので埋め込み)
+const FXMETA = {};
+function fxLoad(name){
+  if (FXMETA[name]) return FXMETA[name];
+  const d = FXDATA[name];
+  return FXMETA[name] = {img:A('fx/'+name+'.png'), fw:d[0], fh:d[1], frames:d[2], fps:d[3], ready:true};
+}
+function fxFrame(ctx, name, x, y, t, loop){
+  const m = fxLoad(name);
+  if (!m.ready || !m.img.complete) return;
+  let f = Math.floor(t * m.fps / 1000);
+  if (loop) f = ((f % m.frames) + m.frames) % m.frames;
+  else if (f < 0 || f >= m.frames) return;
+  ctx.drawImage(m.img, f*m.fw, 0, m.fw, m.fh, Math.round(x), Math.round(y), m.fw, m.fh);
+}
+function spr(ctx, p, x, y){ const i = need(p); if (i.complete) ctx.drawImage(i, Math.round(x), Math.round(y)); }
+
+// 背景: 壁(上2段)・窓・床・ラグ・カウンター
+function bg(ctx){
+  for (let x=0;x<10;x++){
+    spr(ctx,'tiles/wall_panel_top.png',x*16,0);
+    spr(ctx,'tiles/wall_panel_bottom.png',x*16,16);
+    for (let y=2;y<6;y++) spr(ctx,'tiles/floor_wood_a.png',x*16,y*16);
+  }
+  spr(ctx,'tiles/window_day.png',64,0);
+  for (let x=0;x<4;x++) spr(ctx,'tiles/counter_top.png',x*16,32);
+  for (let x=0;x<4;x++) spr(ctx,'tiles/counter_front.png',x*16,48);
+}
+
+const SCENES = [
+ { id:'cook', ch:'コック', core:'飛んでくる食材を、タイミングよく斬って、鉄板で焼く',
+   effects:['slash_d(斬り)','hit_spark_s(火花)','crit_star(会心)','flame_s・torch(コンロ)','ember_rise(火の粉)'],
+   feel:'包丁を振るたびに斬り跡と火花が出る。コンロの火が育つほど焼き加減が上がる。1回の操作が短く、効果が気持ちよさの芯。',
+   P:3200,
+   draw(ctx,t){
+     bg(ctx);
+     spr(ctx,'props/plant_small.png',4,16);
+     fxFrame(ctx,'torch',128,38,t,true);
+     fxFrame(ctx,'flame_s',100,60,t,true);
+     // 食材が弧を描いて飛ぶ
+     const foods=['food/bread.png','food/strawberry.png','food/onigiri.png'];
+     const k=Math.floor(t/3200*1)||0;
+     const u=t/1500;  // 0..1.4 : 飛ぶ
+     const px=14+u*70, py=62-Math.sin(Math.min(u,1)*Math.PI)*46;
+     if (u<1.0) spr(ctx,'food/bread.png',px,py);
+     if (u>=0.78 && u<1.0){}
+     if (t>1170){ fxFrame(ctx,'slash_d',42,36,t-1170,false); fxFrame(ctx,'hit_spark_s',66,44,t-1260,false); }
+     if (t>1500 && t<2300){ spr(ctx,'food/bread.png',84+(t-1500)/20,62+((t-1500)/20)*0.6); fxFrame(ctx,'crit_star',74,40,t-1500,false);}
+     fxFrame(ctx,'ember_rise',112,40,t,true);
+     char(ctx,'cook',56,50,t);
+   }},
+ { id:'witch', ch:'魔女見習い', core:'店に近づく物を、魔法で迎え撃って守る',
+   effects:['magic_circle(足元の魔法陣)','beam_start/mid/end(ビーム)','shield_bubble(結界)','sparkle_a(きらめき)','hit_spark_l'],
+   feel:'魔法陣・ビーム・結界と、大きな絵のエフェクトが主役。守る対象は店のケーキとコーヒー。タワーを置く・ためて撃つなど、考える要素も足しやすい。',
+   P:3600,
+   draw(ctx,t){
+     bg(ctx);
+     spr(ctx,'props/cake_slice.png',24,25);
+     spr(ctx,'props/coffee_cup.png',44,25);
+     fxFrame(ctx,'shield_bubble',12,12,t,true);
+     fxFrame(ctx,'magic_circle',46,56,t,true);
+     // ビーム: 1.0〜2.4秒
+     if (t>1000 && t<2400){
+       fxFrame(ctx,'beam_start',82,63,t-1000,true);
+       for (let x=98;x<136;x+=16) fxFrame(ctx,'beam_mid',x,63,t-1000,true);
+       fxFrame(ctx,'beam_end',134,63,t-1000,true);
+       fxFrame(ctx,'hit_spark_l',122,52,t-1400,true);
+     }
+     spr(ctx,'food/donut.png', 140 - (t>2400?(t-2400)*0.0:0), 62);
+     if (t>2400 && t<3200) fxFrame(ctx,'poof',120,44,t-2400,false);
+     fxFrame(ctx,'sparkle_a',70,58,t,true);
+     fxFrame(ctx,'sparkle_a',92,48,t+200,true);
+     char(ctx,'witch',56,48,t);
+   }},
+ { id:'barista', ch:'バリスタ', core:'注文を聞いて淹れ、盛り付けて出す。店が育つほど飾りと効果が増える',
+   effects:['steam_rise(湯気)','sparkle_a・glint(きらめき)','splash(注ぎの水しぶき)','heal(できあがり)','star_burst'],
+   feel:'戦わない。淹れる・仕上げる手触りを効果で気持ちよくする。収集と配置が主。ドット絵の食べ物・家具をいちばん使う案。',
+   P:3400,
+   draw(ctx,t){
+     bg(ctx);
+     spr(ctx,'props/table_round.png',104,52);
+     spr(ctx,'props/chair_side.png',128,48);
+     spr(ctx,'props/latte_cup.png',112,48);
+     spr(ctx,'props/cupcake.png',24,25);
+     spr(ctx,'props/croissant.png',44,25);
+     spr(ctx,'props/plant_tall.png',136,4);
+     fxFrame(ctx,'steam_rise',112,20+16,t,true);
+     fxFrame(ctx,'glint',20,18,t+400,true);
+     fxFrame(ctx,'glint',40,18,t+1300,true);
+     if (t>800 && t<1600) fxFrame(ctx,'splash',88,50,t-800,false);
+     if (t>1600 && t<2600) fxFrame(ctx,'heal',48,40,t-1600,false);
+     if (t>2000 && t<3000) fxFrame(ctx,'star_burst',108,36,t-2000,false);
+     char(ctx,'barista',56,48,t);
+   }},
+ { id:'knight', ch:'給仕の騎士', core:'押しかけてくる物を、剣と盆で打ち返して店を守る',
+   effects:['slash_h(薙ぎ払い)','block_spark(受け止め)','impact_ring(衝撃)','crit_star(会心)','hit_spark_l'],
+   feel:'近接のアクション。当たる・受ける・会心の3種類の効果が、操作の手応えそのもの。画面の揺れや間(止める)も効かせやすい。',
+   P:3000,
+   draw(ctx,t){
+     bg(ctx);
+     spr(ctx,'props/plant_small.png',4,16);
+     const u=t/1400;
+     const ex = u<1 ? 150-(u*85) : 65+ (u-1)*140;
+     const ey = 64 - (u>1 ? Math.sin(Math.min((u-1)*1.6,1)*Math.PI)*20 : 0);
+     if (ex<170) spr(ctx,'food/donut.png',ex,ey);
+     if (t>1200 && t<2000) fxFrame(ctx,'slash_h',44,38,t-1200,false);
+     if (t>1330 && t<2000) { fxFrame(ctx,'hit_spark_l',72,44,t-1330,false); fxFrame(ctx,'impact_ring',60,44,t-1330,false);}
+     if (t>1500) fxFrame(ctx,'crit_star',64,36,t-1500,false);
+     if (t>400 && t<900) fxFrame(ctx,'block_spark',54,44,t-400,false);
+     char(ctx,'knight',36,48,t);
+   }},
+];
+
+function char(ctx,id,x,y,t){
+  const bob = (Math.floor(t/400)%2);   // 2コマの上下ゆれ(見本)
+  const im = CHARS[id];
+  if (im.complete) ctx.drawImage(im, x, y + bob);
+}
+const CHARS = {};
+for (const s of SCENES){ const i = new Image(); i.src='chars/'+s.id+'.png'; CHARS[s.id]=i; }
+
+const grid = document.getElementById('grid');
+const live = [];
+SCENES.forEach((s,idx)=>{
+  const c = document.createElement('div'); c.className='card';
+  c.innerHTML = `<h2><span>${'ABCD'[idx]}</span>${s.ch}</h2><div class="core">${s.core}</div>
+    <canvas width="${W}" height="${H}" id="cv_${s.id}"></canvas>
+    <div class="row"><img src="chars/${s.id}.png" alt="${s.ch}">
+    <div><ul>${s.effects.map(e=>`<li>${e}</li>`).join('')}</ul><small>${s.feel}</small></div></div>`;
+  grid.appendChild(c);
+  const cv = c.querySelector('canvas'); const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled=false;
+  live.push({s,ctx});
+});
+const T0 = performance.now();
+function tick(now){
+  for (const {s,ctx} of live){
+    ctx.clearRect(0,0,W,H);
+    s.draw(ctx,(now-T0)%s.P);
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

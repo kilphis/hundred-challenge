@@ -1,0 +1,8 @@
+{
+ "name": "magic_circle",
+ "frame_w": 48,
+ "frame_h": 48,
+ "frames": 8,
+ "fps": 12,
+ "loop": true
+}

@@ -1,0 +1,8 @@
+{
+ "name": "poof",
+ "frame_w": 40,
+ "frame_h": 40,
+ "frames": 7,
+ "fps": 12,
+ "loop": false
+}

@@ -1,0 +1,8 @@
+{
+ "name": "torch",
+ "frame_w": 24,
+ "frame_h": 40,
+ "frames": 6,
+ "fps": 12,
+ "loop": true
+}

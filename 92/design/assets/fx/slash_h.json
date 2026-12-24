@@ -1,0 +1,8 @@
+{
+ "name": "slash_h",
+ "frame_w": 48,
+ "frame_h": 32,
+ "frames": 5,
+ "fps": 14,
+ "loop": false
+}
