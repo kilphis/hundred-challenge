@@ -58,7 +58,7 @@ tags: [100日チャレンジ]
 > - [x] Day 48 [[70_hundred_challenge/48_brush_love/okimochi|48_brush_love]] — 筆書きアプリ(保存と取り消しだけ、Lua + LÖVE)
 > - [x] Day 49 [[70_hundred_challenge/49_ice_puck/okimochi|49_ice_puck]] — アイスホッケー風の駒飛ばし対戦(iPad の Web、Go)
 > - [ ] Day 50 [[70_hundred_challenge/50_portfolio/okimochi|50_portfolio]] — ポートフォリオサイト(B 自己紹介 → C 年表 → A 一覧。Astro)
-> - [x] Day 51 [[70_hundred_challenge/51_where_compute/okimochi|51_where_compute]] — 計算はどこでやる?(サーバ計算 vs 端末計算を通信量で比べる。Deno)
+> - [x] Day 51 [[70_hundred_challenge/51_where_compute/okimochi|51_where_compute]] — 失敗: 計算はどこでやる?(サーバ計算 vs 端末計算を通信量で比べる。Deno)
 > - [x] Day 52 [[70_hundred_challenge/52_dsp_draw/okimochi|52_dsp_draw]] — ディジタル信号処理の問題を手書きで答えるゲーム(Elm)
 > - [ ] Day 53 [[70_hundred_challenge/53_paper_curl/okimochi|53_paper_curl]] — 端をつまんだ紙片が、幅方向に丸めると垂れなくなる現象のシミュレーション(Taichi)
 > - [ ] Day 54 [[70_hundred_challenge/54_balance_sheet/okimochi|54_balance_sheet]] — バランスシート探偵(BSを5段階のクイズで読み、怪しい科目を見抜く。Svelte 5 + Vite)
@@ -101,3 +101,7 @@ tags: [100日チャレンジ]
 > - [ ] Day 89 [[70_hundred_challenge/89_futari_haori/okimochi|89_futari_haori]] — 二人羽織の作文(AI と交互に物語を書く。案は3つ出て、自分の文を挟まないと次が出ない。Python + Textual + Ollama)
 > - [x] Day 90 [[70_hundred_challenge/90_tournament/okimochi|90_tournament]] — トーナメント表(自分がホストになって友人とトーナメントを開く。じゃんけん・メイクテン・単語クイズ。Gleam + WebSocket)
 > - [ ] Day 91 [[70_hundred_challenge/91/okimochi|91]] — 91
+> - [ ] Day 92 [[70_hundred_challenge/92/okimochi|92]] — 92
+> - [ ] Day 93 [[70_hundred_challenge/93/okimochi|93]] — 93
+> - [ ] Day 94 [[70_hundred_challenge/94/okimochi|94]] — 94
+> - [ ] Day 95 [[70_hundred_challenge/95/okimochi|95]] — 95
