@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ボール当ておに バトルロワイヤル</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="tags"></div>
+
+<div id="hud" hidden>
+  <ul id="board"></ul>
+  <div id="clock"></div>
+  <div id="banner"></div>
+  <div id="charge"><i></i></div>
+  <div id="help">WASD 移動 / 左ボタン長押しで溜めて蹴る / 右クリック トラップ / Space よけ / Esc メニュー</div>
+</div>
+
+<div class="panel" id="title">
+  <h1>ボール当ておに<br><small>バトルロワイヤル</small></h1>
+  <p>足元のボールを蹴って当てる。ライフは3つ。最後の1人が勝ち。</p>
+  <label>名前 <input id="name" maxlength="10" placeholder="10文字まで"></label>
+  <button id="create" class="main" disabled>部屋を作る</button>
+  <div class="row"><input id="code" maxlength="4" placeholder="部屋の4文字"><button id="join" disabled>参加する</button></div>
+  <p class="note" id="status"></p>
+</div>
+
+<div class="panel" id="lobby" hidden>
+  <h2>部屋 <b id="roomName"></b></h2>
+  <button id="copy">招待 URL をコピー</button>
+  <ul id="members"></ul>
+  <label>全体の人数(足りない分は CPU)<select id="size"></select></label>
+  <button id="start" class="main">試合を始める</button>
+  <p class="note" id="waiting"></p>
+  <p class="help">WASD 移動 / 左ボタン長押しで溜めて蹴る / 右クリック トラップ / Space よけ<br>
+  足元が赤い球だけが当たる。トラップは正面から来る球を止めて自分の球にする。</p>
+  <details><summary>使っている 3D モデル</summary><ul id="credits"></ul></details>
+</div>
+
+<div class="panel" id="pause" hidden>
+  <h2>メニュー</h2>
+  <p>試合はオンラインなので止まりません。</p>
+  <button id="resume" class="main">戻る</button>
+  <button id="quit">部屋を出る</button>
+</div>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>
