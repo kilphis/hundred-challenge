@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>影当てクイズのしくみ</title>
+<style>
+body { max-width: 760px; margin: 0 auto; padding: 24px; background: #f6f3ec; color: #2b2b33; font: 16px/1.8 system-ui, "Hiragino Sans", sans-serif; }
+pre { background: #fff; border: 1px solid #ddd6c8; border-radius: 10px; padding: 12px; overflow-x: auto; font-size: 13px; line-height: 1.6; }
+table { border-collapse: collapse; width: 100%; background: #fff; font-size: 14px; }
+td, th { border: 1px solid #ddd6c8; padding: 6px 10px; text-align: left; vertical-align: top; }
+h2 { margin-top: 36px; font-size: 19px; }
+</style>
+</head>
+<body>
+<p><a href="index.html">← クイズへ</a></p>
+<h1>影当てクイズのしくみ</h1>
+
+<h2>全体の流れ: 取得と表示を分ける</h2>
+<pre>quiz.json(出題する UID の一覧)
+   │  uv run fetch.py   ← 手元で1回だけ。トークンが要る
+   ▼
+models/&lt;uid&gt;/scene.gltf と data.js
+   │  index.html        ← 何回でも。トークンは要らない
+   ▼
+&lt;model-viewer&gt; で表示</pre>
+<p>ページの JavaScript は誰でも読めるので、トークンをページに書くと漏れます。手元のスクリプトで先にファイルを落とし、ページはそのファイルだけを読みます。</p>
+
+<h2>Sketchfab の API(授業の task8.py の続き)</h2>
+<table>
+<tr><th>呼び出し</th><th>トークン</th><th>返るもの</th></tr>
+<tr><td><code>GET /v3/search?type=models&amp;q=sword&amp;downloadable=true&amp;license=by</code></td><td>不要</td><td>候補の一覧(UID・名前・サムネイル)</td></tr>
+<tr><td><code>GET /v3/models/{uid}</code></td><td>不要</td><td>作者・ライセンス・元ページの URL</td></tr>
+<tr><td><code>GET /v3/models/{uid}/download</code></td><td>必要</td><td>期限つきのダウンロード URL(形式ごと)</td></tr>
+<tr><td>返ってきた URL</td><td>送らない</td><td>zip(scene.gltf・scene.bin・textures/)</td></tr>
+</table>
+<pre>headers = {"Authorization": f"Token {token}"}
+archive = json.loads(get(f"{API}/{uid}/download", token))["gltf"]
+data = get(archive["url"])   # こちらにはトークンを付けない</pre>
+
+<h2>glTF とは</h2>
+<p>3Dモデルを配るための共通の形式です。<code>scene.gltf</code>(何がどこにあるかを書いた JSON)、<code>scene.bin</code>(頂点などの数値)、<code>textures/</code>(表面の画像)に分かれています。1ファイルにまとめた形が <code>.glb</code> です。</p>
+
+<h2>&lt;model-viewer&gt; と影</h2>
+<p>タグを1つ書くと glTF を表示できる Web の部品です。影は 3D の計算ではなく、表示した結果を CSS で真っ黒にしています。</p>
+<pre>&lt;model-viewer src="models/…/scene.gltf" camera-orbit="30deg 2deg 105%"&gt;&lt;/model-viewer&gt;
+
+model-viewer.shadow { filter: brightness(0); }</pre>
+<p><code>camera-orbit</code> は「横の角度・真上からの傾き・距離」です。最初は真上(傾き 2°)から見せ、「少し回して見る」で横に近づけます。</p>
+
+<h2>ライセンス</h2>
+<p>使うのは CC0 と CC BY だけです。CC BY は作者名・元ページ・ライセンス・改変の有無を示すことが条件なので、正解のあとと結果画面に出しています。</p>
+</body>
+</html>

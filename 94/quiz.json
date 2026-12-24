@@ -1,0 +1,17 @@
+[
+  {"answer": "いす", "candidates": [{"uid": "e1aa467f818f4e23a2c942b087dd7a6d", "name": "Chair - Low Poly Medieval, CC0"}, {"uid": "ee85009cade248738a74340467aa74dd", "name": "Wooden Chair - Free Low Poly"}, {"uid": "1fd13a270f2f44dbbf88fd3d4bcbb816", "name": "The Matrix Red Chesterfield Chair"}]},
+  {"answer": "やかん・ポット", "candidates": [{"uid": "9b087673052446299e6decda222a42da", "name": "Old Soviet teapot"}, {"uid": "7ece828f9b704930b4497fc002682e9b", "name": "Elegant victorian porcelan teapot"}, {"uid": "720803dc59a54590be644537b462befa", "name": "Teapot"}]},
+  {"answer": "剣", "candidates": [{"uid": "da574cba504e4b83a3293f3d3bd067fb", "name": "medieval sword"}, {"uid": "79cf023c7eeb43baae470a1bbf24c182", "name": "Sword Wooden - Low Poly Medieval, CC0"}, {"uid": "b2662f2666a844e8a1bd0e7c4a7672d8", "name": "Chevalier Sword"}]},
+  {"answer": "自転車", "candidates": [{"uid": "da6507928c0c4a5c8776008cdb9f747e", "name": "Classic Bicycle | LowPoly | Game ready"}, {"uid": "4cc719f387cb4cb4aea6e12a27e06e2e", "name": "Yellow bicycle"}, {"uid": "08d23d386ea54399bf56e5f01a392674", "name": "Rusty Bicycle"}]},
+  {"answer": "ギター", "candidates": [{"uid": "c0ae96b52bed4f5791cf6cea9f213694", "name": "Classical Guitar - PS1 Low Poly"}, {"uid": "a7ffc570d3fe41c89b9dde195ab0faea", "name": "Electric Guitar Explorer"}, {"uid": "c2a45813dedf4cb0bf2fa083e9e78668", "name": "guitar"}]},
+  {"answer": "サボテン", "candidates": [{"uid": "f951db3894cf49448fd6359470a53580", "name": "Cactus"}, {"uid": "bdc28ad13f194d5cb94aceb4112bdc8f", "name": "Cactus"}, {"uid": "d515ed6d19184b80830a6feba04863a8", "name": "Stylized Cactus"}]},
+  {"answer": "きのこ", "candidates": [{"uid": "3e0a4a9543954ab4bdc75b11c8bc5b6a", "name": "Mushrooms - Low Poly Medieval, CC0"}, {"uid": "9d22e02ce2a548959b1c4c4c1d546842", "name": "Stylized mushrooms"}]},
+  {"answer": "いかり", "candidates": [{"uid": "5896ac54d63e4b84bd32e0b232619dfd", "name": "Medieval Anchor (Free)"}, {"uid": "e654cb6e6e2c4217a7decb6bb9c0010d", "name": "Sunken Anchor"}, {"uid": "cdd15e90d30d4b07a3ff38eaa20bf896", "name": "Old Bronze Anchor"}]},
+  {"answer": "かさ", "candidates": [{"uid": "ca9bb8c8ffc640c6a9be8ad5f341c9c4", "name": "Elegant umbrella"}, {"uid": "1014ad7c8a4c4aa8ba5e88fc6151aa4f", "name": "Beach Umbrella"}]},
+  {"answer": "はさみ", "candidates": [{"uid": "93d6a966dfcc42eabe5d044713adfa2a", "name": "Scissors"}, {"uid": "8b9086eed6a048f8967044fa92a65c4a", "name": "Barber's scissors"}]},
+  {"answer": "望遠鏡", "candidates": [{"uid": "7220b6283360440fbbf8ccff08e25a7f", "name": "Telescope"}, {"uid": "096f3a6f0c11495a944fb7cf523318c1", "name": "Antique Telescope & Tripod"}, {"uid": "fd6863dd22874707b99b00af620fdfcc", "name": "Telescope"}]},
+  {"answer": "風車", "candidates": [{"uid": "a7780e3667954bbf97bb619cb8a3e272", "name": "Windmill Stylized"}, {"uid": "2ad8fca30285483d8b7f602fa078215d", "name": "Windmill"}]},
+  {"answer": "かたつむり", "candidates": [{"uid": "71243ecf771e413199b9103b5a444b9c", "name": "snail"}, {"uid": "5b8d887ff3044119bf87ce9aa6e574b1", "name": "Basical Snail"}]},
+  {"answer": "かぎ", "candidates": [{"uid": "16ea3fbecc6346df9859f0e18406951b", "name": "Key with Tag"}]},
+  {"answer": "ランタン・灯籠", "candidates": [{"uid": "8a3dc887ea9d48c19ad48469ba11e753", "name": "Lantern - Low Poly Medieval, CC0"}, {"uid": "e0417d1e05984727a50f9ab1451d162d", "name": "Japanese Stone Lantern"}]}
+]
