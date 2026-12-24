@@ -16,27 +16,25 @@ h2 { margin-top: 36px; font-size: 19px; }
 <p><a href="index.html">← クイズへ</a></p>
 <h1>影当てクイズのしくみ</h1>
 
-<h2>全体の流れ: 取得と表示を分ける</h2>
-<pre>quiz.json(出題する UID の一覧)
-   │  uv run fetch.py   ← 手元で1回だけ。トークンが要る
+<h2>いまのモデル: API を使わない</h2>
+<pre>parts/*.js(形をコードで組んだ Three.js のモデル)
+   │  uv run make_models.py   ← 裏で Chrome を使って書き出す
    ▼
-models/&lt;uid&gt;/scene.gltf と data.js
-   │  index.html        ← 何回でも。トークンは要らない
+models/*.glb と data.js
+   │  index.html
    ▼
 &lt;model-viewer&gt; で表示</pre>
-<p>ページの JavaScript は誰でも読めるので、トークンをページに書くと漏れます。手元のスクリプトで先にファイルを落とし、ページはそのファイルだけを読みます。</p>
+<p>書き出すときに2つ直しています。同じ形を大量に並べる <code>InstancedMesh</code> は1個ずつに展開し(そのままだと欠ける)、色はリニアの値に変換します(そのままだと白っぽくなる)。</p>
 
-<h2>Sketchfab の API(授業の task8.py の続き)</h2>
+<h2>別の入口: Sketchfab から取る(任意)</h2>
+<p><code>uv run fetch.py</code> を使うと、<code>quiz.json</code> のモデルを取得して <code>data.js</code> を差し替えます。取得にはトークンが要ります。ページの JavaScript は誰でも読めるので、トークンは手元のスクリプトだけが使います。</p>
 <table>
 <tr><th>呼び出し</th><th>トークン</th><th>返るもの</th></tr>
-<tr><td><code>GET /v3/search?type=models&amp;q=sword&amp;downloadable=true&amp;license=by</code></td><td>不要</td><td>候補の一覧(UID・名前・サムネイル)</td></tr>
-<tr><td><code>GET /v3/models/{uid}</code></td><td>不要</td><td>作者・ライセンス・元ページの URL</td></tr>
-<tr><td><code>GET /v3/models/{uid}/download</code></td><td>必要</td><td>期限つきのダウンロード URL(形式ごと)</td></tr>
-<tr><td>返ってきた URL</td><td>送らない</td><td>zip(scene.gltf・scene.bin・textures/)</td></tr>
+<tr><td><code>GET /v3/search?type=models&amp;q=sword&amp;downloadable=true</code></td><td>不要</td><td>候補の一覧</td></tr>
+<tr><td><code>GET /v3/models/{uid}</code></td><td>不要</td><td>作者・ライセンス・元ページ</td></tr>
+<tr><td><code>GET /v3/models/{uid}/download</code></td><td>必要</td><td>期限つきのダウンロード URL</td></tr>
 </table>
-<pre>headers = {"Authorization": f"Token {token}"}
-archive = json.loads(get(f"{API}/{uid}/download", token))["gltf"]
-data = get(archive["url"])   # こちらにはトークンを付けない</pre>
+<p>使うのは CC0 と CC BY だけです。CC BY は作者名・元ページ・ライセンス・改変の有無を示すことが条件なので、正解のあとと結果画面に出します。</p>
 
 <h2>glTF とは</h2>
 <p>3Dモデルを配るための共通の形式です。<code>scene.gltf</code>(何がどこにあるかを書いた JSON)、<code>scene.bin</code>(頂点などの数値)、<code>textures/</code>(表面の画像)に分かれています。1ファイルにまとめた形が <code>.glb</code> です。</p>
@@ -48,7 +46,5 @@ data = get(archive["url"])   # こちらにはトークンを付けない</pre>
 model-viewer.shadow { filter: brightness(0); }</pre>
 <p><code>camera-orbit</code> は「横の角度・真上からの傾き・距離」です。最初は真上(傾き 2°)から見せ、「少し回して見る」で横に近づけます。</p>
 
-<h2>ライセンス</h2>
-<p>使うのは CC0 と CC BY だけです。CC BY は作者名・元ページ・ライセンス・改変の有無を示すことが条件なので、正解のあとと結果画面に出しています。</p>
 </body>
 </html>

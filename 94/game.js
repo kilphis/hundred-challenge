@@ -21,7 +21,7 @@ const shuffle = (a) => {
 
 function start() {
   if (ALL.length < RULES.choices) {
-    $("stage").innerHTML = '<p class="empty">モデルがまだありません。<br><code>.env</code> にトークンを書いて <code>uv run fetch.py</code> を実行してください。</p>';
+    $("stage").innerHTML = '<p class="empty">モデルがまだありません。<br><code>uv run make_models.py</code> を実行してください。</p>';
     $("panel").hidden = true;
     return;
   }
@@ -130,6 +130,7 @@ function finish(correct) {
 
 // CC BY の表示: 作品名(元のページ)・作者・ライセンス。テクスチャを縮めているので改変も書く
 function creditNodes(m) {
+  if (!m.url) return ["コードで組んだ自作モデル"];
   const link = (text, href) => {
     const a = document.createElement("a");
     a.textContent = text; a.href = href; a.target = "_blank"; a.rel = "noopener";
@@ -147,7 +148,7 @@ function next() {
   const list = document.createElement("ul");
   list.append(...results.map((r) => {
     const li = document.createElement("li");
-    li.append(`${r.answer} ${r.got}点 — `, ...creditNodes(r));
+    li.append(`${r.answer} ${r.got}点`, ...(r.url ? [" — ", ...creditNodes(r)] : []));
     return li;
   }));
   $("message").textContent = "使ったモデル";
