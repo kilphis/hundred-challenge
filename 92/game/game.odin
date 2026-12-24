@@ -48,6 +48,7 @@ Player :: struct {
 Input :: struct {
 	mx, my: int,
 	act:    bool, // 押した瞬間
+	drop:   bool, // 捨てる / 淹れるのをやめる(押した瞬間)
 }
 
 Game :: struct {
@@ -176,9 +177,17 @@ update_player :: proc(g: ^Game, in_: Input, dt: f32) {
 			p.gauge, p.gdir = 0, 1
 		}
 		p.moving = false
-		if in_.act {
+		if in_.drop {
+			cancel_brew(p)
+		} else if in_.act {
 			finish_brew(g)
 		}
+		return
+	}
+	if in_.drop && p.hold != .None {
+		p.hold = .None
+		play(.Error)
+		spawn_fx(.Poof, p.x, p.y - 8)
 		return
 	}
 	// 移動(軸ごとに当たりを見る)
@@ -228,6 +237,16 @@ update_player :: proc(g: ^Game, in_: Input, dt: f32) {
 	}
 	if ti := near_table(p^); ti >= 0 {
 		serve(g, ti)
+	}
+}
+
+cancel_brew :: proc(p: ^Player) {
+	p.brewing = false
+	play(.Click)
+	for &f in fxs {
+		if f.loop && f.id == .Steam {
+			f.life = f.t
+		}
 	}
 }
 

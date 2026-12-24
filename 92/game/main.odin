@@ -25,6 +25,7 @@ read_input :: proc() -> Input {
 		in_.my += 1
 	}
 	in_.act = rl.IsKeyPressed(.SPACE) || rl.IsKeyPressed(.ENTER)
+	in_.drop = rl.IsKeyPressed(.X) || rl.IsKeyPressed(.BACKSPACE)
 	return in_
 }
 

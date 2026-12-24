@@ -176,6 +176,11 @@ draw_hud :: proc(g: ^Game) {
 	if hint != "" {
 		draw_text(hint, SCREEN_W / 2, 132, COL_TEXT, true)
 	}
+	if p.hold != .None {
+		draw_text("X: DROP", SCREEN_W - 4 - text_width("X: DROP"), 132, COL_TEXT)
+	} else if p.brewing {
+		draw_text("X: CANCEL", SCREEN_W - 4 - text_width("X: CANCEL"), 132, COL_TEXT)
+	}
 }
 
 big_text :: proc(s: string, x, y, size: int, col: rl.Color) {
@@ -190,9 +195,10 @@ draw_title :: proc(g: ^Game) {
 	big_text("CAFE DAY", SCREEN_W / 2, 30, 24, COL_GOLD)
 	draw_text("WASD / ARROWS: MOVE", SCREEN_W / 2, 70, COL_TEXT, true)
 	draw_text("SPACE: BREW / TAKE / SERVE", SCREEN_W / 2, 82, COL_TEXT, true)
-	draw_text("SERVE THE ORDER IN THE BUBBLE", SCREEN_W / 2, 94, COL_TEXT, true)
+	draw_text("X: DROP THE ITEM YOU HOLD", SCREEN_W / 2, 94, COL_TEXT, true)
+	draw_text("SERVE THE ORDER IN THE BUBBLE", SCREEN_W / 2, 106, COL_TEXT, true)
 	if int(g.t_phase * 2) % 2 == 0 {
-		draw_text("PRESS SPACE", SCREEN_W / 2, 116, COL_GOLD, true)
+		draw_text("PRESS SPACE", SCREEN_W / 2, 122, COL_GOLD, true)
 	}
 }
 
