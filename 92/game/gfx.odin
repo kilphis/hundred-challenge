@@ -26,6 +26,12 @@ draw_tex :: proc(path: string, x, y: f32, flip := false, tint := rl.WHITE) {
 	rl.DrawTexturePro(t, src, {math.round(x), math.round(y), w, h}, {0, 0}, 0, tint)
 }
 
+// 縮小して描く(トッピングの小さい絵)
+draw_tex_s :: proc(path: string, x, y, w, h: f32) {
+	t := tex(path)
+	rl.DrawTexturePro(t, {0, 0, f32(t.width), f32(t.height)}, {math.round(x), math.round(y), w, h}, {0, 0}, 0, rl.WHITE)
+}
+
 draw_region :: proc(path: string, sx, sy, sw, sh, x, y: f32, flip := false, tint := rl.WHITE) {
 	t := tex(path)
 	src := rl.Rectangle{sx, sy, flip ? -sw : sw, sh}

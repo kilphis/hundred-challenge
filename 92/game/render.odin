@@ -45,6 +45,14 @@ draw_background :: proc() {
 		}
 		draw_tex(ITEM_ICON[s.item], s.x + 2, 49)
 	}
+	// 盛り付け台(四角い机 2 つ。トッピング 3 種が 1・2・3 キー)
+	draw_tex("assets/furn/table_square.png", PLATE_X, PLATE_Y)
+	draw_tex("assets/furn/table_square.png", PLATE_X + 32, PLATE_Y)
+	for t in 1 ..< len(Topping) {
+		x := PLATE_X + 6 + f32(t - 1) * 18
+		draw_tex(TOP_ICON[Topping(t)], x, PLATE_Y - 4)
+		draw_text(fmt.tprintf("%d", t), int(x) + 5, int(PLATE_Y) + 13, COL_GOLD)
+	}
 }
 
 shadow :: proc(x, y: f32, r: f32) {
@@ -105,6 +113,7 @@ draw_world :: proc(g: ^Game) {
 			if p.hold != .None {
 				bob := f32(int(g.time * 6) % 2)
 				draw_tex(ITEM_ICON[p.hold], p.x - 8, p.y - 42 - bob)
+				draw_mini_tops(p.tops, p.tn, p.x + 9, p.y - 42 - bob)
 			}
 		case .Plant:
 			draw_tex("assets/furn/plant_tall.png", 204, 112)
@@ -126,7 +135,8 @@ draw_bubbles :: proc(g: ^Game) {
 		bx, by := sx - 10, sy - 24 - 24
 		draw_tex("assets/ui/bubble.png", bx, by)
 		draw_tex(ITEM_ICON[c.order], bx + 2, by + 2)
-		k := c.patience / PATIENCE
+		draw_mini_tops(c.tops, c.tn, bx + 21, by + 3)
+		k := c.patience / c.max_pat
 		col := rl.Color{134, 179, 94, 255}
 		if k < 0.5 {
 			col = rl.Color{244, 192, 78, 255}
@@ -136,6 +146,19 @@ draw_bubbles :: proc(g: ^Game) {
 		}
 		rl.DrawRectangle(i32(bx), i32(by - 4), 20, 3, rl.Color{22, 27, 47, 255})
 		rl.DrawRectangle(i32(bx), i32(by - 4), i32(20 * k), 3, col)
+	}
+}
+
+// トッピングの小さい絵(8x8)を縦に並べた札
+draw_mini_tops :: proc(tops: [2]Topping, n: int, x, y: f32) {
+	if n == 0 {
+		return
+	}
+	h := i32(2 + n * 9)
+	rl.DrawRectangle(i32(x), i32(y), 12, h, rl.Color{22, 27, 47, 255})
+	rl.DrawRectangle(i32(x) + 1, i32(y) + 1, 10, h - 2, rl.Color{246, 231, 200, 255})
+	for i in 0 ..< n {
+		draw_tex_s(TOP_ICON[tops[i]], x + 2, y + 2 + f32(i) * 9, 8, 8)
 	}
 }
 
@@ -167,6 +190,8 @@ draw_hud :: proc(g: ^Game) {
 	if !p.brewing {
 		if si := near_station(p); si >= 0 && p.hold == .None {
 			hint = STATIONS[si].kind == .Machine ? "SPACE: BREW" : "SPACE: TAKE"
+		} else if p.hold != .None && near_plating(p) {
+			hint = "1 2 3: TOPPING"
 		} else if ti := near_table(p); ti >= 0 && p.hold != .None {
 			hint = "SPACE: SERVE"
 		}
@@ -195,8 +220,8 @@ draw_title :: proc(g: ^Game) {
 	big_text("CAFE DAY", SCREEN_W / 2, 30, 24, COL_GOLD)
 	draw_text("WASD / ARROWS: MOVE", SCREEN_W / 2, 70, COL_TEXT, true)
 	draw_text("SPACE: BREW / TAKE / SERVE", SCREEN_W / 2, 82, COL_TEXT, true)
-	draw_text("X: DROP THE ITEM YOU HOLD", SCREEN_W / 2, 94, COL_TEXT, true)
-	draw_text("SERVE THE ORDER IN THE BUBBLE", SCREEN_W / 2, 106, COL_TEXT, true)
+	draw_text("1 2 3: TOPPINGS AT THE LEFT TABLE", SCREEN_W / 2, 94, COL_TEXT, true)
+	draw_text("X: DROP    MATCH THE BUBBLE", SCREEN_W / 2, 106, COL_TEXT, true)
 	if int(g.t_phase * 2) % 2 == 0 {
 		draw_text("PRESS SPACE", SCREEN_W / 2, 122, COL_GOLD, true)
 	}

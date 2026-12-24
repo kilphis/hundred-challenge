@@ -206,6 +206,24 @@ CAKECASE = [
     box("dddddddddddd"),
     "....cccccccccccc....",
 ]
+CREAM = [  # ホイップクリーム(トッピング)
+    "................",
+    "................",
+    "................",
+    ".......cc.......",
+    "......chhc......",
+    ".....chhhhc.....",
+    "....cbhhhhhc....",
+    "...cbbhhhhhhc...",
+    "....chhhhhhc....",
+    "...cbbhhhhhhc...",
+    "..cbbhhhhhhhhc..",
+    ".cbbhhhhhhhhhhc.",
+    ".cbhhhhhhhhhhgc.",
+    "..cghhhhhhhhgc..",
+    "...cccccccccc...",
+    "................",
+]
 BUBBLE = (
     ["..cccccccccccccccc.."]
     + [".c" + "h" * 16 + "c."]
@@ -225,6 +243,7 @@ def main():
     bake(MACHINE).save(OUT / "furn" / "machine.png")
     bake(CAKECASE).save(OUT / "furn" / "cakecase.png")
     bake(BUBBLE).save(OUT / "ui" / "bubble.png")
+    bake(CREAM).save(OUT / "food" / "cream.png")
     print("ok")
 
 

@@ -26,7 +26,10 @@ Customer :: struct {
 	anim:    f32,
 	table:   int,
 	order:   Item,
+	tops:    [2]Topping,
+	tn:      int,
 	patience: f32,
+	max_pat: f32,
 	t:       f32,
 }
 
@@ -37,6 +40,8 @@ Player :: struct {
 	moving:  bool,
 	hold:    Item,
 	hold_q:  int, // 0 失敗 / 1 良い / 2 完璧
+	tops:    [2]Topping, // 載せたトッピング(小さい順)
+	tn:      int,
 	brewing: bool,
 	st:      int, // 淹れている station
 	gauge:   f32, // 0..1
@@ -49,6 +54,7 @@ Input :: struct {
 	mx, my: int,
 	act:    bool, // 押した瞬間
 	drop:   bool, // 捨てる / 淹れるのをやめる(押した瞬間)
+	top:    int, // 1〜3: トッピングを載せる(押した瞬間)
 }
 
 Game :: struct {
@@ -87,6 +93,9 @@ blocked :: proc(x, y: f32) -> bool {
 	if x < 98 && y < 66 { 	// カウンター
 		return true
 	}
+	if x > PLATE_X + 3 && x < PLATE_X + 61 && y > PLATE_Y + 12 && y < PLATE_Y + 30 {
+		return true
+	}
 	for t in TABLES {
 		if x > t.x + 3 && x < t.x + 29 && y > t.y + 12 && y < t.y + 30 {
 			return true
@@ -116,6 +125,16 @@ near_station :: proc(p: Player) -> int {
 		}
 	}
 	return -1
+}
+
+// 盛り付け台の手前(下)に立っているか
+near_plating :: proc(p: Player) -> bool {
+	return p.x > PLATE_X - 2 && p.x < PLATE_X + 66 && p.y > PLATE_Y + 30 && p.y <= PLAY_MAX_Y
+}
+
+set_hold :: proc(p: ^Player, item: Item, q: int) {
+	p.hold, p.hold_q = item, q
+	p.tops, p.tn = {}, 0
 }
 
 near_table :: proc(p: Player) -> int {
@@ -185,10 +204,13 @@ update_player :: proc(g: ^Game, in_: Input, dt: f32) {
 		return
 	}
 	if in_.drop && p.hold != .None {
-		p.hold = .None
+		set_hold(p, .None, 0)
 		play(.Error)
 		spawn_fx(.Poof, p.x, p.y - 8)
 		return
+	}
+	if in_.top > 0 && p.hold != .None && near_plating(p^) {
+		add_topping(p, Topping(in_.top))
 	}
 	// 移動(軸ごとに当たりを見る)
 	vx, vy := f32(in_.mx), f32(in_.my)
@@ -223,7 +245,7 @@ update_player :: proc(g: ^Game, in_: Input, dt: f32) {
 	if si := near_station(p^); si >= 0 && p.hold == .None {
 		st := STATIONS[si]
 		if st.kind == .Case {
-			p.hold, p.hold_q = st.item, 2
+			set_hold(p, st.item, 2)
 			play(.Ok)
 			spawn_fx(.Sparkle, p.x, p.y - 30)
 		} else {
@@ -238,6 +260,21 @@ update_player :: proc(g: ^Game, in_: Input, dt: f32) {
 	if ti := near_table(p^); ti >= 0 {
 		serve(g, ti)
 	}
+}
+
+add_topping :: proc(p: ^Player, t: Topping) {
+	if t == .None || p.tn >= 2 || p.tops[0] == t {
+		play(.Error)
+		return
+	}
+	p.tops[p.tn] = t
+	p.tn += 1
+	if p.tn == 2 && p.tops[0] > p.tops[1] {
+		p.tops[0], p.tops[1] = p.tops[1], p.tops[0]
+	}
+	play(.Click)
+	play(.Ok)
+	spawn_fx(.Sparkle, p.x + 10, p.y - 36)
 }
 
 cancel_brew :: proc(p: ^Player) {
@@ -263,16 +300,16 @@ finish_brew :: proc(g: ^Game) {
 	}
 	switch {
 	case d <= BREW_PERFECT:
-		p.hold, p.hold_q = st.item, 2
+		set_hold(p, st.item, 2)
 		play(.Correct)
 		spawn_fx(.Glint, p.x, p.y - 34)
 		spawn_text_pop("PERFECT!", p.x, p.y - 40, rl.Color{255, 233, 160, 255})
 	case d <= BREW_GOOD:
-		p.hold, p.hold_q = st.item, 1
+		set_hold(p, st.item, 1)
 		play(.Ok)
 		spawn_text_pop("GOOD", p.x, p.y - 40, rl.Color{201, 221, 143, 255})
 	case:
-		p.hold = .None
+		set_hold(p, .None, 0)
 		play(.Wrong)
 		spawn_fx(.Splash, p.x, p.y - 8)
 		spawn_text_pop("MISS", p.x, p.y - 40, rl.Color{240, 138, 106, 255})
@@ -293,20 +330,20 @@ serve :: proc(g: ^Game, ti: int) {
 		if p.hold == .None {
 			return
 		}
-		if p.hold != c.order {
+		if p.hold != c.order || p.tops != c.tops {
 			play(.Error)
 			g.combo = 0
 			spawn_icon_pop("assets/food/question.png", cx, cy - 34)
 			return
 		}
-		gain := COINS_BASE
+		gain := COINS_BASE + COINS_TOP * c.tn
 		if p.hold_q == 2 {
 			gain += COINS_PERFECT
 			spawn_fx(.Star_Burst, cx, cy - 14)
 		} else {
 			spawn_fx(.Heal, cx, cy - 12)
 		}
-		if c.patience > PATIENCE * 0.5 {
+		if c.patience > c.max_pat * 0.5 {
 			gain += COINS_FAST
 		}
 		g.combo += 1
@@ -318,7 +355,7 @@ serve :: proc(g: ^Game, ti: int) {
 		play(g.combo >= 3 ? .Combo3 : .Combo1)
 		spawn_icon_pop("assets/food/heart.png", cx, cy - 34)
 		spawn_text_pop(fmt_plus(gain), cx, cy - 46, rl.Color{255, 233, 160, 255})
-		p.hold = .None
+		set_hold(p, .None, 0)
 		c.state, c.t = .Eating, 0
 		return
 	}
@@ -416,6 +453,23 @@ spawn_customer :: proc(g: ^Game) {
 			table    = ti,
 			order    = Item(rl.GetRandomValue(1, 4)),
 			patience = PATIENCE,
+			max_pat  = PATIENCE,
+		}
+		k := g.time / DAY_SECONDS
+		if f32(rl.GetRandomValue(0, 99)) / 100 < TOP_CHANCE_START + (TOP_CHANCE_END - TOP_CHANCE_START) * k {
+			a := Topping(rl.GetRandomValue(1, 3))
+			c.tops[0], c.tn = a, 1
+			if f32(rl.GetRandomValue(0, 99)) / 100 < TOP_TWO {
+				b := Topping(rl.GetRandomValue(1, 3))
+				if b != a {
+					c.tops[1], c.tn = b, 2
+					if c.tops[0] > c.tops[1] {
+						c.tops[0], c.tops[1] = c.tops[1], c.tops[0]
+					}
+				}
+			}
+			c.patience += PATIENCE_TOP * f32(c.tn)
+			c.max_pat = c.patience
 		}
 		return
 	}

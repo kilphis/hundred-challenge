@@ -46,6 +46,31 @@ ITEM_ICON := [Item]string {
 	.Pudding = "assets/food/pudding.png",
 }
 
+// 盛り付け(トッピング)。1・2・3 キーで載せる
+Topping :: enum u8 {
+	None,
+	Strawberry,
+	Cookie,
+	Cream,
+}
+
+TOP_ICON := [Topping]string {
+	.None       = "",
+	.Strawberry = "assets/food/strawberry.png",
+	.Cookie     = "assets/food/cookie.png",
+	.Cream      = "assets/food/cream.png",
+}
+
+TOP_CHANCE_START :: 0.25 // 客の注文にトッピングが付く確率(1 日の始め → 終わり)
+TOP_CHANCE_END :: 0.65
+TOP_TWO :: 0.3 // トッピングが付くとき 2 つになる確率
+PATIENCE_TOP :: 8.0 // トッピング 1 つにつき我慢が増える秒数
+COINS_TOP :: 5
+
+// 盛り付け台(左下の床。四角い机 2 つ)
+PLATE_X :: 16.0
+PLATE_Y :: 92.0
+
 Station_Kind :: enum {
 	Machine,
 	Case,
