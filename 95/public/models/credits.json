@@ -1,0 +1,30 @@
+[
+ {
+  "key": "player",
+  "name": "Low Poly Soccer Player",
+  "url": "https://sketchfab.com/3d-models/low-poly-soccer-player-45270d99f19d45fab208a70d1929469f",
+  "author": "PropShop™",
+  "license": "CC-BY-4.0"
+ },
+ {
+  "key": "ball",
+  "name": "Soccer Ball",
+  "url": "https://sketchfab.com/3d-models/soccer-ball-46c91864ef384158b0078e20bdbfe3e9",
+  "author": "typhomnt",
+  "license": "CC-BY-4.0"
+ },
+ {
+  "key": "stadium",
+  "name": "Soccer Stadium",
+  "url": "https://sketchfab.com/3d-models/soccer-stadium-61b7c6e3361b49b1a76c033ff40ea859",
+  "author": "R-LAB",
+  "license": "CC-BY-4.0"
+ },
+ {
+  "key": "goal",
+  "name": "Football Goal Post",
+  "url": "https://sketchfab.com/3d-models/football-goal-post-364cf6da76854862bfb77e650a80bd29",
+  "author": "kazma",
+  "license": "CC-BY-4.0"
+ }
+]

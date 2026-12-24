@@ -1,9 +1,10 @@
 // 選手と球の見た目と動き。モデルの骨は使わず、体全体の傾きと弾みで表す
 import { pc, canvasTexture, fitModel, material, shape } from './scene.js'
 import { BALL, COLORS } from './shared/defs.js'
+import { paintKit } from './pose.js'
 
 const KITS = ['player_br', 'player_fr', 'player_pt', 'player_ar']
-export const MODEL_NAMES = [...KITS, 'ball']
+export const MODEL_NAMES = [...KITS, 'player', 'ball']
 
 function standIn(body, hex) {
   const shirt = material(hex), skin = material('#f2c29b'), dark = material('#2d3250')
@@ -29,10 +30,15 @@ export function createPlayer(app, info, models, mine) {
   if (mine) shape(root, 'cone', material('#ffffff', { emissive: 1 }), [0, 0.1, 1.05], [0.4, 0.5, 0.1], false).setLocalEulerAngles(90, 0, 0)
   const trap = shape(root, 'cylinder', material('#ffffff', { opacity: 0.45, emissive: 1 }), [0, 0.05, 0.7], [1.7, 0.02, 1.7], false)
 
-  const asset = models[KITS[Math.max(0, COLORS.indexOf(info.color)) % KITS.length]]
+  // 色ごとのモデルが無ければ、共通の player を全員に使う(見分けは足元の色と名前)
+  const kit = models[KITS[Math.max(0, COLORS.indexOf(info.color)) % KITS.length]]
+  const asset = kit ?? models.player
   let legs = []
-  if (asset) body.addChild(fitModel(asset, 2.1).holder)
-  else legs = standIn(body, info.color)
+  if (asset) {
+    const { holder } = fitModel(asset, 2.4)
+    if (!kit) paintKit(app, holder, info.color)
+    body.addChild(holder)
+  } else legs = standIn(body, info.color)
 
   let phase = 0, kickT = 0, fallT = 0
   return {

@@ -9,7 +9,7 @@ PlayCanvas + Cloudflare Workers の Durable Objects(部屋ごとに1つ、試合
 ./run.sh --develop  # 開発モード(操作の記録、Esc のメニューでメモ欄)
 ./deploy.sh         # Cloudflare に公開
 node test.mjs       # CPU 同士の試合でルールを検査
-uv run fetch.py     # Sketchfab のモデルを取得(.env の SKETCHFAB_TOKEN が要る)
+uv run import_models.py ball=~/Downloads/x.glb   # 手で落とした glb を取り込む
 ```
 
 操作: WASD 移動 / 左ボタン長押しで溜めて蹴る / 右クリック トラップ / Space よけ / Esc メニュー。
@@ -21,7 +21,15 @@ uv run fetch.py     # Sketchfab のモデルを取得(.env の SKETCHFAB_TOKEN �
 | `public/shared/sim.js`・`bots.js` | ルールと CPU(サーバーと画面で共有) |
 | `src/room.js`・`worker.js` | 部屋と入口 |
 | `public/scene.js`・`actors.js`・`world.js` | 場面・選手と球・補間と先読み |
-| `models.json` | 使う Sketchfab モデルの uid(クレジットは取得時に `public/models/credits.json` に出る) |
+| `public/pose.js` | モデルの手直し(腕を下ろす・服を塗り替える・観客席の手前を消す) |
+| `import_models.py` | glb の取り込み(ライセンス確認・縮小・クレジット) |
+| `fetch.py`・`models.json` | ダウンロード API での取得。いまは使っていない(実行しない。クレジットが食い違う) |
 
-**モデルは未取得**(2026-12-24、トークンが 401)。いまは仮の形で表示している。
-取得後に要る調整: 選手の腕(T字の立ち姿)を下ろす、観客席モデルの大きさと高さ、ゴールの向き。
+## モデル
+
+Sketchfab から手で落とした CC BY の4つ(クレジットは `public/models/credits.json` と部屋の画面)。
+API token は 401 で通らなかったので、ダウンロード API は使っていない。
+
+- 選手は「Low Poly Soccer Player」1体を全員に使う。骨が無いので、腕は読み込み時に頂点を回して下ろす。
+  胸の文字と部品名(Lonaldo)から、実在の選手をもじったモデル
+- スタジアムは `gltfpack` で三角形を間引いた(Cloudflare は1ファイル 25 MiB まで)

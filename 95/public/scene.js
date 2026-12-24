@@ -1,6 +1,7 @@
 // PlayCanvas の場面: カメラ・光・ピッチ・ゴール・観客席・狭くなる円
 import * as pc from './vendor/playcanvas.mjs'
 import { FIELD } from './shared/defs.js'
+import { trimStadium } from './pose.js'
 
 export { pc }
 
@@ -165,9 +166,10 @@ export async function createScene(canvas) {
   const [goalModel, stadium] = await Promise.all([loadModel(app, 'goal'), loadModel(app, 'stadium')])
   goal(app, goalModel, -1); goal(app, goalModel, 1)
   if (stadium) {
-    const { holder } = fitModel(stadium, 110, 'x')
-    holder.setPosition(0, -3, 0)
+    const { holder } = fitModel(stadium, 90, 'x')
+    holder.setPosition(0, -0.12, 0)
     app.root.addChild(holder)
+    trimStadium(holder)
   } else stands(app)
 
   const target = new pc.Vec3(), offset = new pc.Vec3(0, 30, 24)

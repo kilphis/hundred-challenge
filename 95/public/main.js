@@ -3,12 +3,14 @@ import { createScene, loadModel } from './scene.js'
 import { MODEL_NAMES } from './actors.js'
 import { createControls } from './controls.js'
 import { createWorld } from './world.js'
+import { lowerArms } from './pose.js'
 import { MAX_PLAYERS, PLAYER, ZONE } from './shared/defs.js'
 
 const $ = (id) => document.getElementById(id)
 const canvas = $('view')
 const scene = await createScene(canvas)
 const models = Object.fromEntries(await Promise.all(MODEL_NAMES.map(async (n) => [n, await loadModel(scene.app, n)])))
+for (const [name, asset] of Object.entries(models)) if (asset && name.startsWith('player')) lowerArms(asset)
 const world = createWorld(scene, models)
 const controls = createControls(canvas, () => togglePause())
 const sounds = Object.fromEntries(['kick', 'hit', 'trap', 'dash', 'out', 'start', 'win', 'count'].map((n) => [n, new Audio(`sfx/${n}.wav`)]))
