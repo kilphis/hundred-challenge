@@ -1,0 +1,4 @@
+- coin_spin.png: 金のコインが縦軸で回る 8 コマのループ。横一列のシート 128x16(1 コマ 16x16、透明背景)。光は左から。コマ 0・4 が正面、2・6 が真横(幅 4)。fps 10 で 1 周。
+- coin_spin.gif: 確認用。8 倍拡大・背景色つき(透明は GIF で縁が出るので、ゲームでは png を使う)。
+- coin_spin.json: シートの説明(frame_w / frame_h / frames / fps / loop)。
+- gen_coin_spin.py: 上の 3 つを作るスクリプト。uv run --no-project --with pillow --with numpy gen_coin_spin.py で再生成できる。

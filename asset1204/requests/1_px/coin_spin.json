@@ -1,0 +1,8 @@
+{
+ "name": "coin_spin",
+ "frame_w": 16,
+ "frame_h": 16,
+ "frames": 8,
+ "fps": 10,
+ "loop": true
+}
