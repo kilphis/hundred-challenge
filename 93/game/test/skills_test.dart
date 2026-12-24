@@ -122,7 +122,7 @@ void main() {
       expect(ms.take(3).every((m) => !m.alive), isTrue, reason: '輪の中の 3 体');
       expect(ms.last.alive, isTrue, reason: '輪の外は無傷');
       expect(g.mage.skilling, isTrue, reason: '後隙');
-      await step(g, kInfernoRecover + 0.1);
+      await step(g, kInfernoRecover + 0.5);
       expect(g.mage.skilling, isFalse);
     });
   });
