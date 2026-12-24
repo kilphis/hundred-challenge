@@ -47,9 +47,10 @@ export DEVKIT_APP_WINDOW=1   # serve.py --open が既定のブラウザのタブ
 if (( ! $#cmd )); then
   if [[ -x run.sh ]]; then
     cmd=(./run.sh)
-    # サーバーだけ立ててブラウザを開かない run.sh(例: day62)は、冒頭のコメントの URL を窓で開く
-    if [[ -z $url ]] && ! grep -q -- '--open' run.sh; then
-      url=$(sed -n 1,15p run.sh | grep -o -m1 'http://localhost:[0-9]*/[^ )]*')
+    # 自分ではブラウザを開かない run.sh(サーバーだけ立てる: day62 / --open を付けたときだけ開く: day90)は、
+    # 冒頭のコメントの URL を専用の窓で開く。開かないと、撮る窓が出ないまま待ち続ける
+    if [[ -z $url ]] && { ! grep -q -- '--open' run.sh || grep -qE '^[[:space:]]*--open\)' run.sh; }; then
+      url=$(sed -n 1,15p run.sh | grep -oE -m1 'http://localhost:[0-9]+(/[A-Za-z0-9_./?=&%-]*)?' | head -1)
     fi
   elif [[ -f main.lua ]]; then
     love=/Applications/love.app/Contents/MacOS/love

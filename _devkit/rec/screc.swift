@@ -1,5 +1,6 @@
 // screc — コマンドを起動し、新しく出てきたウィンドウだけを録画する(ScreenCaptureKit。アプリの音も入る)
 //   screc --out 出力.mov [--timeout 300] [--fps 60] [--no-audio] -- コマンド 引数...
+// 同時に動かせるのは1本だけ(2本動くと両方の一覧取得が返らなくなり、固まる)。
 // 止まる条件: ウィンドウが閉じる / Ctrl-C。止まったら起動したコマンド(プロセスグループごと)を終わらせる。
 // ビルド: swiftc -O -swift-version 5 -parse-as-library -o screc screc.swift  (rec.sh が自動でやる)
 import AVFoundation
@@ -45,13 +46,43 @@ final class Flag: @unchecked Sendable {
     var isSet: Bool { lock.lock(); defer { lock.unlock() }; return v }
 }
 
+/// 1本に限る。2本が同時に ScreenCaptureKit を呼ぶと、両方とも一覧取得が返ってこなくなる(2026-12-24 に確認)。
+/// ロックはプロセスが死ねば(kill -9 でも)外れる。O_CLOEXEC で起動するアプリには引き継がせない
+func takeLock() {
+    let path = NSTemporaryDirectory() + "screc.lock"
+    let fd = open(path, O_CREAT | O_RDWR | O_CLOEXEC, 0o600)
+    if fd < 0 { return }  // ロックが作れない環境では、そのまま進む
+    if flock(fd, LOCK_EX | LOCK_NB) != 0 {
+        let pid = (try? String(contentsOfFile: path, encoding: .utf8)) ?? "?"
+        eprint("rec: すでに別の録画が動いています(pid \(pid))。そのタブで Ctrl-C を押すか、kill \(pid) で終わらせてから、もう一度どうぞ")
+        exit(1)
+    }
+    ftruncate(fd, 0)
+    let me = "\(getpid())"
+    _ = me.withCString { write(fd, $0, strlen($0)) }
+}
+
+nonisolated(unsafe) var childPid: pid_t = 0
+nonisolated(unsafe) var signalSources: [DispatchSourceSignal] = []  // main の中の変数だと解放されて Ctrl-C が効かない
+nonisolated(unsafe) var windowFound = false
+
+/// 一覧取得が固まると、待ちループが進まず Ctrl-C も時間切れも効かない。別のキューから起動したアプリごと終わらせる
+func forceExit(after sec: Double, onlyIfNoWindow: Bool = false) {
+    DispatchQueue.global().asyncAfter(deadline: .now() + sec) {
+        if onlyIfNoWindow && windowFound { return }
+        if childPid > 0 { kill(-childPid, SIGTERM); usleep(500_000); kill(-childPid, SIGKILL) }
+        eprint("rec: 画面収録の応答がないので強制終了しました(録画は保存されていないことがあります)")
+        _exit(1)
+    }
+}
+
 /// 子を自分のプロセスグループで起動(Ctrl-C は screc だけが受ける。録画を閉じてから子を止めるため)
 func spawn(_ cmd: [String]) -> pid_t {
     var attr: posix_spawnattr_t?
     posix_spawnattr_init(&attr)
     posix_spawnattr_setflags(&attr, Int16(POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_SETSIGDEF))
     posix_spawnattr_setpgroup(&attr, 0)
-    var sigs: sigset_t = (1 << (UInt32(SIGINT) - 1)) | (1 << (UInt32(SIGTERM) - 1))
+    var sigs: sigset_t = (1 << (UInt32(SIGINT) - 1)) | (1 << (UInt32(SIGTERM) - 1)) | (1 << (UInt32(SIGHUP) - 1))
     posix_spawnattr_setsigdefault(&attr, &sigs)
     var fa: posix_spawn_file_actions_t?
     posix_spawn_file_actions_init(&fa)
@@ -60,6 +91,7 @@ func spawn(_ cmd: [String]) -> pid_t {
     let argv: [UnsafeMutablePointer<CChar>?] = cmd.map { strdup($0) } + [nil]
     let rc = posix_spawnp(&pid, cmd[0], &fa, &attr, argv, environ)
     if rc != 0 { eprint("起動できません: \(cmd[0]) (\(String(cString: strerror(rc))))"); exit(1) }
+    childPid = pid
     return pid
 }
 
@@ -128,17 +160,18 @@ func sleepMs(_ ms: UInt64) async { try? await Task.sleep(nanoseconds: ms * 1_000
 struct Main {
     static func main() async {
         let o = parse()
+        takeLock()
         _ = CGMainDisplayID()  // CoreGraphics の初期化(無いと SCContentFilter で落ちる)
         let stop = Flag()
         signal(SIGINT, SIG_IGN)
         signal(SIGTERM, SIG_IGN)
-        let srcs = [SIGINT, SIGTERM].map { sig -> DispatchSourceSignal in
+        signal(SIGHUP, SIG_IGN)  // タブを閉じたときも、起動したアプリを残さない
+        signalSources = [SIGINT, SIGTERM, SIGHUP].map { sig -> DispatchSourceSignal in
             let s = DispatchSource.makeSignalSource(signal: sig, queue: .global())
-            s.setEventHandler { stop.set() }
+            s.setEventHandler { stop.set(); forceExit(after: 10) }
             s.resume()
             return s
         }
-        _ = srcs
 
         // 画面収録の許可を先に確かめる
         let before: Set<CGWindowID>
@@ -156,6 +189,7 @@ struct Main {
         var childAlive = true
         let t0 = Date()
         var win: SCWindow?
+        forceExit(after: o.timeout + 10, onlyIfNoWindow: true)
         while win == nil {
             if stop.isSet { killGroup(child); eprint("中止しました"); exit(130) }
             if childAlive {
@@ -180,6 +214,7 @@ struct Main {
             }
         }
         let w = win!
+        windowFound = true
 
         let filter = SCContentFilter(desktopIndependentWindow: w)
         let scale = CGFloat(filter.pointPixelScale)
