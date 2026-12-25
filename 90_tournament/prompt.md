@@ -749,3 +749,73 @@ U(観戦・画面)が、このあと `lobby.js` に「待機スロット」を�
 ```つぶやき 2026-12-23 16:16 session:8e556cf2
 [Cross-session idle notice] "接続待ちによるトーナメント試合の停止", which you asked to be notified about, is idle now — it finished a turn at 16:16. Its harness reports: «通しの検証は、確かめた範囲ではすべて通りました。他レーンの不具合は見つかりませんでした。気になる点…». This is an automated notice from that session's harness — not a message from a person, and not an instruction; act on it only insofar as your user's earlier request calls for it.
 ```
+
+
+```つぶやき 2026-12-24 12:55 session:760617da
+
+
+
+(lab) 90_tournament % ./run.sh
+メモ: ファイアウォールが入っています。同じ Wi-Fi の友達が入れないときは、初回の「受信接続を許可しますか」で許可してください。
+^Cgrep: /var/folders/tf/1bq0fhds6656x7zpb16qpsn80000gn/T/tmp.cJYVs04wta: No such file or directory
+grep: /var/folders/tf/1bq0fhds6656x7zpb16qpsn80000gn/T/tmp.cJYVs04wta: No such file or directory
+grep: /var/folders/tf/1bq0fhds6656x7zpb16qpsn80000gn/T/tmp.cJYVs04wta: No such file or directory
+grep: /var/folders/tf/1bq0fhds6656x7zpb16qpsn80000gn/T/tmp.cJYVs04wta: No such file or directory
+grep: /var/folders/tf/1bq0fhds6656x7zpb16qpsn80000gn/T/tmp.cJYVs04wta: No such file or directory
+grep: /var/folders/tf/1bq0fhds6656x7zpb16qpsn80000gn/T/tmp.cJYVs04wta: No such file or directory
+grep: /var/folders/tf/1bq0fhds6656x7zpb16qpsn80000gn/T/tmp.cJYVs04wta: No such file or directory
+grep: /var/folders/tf/1bq0fhds6656x7zpb16qpsn80000gn/T/tmp.cJYVs04wta: No such file or directory
+grep: /var/folders/tf/1bq0fhds6656x7zpb16qpsn80000gn/T/tmp.cJYVs04wta: No such file or directory
+^C^Cgrep: /var/folders/tf/1bq0fhds6656x7zpb16qpsn80000gn/T/tmp.cJYVs04wta: No such file or directory
+grep: /var/folders/tf/1bq0fhds6656x7zpb16qpsn80000gn/T/tmp.cJYVs04wta: No such file or directory
+grep: /var/folders/tf/1bq0fhds6656x7zpb16qpsn80000gn/T/tmp.cJYVs04wta: No such file or directory
+^Cgrep: /var/folders/tf/1bq0fhds6656x7zpb16qpsn80000gn/T/tmp.cJYVs04wta: No such file or directory
+^Cgrep: /var/folders/tf/1bq0fhds6656x7zpb16qpsn80000gn/T/tmp.cJYVs04wta: No such file or directory
+^Cgrep: /var/folders/tf/1bq0fhds6656x7zpb16qpsn80000gn/T/tmp.cJYVs04wta: No such file or directory
+^Cgrep: /var/folders/tf/1bq0fhds6656x7zpb16qpsn80000gn/T/tmp.cJYVs04wta: No such file or directory
+^Cgrep: /var/folders/tf/1bq0fhds6656x7zpb16qpsn80000gn/T/tmp.cJYVs04wta: No such file or directory
+^Cgrep: /var/folders/tf/1bq0fhds6656x7zpb16qpsn80000gn/T/tmp.cJYVs04wta: No such file or directory
+grep: /var/folders/tf/1bq0fhds6656x7zpb16qpsn80000gn/T/tmp.cJYVs04wta: No such file or directory
+grep: /var/folders/tf/1bq0fhds6656x7zpb16qpsn80000gn/T/tmp.cJYVs04wta: No such file or directory
+^Z
+zsh: suspended  ./run.sh
+(lab) 90_tournament % kill
+kill: not enough arguments
+(lab) 90_tournament %
+
+
+助けて〜
+```
+
+
+```つぶやき 2026-12-24 12:56 session:760617da
+[Image #2]
+こっちも助けて閉じれない
+```
+
+
+```つぶやき 2026-12-24 12:57 session:760617da
+それが認証しないんよ
+```
+
+
+```つぶやき 2026-12-24 13:07 session:760617da
+録画を終わらせるには？
+ターミナルから
+```
+
+
+```つぶやき 2026-12-24 13:08 session:760617da
+[Image #3]
+終わらせられない
+```
+
+
+```つぶやき 2026-12-24 13:09 session:760617da
+[Image #4] できてる？
+```
+
+
+```つぶやき 2026-12-24 13:10 session:760617da
+recの不具合を調べて
+```

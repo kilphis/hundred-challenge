@@ -1,0 +1,15 @@
+{
+ "frame_w": 56,
+ "frame_h": 64,
+ "frames": 6,
+ "fps": 3,
+ "loop": false,
+ "durations_ms": [
+  400,
+  400,
+  400,
+  140,
+  220,
+  320
+ ]
+}

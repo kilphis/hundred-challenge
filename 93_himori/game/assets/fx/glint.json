@@ -1,0 +1,8 @@
+{
+ "name": "glint",
+ "frame_w": 24,
+ "frame_h": 24,
+ "frames": 5,
+ "fps": 14,
+ "loop": false
+}

@@ -94,6 +94,11 @@
 | 88 | 将棋ホスト(自分がホストになって友人と将棋を指す。Rust + axum + WebSocket)| `cd 88_shogi_host && ./run.sh` | 86 |
 | 89 | 二人羽織の作文(AI と交互に物語を書く。案は3つ出て、自分の文を挟まないと次が出ない。Python + Textual + Ollama)| `cd 89_futari_haori && ./run.sh` | 87 |
 | 90 | トーナメント表(自分がホストになって友人とトーナメントを開く。じゃんけん・メイクテン・単語クイズ。Gleam + WebSocket)| `cd 90_tournament && ./run.sh` | 88 |
+| 91 | 本棚(借りている本を SQL で問う。SQLite を WASM でブラウザ内で動かす)| [`91_bookshelf_sql/index.html`](https://kilphis.github.io/hundred-challenge/91_bookshelf_sql/index.html) | 89 |
+| 92 | 喫茶店(バリスタになって客の注文を作って出す。Odin + raylib)| `cd 92_kissaten/game && ./run.sh` | 90 |
+| 93 | 火守(焚き火をモンスターから守るアクション。Dart + Flame)| `cd 93_himori/game && ./run.sh` | 91 |
+| 94 | 影当てクイズ(3D モデルの影を見て、何かを4択で当てる)| [`94_shadow_guess/index.html`](https://kilphis.github.io/hundred-challenge/94_shadow_guess/index.html) | 92 |
+| 95 | ボール当ておに バトルロワイヤル(ボールを蹴って当てる。ライフ3、最後の1人が勝ち。PlayCanvas + Cloudflare Workers)| `cd 95_ball_oni && ./run.sh` | 93 |
 
 ブラウザで動く日は表のリンクから遊べる(GitHub Pages)。
 

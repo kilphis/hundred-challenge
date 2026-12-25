@@ -1,0 +1,76 @@
+# ばんざい 4 コマ(右向き、ループ)。両手を上へ上げて喜び、軽く跳ねる
+# 体(腰から上 = upper)の上下(+ が下): 0 → -1 → -2 → -1。1 コマごとの差は 1px(既定の上限のまま)。跳ぶ高さは 2px
+# 髪先(t,T)とヘッドホン(p)は体に遅れる: 上がるとき下に残り(+1)、頂点で 0、落ちるとき上に残る(-1)。コマごとの変化は 1px まで
+# 腕: 肩から手へまっすぐ上へ(V 字)。手の高さ(元の絵の座標 y): 6 → 1 → -3 → 2。腕を上げ下げする(ポンプ)のが喜びの動き
+# 脚: 腰から上と一緒に上下し、足の裏は地面から 0 → 1 → 2 → 1px(空中は 2px まで)。頂点で膝を前へ 1px
+# 止める時間: 着地(1 コマ目)を 2 コマぶん止めて重さを出し、抜重の 3 コマは短く(記事の「接地を長く」)
+# 検査(外したもの):
+#   [先端] を外した: 腕を上げ下げするので、手(n,N)が 1 コマに 5px 動くため(動きそのもの)。
+#          代わりに cheer_gen.py が髪先(t,T)だけを体に対して 1px 以内かを自分で確かめる
+#   [体] [止める] [地面] [色] [部位] は外していない。[地面] は空中のコマ(air = true)だけ免除
+# パッチは cheer_gen.py(pix/ 直下)が作る。toml もそこから書き出すので、直すときは cheer_gen.py の FRAMES を直す
+skip = ["先端"]
+grow = [4, 10, 4, 0]    # 腕が横へ出るので左右に 4px、万歳で頭の上へ 10px
+fps = 8
+guides = { eye = 23, waist = 66 }
+
+# 1: 着地(腕は肩の横へ上げる)
+[[frame]]
+hold = 2
+ops = [
+  { move = "upper", dy = 0, fill = "clear" },
+  { patch = "cheer_clear_1", x = 0, y = 0 },
+  { patch = "cheer_armL_1", x = 0, y = 0, region = "s" },
+  { patch = "cheer_handL_1", x = 0, y = 0, region = "n" },
+  { patch = "cheer_armR_1", x = 0, y = 0, region = "S" },
+  { patch = "cheer_handR_1", x = 0, y = 0, region = "N" },
+  { patch = "cheer_leg_1", x = 0, y = 0, region = "j" },
+  { patch = "cheer_shoe_1", x = 0, y = 0, region = "o" }
+]
+
+# 2: 跳ねる(腕を頭の高さへ)
+[[frame]]
+hold = 1
+air = true
+ops = [
+  { move = "upper", dy = -1, fill = "clear" },
+  { move = "tTp", dy = 1 },
+  { patch = "cheer_clear_2", x = 0, y = 0 },
+  { patch = "cheer_armL_2", x = 0, y = 0, region = "s" },
+  { patch = "cheer_handL_2", x = 0, y = 0, region = "n" },
+  { patch = "cheer_armR_2", x = 0, y = 0, region = "S" },
+  { patch = "cheer_handR_2", x = 0, y = 0, region = "N" },
+  { patch = "cheer_leg_2", x = 0, y = 0, region = "j" },
+  { patch = "cheer_shoe_2", x = 0, y = 0, region = "o" }
+]
+
+# 3: 頂点(腕を頭の上へ。膝を少し曲げる)
+[[frame]]
+hold = 1
+air = true
+ops = [
+  { move = "upper", dy = -2, fill = "clear" },
+  { patch = "cheer_clear_3", x = 0, y = 0 },
+  { patch = "cheer_armL_3", x = 0, y = 0, region = "s" },
+  { patch = "cheer_handL_3", x = 0, y = 0, region = "n" },
+  { patch = "cheer_armR_3", x = 0, y = 0, region = "S" },
+  { patch = "cheer_handR_3", x = 0, y = 0, region = "N" },
+  { patch = "cheer_leg_3", x = 0, y = 0, region = "j" },
+  { patch = "cheer_shoe_3", x = 0, y = 0, region = "o" }
+]
+
+# 4: 下降(腕が下がり始める)
+[[frame]]
+hold = 1
+air = true
+ops = [
+  { move = "upper", dy = -1, fill = "clear" },
+  { move = "tTp", dy = -1 },
+  { patch = "cheer_clear_4", x = 0, y = 0 },
+  { patch = "cheer_armL_4", x = 0, y = 0, region = "s" },
+  { patch = "cheer_handL_4", x = 0, y = 0, region = "n" },
+  { patch = "cheer_armR_4", x = 0, y = 0, region = "S" },
+  { patch = "cheer_handR_4", x = 0, y = 0, region = "N" },
+  { patch = "cheer_leg_4", x = 0, y = 0, region = "j" },
+  { patch = "cheer_shoe_4", x = 0, y = 0, region = "o" }
+]

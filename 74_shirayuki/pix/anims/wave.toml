@@ -1,0 +1,40 @@
+# 手を振る 4 コマ(右向き)。手前の腕(右手)を肩の高さまで上げ、手首から先だけを左右に振るループ
+# 姿勢: 上腕は肩から右へ水平、前腕は肘から上へ。肘より下は動かさない。体・顔・髪・脚は base のまま(動かさない)
+#   手首の x のずれ: 0 → +1 → 0 → -1(隣のコマとの差は 1px。記事の「揺れは 1px まで」)
+#   前腕は肘を固定したまま手首側だけ傾ける。手と袖口は同じだけずらす
+# 腕・手・消す絵は wave_gen.py(pix/ 直下)が作る。検査は外していない
+grow = [0, 0, 8, 0]    # 腕が右へ出るので右に 8px
+fps = 6
+guides = { eye = 13, waist = 56 }
+
+[[frame]]
+hold = 1
+ops = [
+  { patch = "wave_clear", x = 0, y = 0 },
+  { patch = "wave_arm_1", x = 0, y = 0, region = "S" },
+  { patch = "wave_hand_1", x = 0, y = 0, region = "N" }
+]
+
+[[frame]]
+hold = 1
+ops = [
+  { patch = "wave_clear", x = 0, y = 0 },
+  { patch = "wave_arm_2", x = 0, y = 0, region = "S" },
+  { patch = "wave_hand_2", x = 0, y = 0, region = "N" }
+]
+
+[[frame]]
+hold = 1
+ops = [
+  { patch = "wave_clear", x = 0, y = 0 },
+  { patch = "wave_arm_3", x = 0, y = 0, region = "S" },
+  { patch = "wave_hand_3", x = 0, y = 0, region = "N" }
+]
+
+[[frame]]
+hold = 1
+ops = [
+  { patch = "wave_clear", x = 0, y = 0 },
+  { patch = "wave_arm_4", x = 0, y = 0, region = "S" },
+  { patch = "wave_hand_4", x = 0, y = 0, region = "N" }
+]

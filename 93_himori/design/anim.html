@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>day93 勇者・魔法使い 動くコマ</title>
+<style>body{margin:0;padding:24px;background:#161b2f;color:#f1f1f4;font-family:"Hiragino Sans",sans-serif}
+h1{font-size:20px;margin:0 0 16px}.g{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.c{background:radial-gradient(ellipse at 50% 90%,rgba(244,192,78,.3),#0f1324 70%);border:1px solid #303a5e;border-radius:8px;padding:10px;text-align:center;font-size:12px;color:#a6aac8}
+.s{margin:0 auto 6px;image-rendering:pixelated}</style></head><body>
+<h1>勇者・魔法使い(A ちびっこ) 動くコマ ×6</h1><div class="g" id="g"></div>
+<script>
+const acts=["idle","walk","attack","hurt","ko"],S=6;
+const META={"hero_walk": {"frame_w": 18, "frame_h": 26, "frames": 4, "fps": 8, "loop": true}, "hero_ko": {"frame_w": 18, "frame_h": 26, "frames": 2, "fps": 4, "loop": false}, "hero_idle": {"frame_w": 18, "frame_h": 26, "frames": 4, "fps": 4, "loop": true}, "hero_hurt": {"frame_w": 18, "frame_h": 26, "frames": 2, "fps": 6, "loop": false}, "hero_attack": {"frame_w": 18, "frame_h": 26, "frames": 4, "fps": 10, "loop": false}, "mage_idle": {"frame_w": 18, "frame_h": 28, "frames": 4, "fps": 4, "loop": true}, "mage_ko": {"frame_w": 18, "frame_h": 28, "frames": 2, "fps": 4, "loop": false}, "mage_hurt": {"frame_w": 18, "frame_h": 28, "frames": 2, "fps": 6, "loop": false}, "mage_walk": {"frame_w": 18, "frame_h": 28, "frames": 4, "fps": 8, "loop": true}, "mage_attack": {"frame_w": 18, "frame_h": 28, "frames": 4, "fps": 8, "loop": false}};
+(()=>{for(const who of["hero","mage"])for(const a of acts){
+ const m=META[`${who}_${a}`];
+ const c=document.createElement("div");c.className="c";
+ const s=document.createElement("div");s.className="s";
+ s.style.cssText+=`width:${m.frame_w*S}px;height:${m.frame_h*S}px;background:url(anim/${who}_${a}.png) 0 0/${m.frame_w*m.frames*S}px ${m.frame_h*S}px`;
+ let i=0;const step=()=>{s.style.backgroundPositionX=`${-i*m.frame_w*S}px`;i++;if(i>=m.frames){if(m.loop)i=0;else{i=m.frames-1;setTimeout(()=>{i=0;step()},700);return}}setTimeout(step,1000/m.fps)};step();
+ c.append(s,`${who} ${a}(${m.frames}コマ ${m.fps}fps${m.loop?" 繰り返し":""})`);g.append(c)}})();
+</script></body></html>

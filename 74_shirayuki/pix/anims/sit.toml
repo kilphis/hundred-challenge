@@ -1,0 +1,77 @@
+# 座る 6 コマ(右向き)。椅子の上で、軽い呼吸と足先のぶらぶらのループ。椅子は描かない(腰の下は何も無い)
+# 姿勢: 腰から上(upper)を 12px 下げ、元の脚は消して座った脚を貼る(pix/sit_gen.py が patches/sit_*.txt を作る)
+#   太ももは右へ水平、すねは下へ。足の裏は床(行 95)。手前の脚(画像の左)が 2 行低く、奥の脚が高い(元の絵の関係のまま)
+#   両手は両脇に下ろして腰の高さ(座面のふち)に置く。チャーム・ポケットは無し
+# 呼吸: 胸(upper)を 0 → -1 → -1 → 0 → +1 → +1 と 1px ずつ(待機と同じ。隣のコマとの差は 1px まで)。
+#   髪先・手(lag)は体に 1 コマ遅れる。目とシャツの裾は体と一緒に動かし形を変えない
+# 足先: 奥の足(2・3 コマ)→ 手前の足(5・6 コマ)の順に、つま先 4 ドット(型紙の列 27 以降)を 1px 上げる。かかとは床のまま
+# 検査は外していない(体・先端・止める・地面・色・部位とも既定のまま)
+grow = [0, 0, 10, 0]    # 太ももとつま先が右へ出るので右に 10px
+fps = 3                 # 1 コマ 0.33 秒、1 周 2 秒の呼吸
+guides = { eye = 13, waist = 68 }
+
+# 1: 基準(吸いきった所)。足は両方床
+[[frame]]
+hold = 1
+ops = [
+  { patch = "sit_clear", x = 0, y = 0 },
+  { patch = "sit_leg_1", x = 0, y = 0, region = "j" },
+  { patch = "sit_shoe_1", x = 0, y = 0, region = "o" },
+  { move = "upper", dy = 12, fill = "clear" }
+]
+
+# 2: 胸が 1px 上がる。奥の足のつま先が上がる
+[[frame]]
+hold = 1
+ops = [
+  { patch = "sit_clear", x = 0, y = 0 },
+  { patch = "sit_leg_2", x = 0, y = 0, region = "j" },
+  { patch = "sit_shoe_2", x = 0, y = 0, region = "o" },
+  { move = "upper", dy = 12, fill = "clear" },
+  { move = "upper", dy = -1 },
+  { move = "lag", dy = 1 }
+]
+
+# 3: 胸は上のまま、髪先と手が追いつく。つま先は上のまま
+[[frame]]
+hold = 1
+ops = [
+  { patch = "sit_clear", x = 0, y = 0 },
+  { patch = "sit_leg_3", x = 0, y = 0, region = "j" },
+  { patch = "sit_shoe_3", x = 0, y = 0, region = "o" },
+  { move = "upper", dy = 12, fill = "clear" },
+  { move = "upper", dy = -1 }
+]
+
+# 4: 基準へ戻る。つま先が下りる
+[[frame]]
+hold = 1
+ops = [
+  { patch = "sit_clear", x = 0, y = 0 },
+  { patch = "sit_leg_4", x = 0, y = 0, region = "j" },
+  { patch = "sit_shoe_4", x = 0, y = 0, region = "o" },
+  { move = "upper", dy = 12, fill = "clear" }
+]
+
+# 5: 1px 沈む。手前の足のつま先が上がる
+[[frame]]
+hold = 1
+ops = [
+  { patch = "sit_clear", x = 0, y = 0 },
+  { patch = "sit_leg_5", x = 0, y = 0, region = "j" },
+  { patch = "sit_shoe_5", x = 0, y = 0, region = "o" },
+  { move = "upper", dy = 12, fill = "clear" },
+  { move = "upper", dy = 1 },
+  { move = "lag", dy = -1 }
+]
+
+# 6: 沈んだまま、髪先と手が追いつく。つま先は上のまま
+[[frame]]
+hold = 1
+ops = [
+  { patch = "sit_clear", x = 0, y = 0 },
+  { patch = "sit_leg_6", x = 0, y = 0, region = "j" },
+  { patch = "sit_shoe_6", x = 0, y = 0, region = "o" },
+  { move = "upper", dy = 12, fill = "clear" },
+  { move = "upper", dy = 1 }
+]

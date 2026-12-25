@@ -1,0 +1,135 @@
+# ジャンプ 8 コマ(右向き、1 回きり。ループしない)。しゃがむ → 踏み切る → 上昇 → 頂点 → 下降 → 着地直前
+# 体(腰から上 = upper)の上下(+ が下): 1 → 2 → -2 → -6 → -8 → -7 → -5 → -3。頂点の高さは 8px(体の 1/12)
+#   しゃがみは胴を 1px ずつ(2 コマで 2px)沈める。踏み切りは足先を地面に残したまま脛を伸ばす(ここだけ地面の検査が効く)
+# 髪先(t,T)とヘッドホン(p)は体に遅れる: 上がるときは下に残り(+1)、頂点で 0、落ちるときは上に残る(-1)。コマごとの変化は 1px まで
+# 腕: しゃがみは元のまま(2 コマ目だけ手を後ろへ 1px)。空中は肩から手へまっすぐ。頂点で V 字に上げ、着地直前に横へ戻す
+# 脚: 腰から上と一緒に動き、脛を伸び縮みさせる(jump_gen.py の pose)。頂点で脛を 3 行縮めて膝を前へ 2px、足先は後ろへ 2px
+#   着地直前は靴を縦に 2 行伸ばして足先を下へ向ける(足の裏は地面の 1 行上)
+# 検査(外したもの):
+#   [先端] を外した: 空中で手(n,N)が 1 コマに 10px 以上動くため(腕を上げ下げする動きそのもの)。
+#          代わりに jump_gen.py が髪先(t,T)だけを体に対して 1px 以内かを自分で確かめる(通っている)
+#   [体] は上限を 4 に上げた: 踏み切り(+2 → -2)と上昇(-2 → -6)で 4px 動くため。
+#          隣のコマとの間で体が 4px を超えて動くことはない
+#   [止める] [地面] [色] [部位] は外していない。[地面] は空中のコマ(air = true)だけ免除
+# パッチは jump_gen.py(pix/ 直下)が作る。toml もそこから書き出すので、直すときは jump_gen.py の FRAMES を直す
+skip = ["先端"]
+grow = [3, 14, 3, 0]    # 腕が横へ出るので左右に 3px、上昇と万歳で頭の上へ 14px
+fps = 10
+guides = { eye = 27, waist = 70 }
+
+[check]
+max_body = 4
+
+# 1: しゃがむ(1)
+[[frame]]
+hold = 1
+ops = [
+  { move = "upper", dy = 1, fill = "clear" },
+  { move = "tTp", dy = -1 },
+  { patch = "jump_leg_1", x = 0, y = 0, region = "j" },
+  { patch = "jump_shoe_1", x = 0, y = 0, region = "o" }
+]
+
+# 2: しゃがむ(2) 腕を後ろへ
+[[frame]]
+hold = 2
+ops = [
+  { move = "upper", dy = 2, fill = "clear" },
+  { move = "tTp", dy = -1 },
+  { move = "nN", dx = -1, dy = 1, fill = "clear" },
+  { patch = "jump_leg_2", x = 0, y = 0, region = "j" },
+  { patch = "jump_shoe_2", x = 0, y = 0, region = "o" }
+]
+
+# 3: 踏み切る(足先で蹴って伸びる)
+[[frame]]
+hold = 1
+ops = [
+  { move = "upper", dy = -2, fill = "clear" },
+  { patch = "jump_clear_3", x = 0, y = 0 },
+  { patch = "jump_armL_3", x = 0, y = 0, region = "s" },
+  { patch = "jump_handL_3", x = 0, y = 0, region = "n" },
+  { patch = "jump_armR_3", x = 0, y = 0, region = "S" },
+  { patch = "jump_handR_3", x = 0, y = 0, region = "N" },
+  { patch = "jump_leg_3", x = 0, y = 0, region = "j" },
+  { patch = "jump_shoe_3", x = 0, y = 0, region = "o" }
+]
+
+# 4: 上昇(脚が後ろに伸びる)
+[[frame]]
+hold = 1
+air = true
+ops = [
+  { move = "upper", dy = -6, fill = "clear" },
+  { move = "tTp", dy = 1 },
+  { patch = "jump_clear_4", x = 0, y = 0 },
+  { patch = "jump_armL_4", x = 0, y = 0, region = "s" },
+  { patch = "jump_handL_4", x = 0, y = 0, region = "n" },
+  { patch = "jump_armR_4", x = 0, y = 0, region = "S" },
+  { patch = "jump_handR_4", x = 0, y = 0, region = "N" },
+  { patch = "jump_leg_4", x = 0, y = 0, region = "j" },
+  { patch = "jump_shoe_4", x = 0, y = 0, region = "o" }
+]
+
+# 5: 頂点(腕を上げ膝を曲げる)
+[[frame]]
+hold = 2
+air = true
+ops = [
+  { move = "upper", dy = -8, fill = "clear" },
+  { patch = "jump_clear_5", x = 0, y = 0 },
+  { patch = "jump_armL_5", x = 0, y = 0, region = "s" },
+  { patch = "jump_handL_5", x = 0, y = 0, region = "n" },
+  { patch = "jump_armR_5", x = 0, y = 0, region = "S" },
+  { patch = "jump_handR_5", x = 0, y = 0, region = "N" },
+  { patch = "jump_leg_5", x = 0, y = 0, region = "j" },
+  { patch = "jump_shoe_5", x = 0, y = 0, region = "o" }
+]
+
+# 6: 下降(1)
+[[frame]]
+hold = 1
+air = true
+ops = [
+  { move = "upper", dy = -7, fill = "clear" },
+  { move = "tTp", dy = -1 },
+  { patch = "jump_clear_6", x = 0, y = 0 },
+  { patch = "jump_armL_6", x = 0, y = 0, region = "s" },
+  { patch = "jump_handL_6", x = 0, y = 0, region = "n" },
+  { patch = "jump_armR_6", x = 0, y = 0, region = "S" },
+  { patch = "jump_handR_6", x = 0, y = 0, region = "N" },
+  { patch = "jump_leg_6", x = 0, y = 0, region = "j" },
+  { patch = "jump_shoe_6", x = 0, y = 0, region = "o" }
+]
+
+# 7: 下降(2)
+[[frame]]
+hold = 1
+air = true
+ops = [
+  { move = "upper", dy = -5, fill = "clear" },
+  { move = "tTp", dy = -1 },
+  { patch = "jump_clear_7", x = 0, y = 0 },
+  { patch = "jump_armL_7", x = 0, y = 0, region = "s" },
+  { patch = "jump_handL_7", x = 0, y = 0, region = "n" },
+  { patch = "jump_armR_7", x = 0, y = 0, region = "S" },
+  { patch = "jump_handR_7", x = 0, y = 0, region = "N" },
+  { patch = "jump_leg_7", x = 0, y = 0, region = "j" },
+  { patch = "jump_shoe_7", x = 0, y = 0, region = "o" }
+]
+
+# 8: 着地直前(足先を下へ)
+[[frame]]
+hold = 1
+air = true
+ops = [
+  { move = "upper", dy = -3, fill = "clear" },
+  { move = "tTp", dy = -1 },
+  { patch = "jump_clear_8", x = 0, y = 0 },
+  { patch = "jump_armL_8", x = 0, y = 0, region = "s" },
+  { patch = "jump_handL_8", x = 0, y = 0, region = "n" },
+  { patch = "jump_armR_8", x = 0, y = 0, region = "S" },
+  { patch = "jump_handR_8", x = 0, y = 0, region = "N" },
+  { patch = "jump_leg_8", x = 0, y = 0, region = "j" },
+  { patch = "jump_shoe_8", x = 0, y = 0, region = "o" }
+]

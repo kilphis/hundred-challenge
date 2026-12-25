@@ -1,0 +1,8 @@
+{
+ "name": "heal",
+ "frame_w": 32,
+ "frame_h": 40,
+ "frames": 8,
+ "fps": 12,
+ "loop": false
+}

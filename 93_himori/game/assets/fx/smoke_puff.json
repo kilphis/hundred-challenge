@@ -1,0 +1,8 @@
+{
+ "name": "smoke_puff",
+ "frame_w": 32,
+ "frame_h": 32,
+ "frames": 8,
+ "fps": 10,
+ "loop": false
+}

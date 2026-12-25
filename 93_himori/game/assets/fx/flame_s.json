@@ -1,0 +1,8 @@
+{
+ "name": "flame_s",
+ "frame_w": 16,
+ "frame_h": 24,
+ "frames": 6,
+ "fps": 12,
+ "loop": true
+}

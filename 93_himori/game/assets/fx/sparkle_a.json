@@ -1,0 +1,8 @@
+{
+ "name": "sparkle_a",
+ "frame_w": 16,
+ "frame_h": 16,
+ "frames": 4,
+ "fps": 12,
+ "loop": true
+}

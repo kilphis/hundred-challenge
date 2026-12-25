@@ -1,0 +1,14 @@
+{
+ "name": "wolf_alpha_pounce_ne",
+ "frame_w": 56,
+ "frame_h": 54,
+ "frames": 4,
+ "fps": 8,
+ "loop": false,
+ "dir": "ne",
+ "heading_deg": -45,
+ "origin_x": 28,
+ "origin_y": 36,
+ "elevation_deg": 40,
+ "mirror_for_west": true
+}

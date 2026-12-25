@@ -1,0 +1,98 @@
+# 走り 6 コマ(右向き)。右足接地 → 蹴る → 抜重 → 左足接地 → 蹴る → 抜重 で 1 周(記事の節目: 前脚の接地・抜重・反対の脚の接地・抜重)
+# 脚は patches/run_leg_N.txt(ジーンズ)と run_shoe_N.txt(靴だけ)。pix/run_gen.py が walk_gen.py の脚を元に作る(足首を前後にずらし、持ち上げた分だけ脛を縮める)
+# 前傾: 腰から上(upper)を全コマ 右へ 1px、頭(髪・顔・目・ヘッドホン)はさらに 1px 前へ。髪先(tT)は体の動きに 1px 遅れ、さらに 1px 後ろへ戻して流す
+# 胴の上下: 接地で 1px 下、蹴りで基準、抜重で 1px 上(記事: 接地で下げ、抜重で上げる。逆だと重さが逆向きに感じる)
+# 腕: 脚と逆に振る。手(n,N)を 1〜2px 上下、前後に入れ替える(肘を曲げる代わりに手の位置で見せる)
+# 抜重のコマは air = true(足が地面に着かないので [地面] の検査を外す)
+#
+# [check] max_body = 2: 抜重(上へ 1px)→ 接地(下へ 1px)で胴が 2px 動くため。走りは 1px では上下が足りない
+# skip = ["先端"]: 走りは髪先・手・裾が体に対して 1px を超えて動く。1px 縛りだと腕が振れず走りに見えない。
+#   代わりに確かめたこと: 隣のコマとの間で先端の動きが 2px 以内、全コマで形が崩れていない([動き] の一覧と _check.png)
+# 外していない検査: 体(上限 2)・止める(目とシャツの裾は体と同じだけ動く)・地面(抜重以外)・色・部位
+grow = [0, 0, 5, 0]    # 右足の靴先が前へ 6px 出るので右に 5px 足す
+fps = 12
+skip = ["先端"]
+guides = { eye = 13, waist = 56 }
+
+[check]
+max_body = 2
+
+# 1: 接地(右足が前・左足は後ろで浮く)。胴を 1px 下げる。右手(N)は後ろ、左手(n)は前へ
+[[frame]]
+hold = 2
+ops = [
+  { move = "upper", dx = 1, dy = 1 },
+  { move = "hfep", dx = 1 },
+  { move = "tT", dx = -1, dy = -1 },
+  { move = "n", dx = 0, dy = -1, fill = "clear" },
+  { move = "N", dx = 0, dy = 1, fill = "clear" },
+  { patch = "run_leg_1", x = 0, y = 68, region = "j" },
+  { patch = "run_shoe_1", x = 0, y = 68, region = "o" }
+]
+
+# 2: 蹴り出し(右足で蹴る・左ひざを前へ運ぶ)。胴は中間
+[[frame]]
+hold = 1
+ops = [
+  { move = "upper", dx = 1, dy = 0 },
+  { move = "hfep", dx = 1 },
+  { move = "tT", dx = -1, dy = 0 },
+  { move = "n", dx = 0, dy = -2, fill = "clear" },
+  { move = "N", dx = 0, dy = 0, fill = "clear" },
+  { patch = "run_leg_2", x = 0, y = 68, region = "j" },
+  { patch = "run_shoe_2", x = 0, y = 68, region = "o" }
+]
+
+# 3: 抜重(両足が浮く)。胴を 1px 上げる。髪先は遅れて残る
+[[frame]]
+hold = 1
+air = true
+ops = [
+  { move = "upper", dx = 1, dy = -1 },
+  { move = "hfep", dx = 1 },
+  { move = "tT", dx = -1, dy = 1 },
+  { move = "n", dx = 0, dy = -1, fill = "clear" },
+  { move = "N", dx = 0, dy = 0, fill = "clear" },
+  { patch = "run_leg_3", x = 0, y = 68, region = "j" },
+  { patch = "run_shoe_3", x = 0, y = 68, region = "o" }
+]
+
+# 4: 接地(左足が前・右足は後ろで浮く)。胴を 1px 下げる。左手(n)は後ろ、右手(N)は前へ
+[[frame]]
+hold = 2
+ops = [
+  { move = "upper", dx = 1, dy = 1 },
+  { move = "hfep", dx = 1 },
+  { move = "tT", dx = -1, dy = -1 },
+  { move = "n", dx = 0, dy = 1, fill = "clear" },
+  { move = "N", dx = 0, dy = -1, fill = "clear" },
+  { patch = "run_leg_4", x = 0, y = 68, region = "j" },
+  { patch = "run_shoe_4", x = 0, y = 68, region = "o" }
+]
+
+# 5: 蹴り出し(左足で蹴る・右ひざを前へ運ぶ)。胴は中間
+[[frame]]
+hold = 1
+ops = [
+  { move = "upper", dx = 1, dy = 0 },
+  { move = "hfep", dx = 1 },
+  { move = "tT", dx = -1, dy = 0 },
+  { move = "n", dx = 0, dy = 0, fill = "clear" },
+  { move = "N", dx = 0, dy = -2, fill = "clear" },
+  { patch = "run_leg_5", x = 0, y = 68, region = "j" },
+  { patch = "run_shoe_5", x = 0, y = 68, region = "o" }
+]
+
+# 6: 抜重(両足が浮く)。胴を 1px 上げる
+[[frame]]
+hold = 1
+air = true
+ops = [
+  { move = "upper", dx = 1, dy = -1 },
+  { move = "hfep", dx = 1 },
+  { move = "tT", dx = -1, dy = 1 },
+  { move = "n", dx = 0, dy = 0, fill = "clear" },
+  { move = "N", dx = 0, dy = -1, fill = "clear" },
+  { patch = "run_leg_6", x = 0, y = 68, region = "j" },
+  { patch = "run_shoe_6", x = 0, y = 68, region = "o" }
+]

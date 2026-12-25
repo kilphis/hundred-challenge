@@ -1,0 +1,94 @@
+# 歩き 8 コマ(右向き)。接地 → 沈む → 通過 → 上がる、を右足・左足で 1 周
+# 脚は patches/walk_leg_N.txt(ジーンズ)と walk_shoe_N.txt(靴だけの絵、部位 o に直す)。
+#   脚の絵は walk_gen.py(pix/ 直下)が元の脚から作る。接地した足の裏は全コマで行 95
+# 胴(upper)の上下: 接地は基準、沈むで 1px 下、上がるで 1px 上(隣のコマとの差は 1px まで。体の検査は上限 1 のまま)
+# 髪先(t,T)は体と逆向きに戻して 1 コマ遅らせる(1px)
+# 腕: 脚と逆に振る。肘は曲げず、手(n,N)を 1px 上下(右手は 1px 前後も)に入れ替えるだけ
+# 検査は外さない(体・先端・止める・地面・色・部位とも既定のまま通る。手の振りは体に対して 1px 以内に収まった)
+grow = [0, 0, 2, 0]    # 右足の靴先が前へ出るので右に 2px 足す
+fps = 12
+guides = { eye = 13, waist = 56 }
+
+# 1: 接地(右足が前)
+[[frame]]
+hold = 2
+ops = [
+  { move = "n", dy = -1, fill = "clear" },
+  { move = "N", dx = -1, dy = 1, fill = "clear" },
+  { patch = "walk_leg_1", x = 0, y = 68, region = "j" },
+  { patch = "walk_shoe_1", x = 0, y = 68, region = "o" }
+]
+
+# 2: 沈む
+[[frame]]
+hold = 1
+ops = [
+  { move = "upper", dy = 1 },
+  { move = "tT", dy = -1 },
+  { move = "n", dy = -1, fill = "clear" },
+  { move = "N", dx = -1, dy = 1, fill = "clear" },
+  { patch = "walk_leg_2", x = 0, y = 68, region = "j" },
+  { patch = "walk_shoe_2", x = 0, y = 68, region = "o" }
+]
+
+# 3: 通過(左足を運ぶ)
+[[frame]]
+hold = 1
+ops = [
+  { patch = "walk_leg_3", x = 0, y = 68, region = "j" },
+  { patch = "walk_shoe_3", x = 0, y = 68, region = "o" }
+]
+
+# 4: 上がる
+[[frame]]
+hold = 1
+ops = [
+  { move = "upper", dy = -1 },
+  { move = "tT", dy = 1 },
+  { move = "n", dy = 1, fill = "clear" },
+  { move = "N", dx = 1, dy = -1, fill = "clear" },
+  { patch = "walk_leg_4", x = 0, y = 68, region = "j" },
+  { patch = "walk_shoe_4", x = 0, y = 68, region = "o" }
+]
+
+# 5: 接地(左足が前)
+[[frame]]
+hold = 2
+ops = [
+  { move = "n", dy = 1, fill = "clear" },
+  { move = "N", dx = 1, dy = -1, fill = "clear" },
+  { patch = "walk_leg_5", x = 0, y = 68, region = "j" },
+  { patch = "walk_shoe_5", x = 0, y = 68, region = "o" }
+]
+
+# 6: 沈む
+[[frame]]
+hold = 1
+ops = [
+  { move = "upper", dy = 1 },
+  { move = "tT", dy = -1 },
+  { move = "n", dy = 1, fill = "clear" },
+  { move = "N", dx = 1, dy = -1, fill = "clear" },
+  { patch = "walk_leg_6", x = 0, y = 68, region = "j" },
+  { patch = "walk_shoe_6", x = 0, y = 68, region = "o" }
+]
+
+# 7: 通過(右足を運ぶ)
+[[frame]]
+hold = 1
+ops = [
+  { patch = "walk_leg_7", x = 0, y = 68, region = "j" },
+  { patch = "walk_shoe_7", x = 0, y = 68, region = "o" }
+]
+
+# 8: 上がる
+[[frame]]
+hold = 1
+ops = [
+  { move = "upper", dy = -1 },
+  { move = "tT", dy = 1 },
+  { move = "n", dy = -1, fill = "clear" },
+  { move = "N", dx = -1, dy = 1, fill = "clear" },
+  { patch = "walk_leg_8", x = 0, y = 68, region = "j" },
+  { patch = "walk_shoe_8", x = 0, y = 68, region = "o" }
+]

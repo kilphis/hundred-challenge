@@ -1,0 +1,8 @@
+{
+ "name": "dust_puff",
+ "frame_w": 24,
+ "frame_h": 16,
+ "frames": 6,
+ "fps": 12,
+ "loop": false
+}

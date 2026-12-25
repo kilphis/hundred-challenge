@@ -1,0 +1,8 @@
+{
+ "name": "star_burst",
+ "frame_w": 32,
+ "frame_h": 32,
+ "frames": 6,
+ "fps": 12,
+ "loop": false
+}

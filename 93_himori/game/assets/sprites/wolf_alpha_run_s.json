@@ -1,0 +1,14 @@
+{
+ "name": "wolf_alpha_run_s",
+ "frame_w": 56,
+ "frame_h": 54,
+ "frames": 6,
+ "fps": 14,
+ "loop": true,
+ "dir": "s",
+ "heading_deg": 90,
+ "origin_x": 28,
+ "origin_y": 36,
+ "elevation_deg": 40,
+ "mirror_for_west": false
+}

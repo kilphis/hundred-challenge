@@ -1,0 +1,66 @@
+# 段差上り 6 コマ(右向き・1 回の動作でループしない)。段の高さ 10 ドット。右の脚(画像の右側)が先に上がる
+# 段の上面の行: コマ 2〜3 の絵の中では 85 行目(足の裏)。地面は 95 行目。
+#   コマ 3→4 のあいだに Godot が絵を 10 ドット上へ動かす(体が段の上へ上がる)ので、コマ 4〜6 の接地の足は 95 行目 = 段の上面
+#   絵の中の体は上下に 1px までしか動かさず、足と膝の動きで見せる
+# 1 立つ / 2 右ひざを上げる(足の裏 89) / 3 右足を段に乗せる(足の裏 85、前へ 5)・体が 1px 沈む /
+# 4 押し上げる(右足は伸びて 95、左足は後ろで浮く) / 5 左足を引き寄せる / 6 基準に戻る(待機と同じ形)
+# 体: 前傾 0→1→2→2→1→0 の 1px ずつ(上限 1)。上体は 1 つの塊(upper)で動かし、目とシャツの裾は体と同じだけ動かす
+# 手: 右手(N)は腿に添えるよう 1px 前へ・下へ(体に対して 1px 以内)、左手(n)は止める。髪先も体と一緒(揺らさない)
+# 脚: patches/step_leg_N.txt と step_shoe_N.txt(pix/step_gen.py が作る)
+# air = true: コマ 2〜5 は足が地面(95 行)に無い、または足が浮いている(右足が 85 行・左足が浮く)ので [地面] の検査を外す
+# 外していない検査: 体・先端・止める・色・部位(skip なし、[check] 既定)
+grow = [0, 0, 6, 0]    # 右足が前へ 5 出て、靴先がさらに出るので右に 6px
+fps = 6
+guides = { eye = 13, waist = 56 }
+
+# 1
+[[frame]]
+hold = 1
+ops = []
+
+# 2
+[[frame]]
+hold = 1
+air = true
+ops = [
+  { move = "upper", dx = 1 },
+  { patch = "step_leg_2", x = 0, y = 68, region = "j" },
+  { patch = "step_shoe_2", x = 0, y = 68, region = "o" }
+]
+
+# 3
+[[frame]]
+hold = 2
+air = true
+ops = [
+  { move = "upper", dx = 2, dy = 1 },
+  { move = "N", dx = 1, dy = 1, fill = "clear" },
+  { patch = "step_leg_3", x = 0, y = 68, region = "j" },
+  { patch = "step_shoe_3", x = 0, y = 68, region = "o" }
+]
+
+# 4
+[[frame]]
+hold = 1
+air = true
+ops = [
+  { move = "upper", dx = 2, dy = 0 },
+  { move = "N", dx = 1, dy = 0, fill = "clear" },
+  { patch = "step_leg_4", x = 0, y = 68, region = "j" },
+  { patch = "step_shoe_4", x = 0, y = 68, region = "o" }
+]
+
+# 5
+[[frame]]
+hold = 1
+air = true
+ops = [
+  { move = "upper", dx = 1 },
+  { patch = "step_leg_5", x = 0, y = 68, region = "j" },
+  { patch = "step_shoe_5", x = 0, y = 68, region = "o" }
+]
+
+# 6
+[[frame]]
+hold = 1
+ops = []

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>day93 火守 ギャラリー(キャラ・モンスター・世界・エフェクト)</title>
+<style>
+:root{--bg:#161b2f;--panel:#1d2440;--line:#303a5e;--ink:#f1f1f4;--sub:#a6aac8;--accent:#f4c04e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans",system-ui,sans-serif;font-size:13px}
+header{position:sticky;top:0;z-index:5;background:rgba(22,27,47,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:10px 20px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+header h1{font-size:16px;margin:0 8px 0 0}
+header label{color:var(--sub);display:flex;align-items:center;gap:6px;white-space:nowrap}
+header input[type=range]{width:110px}
+header select,header input[type=search]{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font:inherit}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav a{color:var(--ink);text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:3px 11px}
+nav a:hover{border-color:var(--accent);color:var(--accent)}
+main{padding:18px 20px 80px;max-width:1500px;margin:0 auto}
+section{margin:0 0 34px}
+section>h2{font-size:15px;margin:0 0 4px;border-left:4px solid var(--accent);padding-left:10px}
+section>p{margin:0 0 12px;color:var(--sub)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 14px}
+.card h3{margin:0 0 8px;font-size:14px}
+.card h3 small{color:var(--sub);font-weight:400;margin-left:8px}
+table{border-collapse:separate;border-spacing:6px}
+th{color:var(--sub);font-weight:400;font-size:12px;text-align:center}
+th.row{text-align:right;padding-right:6px;white-space:nowrap}
+td{vertical-align:bottom;text-align:center;padding:0}
+.cell{display:inline-block;border-radius:6px;padding:4px;line-height:0;cursor:pointer}
+.cell:hover{outline:1px solid var(--accent)}
+.cell small{display:block;line-height:1.3;color:var(--sub);font-size:10px;margin-top:3px}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges}
+.bg-night .cell{background:radial-gradient(ellipse at 50% 90%,rgba(244,192,78,.28),#0f1324 72%)}
+.bg-dark .cell{background:#0b0e1c}
+.bg-grass .cell{background:#2c5a3a}
+.bg-light .cell{background:#e8e4d8}
+.bg-light small{color:#555}
+.grid{display:flex;flex-wrap:wrap;gap:8px}
+.empty{color:var(--sub);font-size:11px}
+.note{color:var(--sub);font-size:12px;margin-top:6px}
+</style>
+</head>
+<body class="bg-night">
+<header>
+  <h1>🔥 day93 火守 ギャラリー</h1>
+  <nav id="nav"></nav>
+  <label>大きさ <input id="scale" type="range" min="1" max="8" step="1" value="3"><b id="scaleV">×3</b></label>
+  <label>速さ <input id="speed" type="range" min="0.25" max="2" step="0.25" value="1"><b id="speedV">×1</b></label>
+  <label>背景 <select id="bg"><option value="night">夜(焚き火の照り返し)</option><option value="dark">暗い</option><option value="grass">草</option><option value="light">明るい</option></select></label>
+  <label><input id="foot" type="checkbox"> 接地線</label>
+  <label><input id="pause" type="checkbox"> 止める</label>
+  <input id="q" type="search" placeholder="名前で絞る(例: attack)">
+</header>
+<main id="main"></main>
+<script src="gallery_data.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const state = {scale: 3, speed: 1, foot: false, pause: false, q: ""};
+const imgs = new Map();
+function loadImg(src){
+  if(!imgs.has(src)){ const i = new Image(); i.src = src; imgs.set(src, i); }
+  return imgs.get(src);
+}
+const cells = [];           // {c, clip, img, t, i, hold, vis}
+
+// ---- セル(1 つのアニメ) ----
+function makeCell(clip, label){
+  const wrap = document.createElement("span"); wrap.className = "cell";
+  const cv = document.createElement("canvas"); wrap.append(cv);
+  const sm = document.createElement("small"); sm.textContent = label; wrap.append(sm);
+  const img = loadImg(clip.f);
+  const cell = {cv, clip, img, t: 0, i: 0, hold: 0, vis: true, wrap};
+  cell.title = clip.name;
+  wrap.title = `${clip.name}\n${clip.w ? `${clip.w}×${clip.h}px ${clip.n}コマ ${clip.fps}fps ${clip.loop ? "ループ" : "1回"}` : "静止画"}\nクリックで最初から`;
+  wrap.onclick = () => { cell.t = 0; cell.i = 0; cell.hold = 0; };
+  const fit = () => {
+    if(!clip.w){ clip.w = img.naturalWidth; clip.h = img.naturalHeight; clip.n = 1; clip.fps = 1; clip.loop = true; }
+    cv.width = clip.w * state.scale; cv.height = clip.h * state.scale;
+    draw(cell);
+  };
+  cell.fit = fit;
+  if(img.complete && img.naturalWidth) fit(); else img.addEventListener("load", fit);
+  cells.push(cell);
+  io.observe(cv); cv._cell = cell;
+  return wrap;
+}
+const io = new IntersectionObserver(es => es.forEach(e => e.target._cell.vis = e.isIntersecting), {rootMargin: "200px"});
+
+function draw(cell){
+  const {cv, clip, img} = cell;
+  if(!clip.w || !img.naturalWidth) return;
+  const g = cv.getContext("2d"); g.imageSmoothingEnabled = false;
+  g.clearRect(0, 0, cv.width, cv.height);
+  const s = state.scale;
+  g.drawImage(img, cell.i * clip.w, 0, clip.w, clip.h, 0, 0, clip.w * s, clip.h * s);
+  if(state.foot && !clip.f.includes("wolf")){
+    g.strokeStyle = "rgba(255,80,80,.9)"; g.lineWidth = 1; g.beginPath();
+    const y = (clip.h - 3) * s; g.moveTo(0, y + .5); g.lineTo(cv.width, y + .5); g.stroke();
+  }
+}
+
+// ---- 全セルを 1 本のループで進める ----
+let last = performance.now();
+function tick(now){
+  const dt = Math.min(0.1, (now - last) / 1000) * state.speed; last = now;
+  if(!state.pause) for(const c of cells){
+    const k = c.clip;
+    if(!c.vis || !k.w || k.n < 2) continue;
+    if(c.hold > 0){ c.hold -= dt; if(c.hold <= 0){ c.i = 0; c.t = 0; draw(c); } continue; }
+    c.t += dt;
+    const step = (k.dur ? k.dur[c.i] / 1000 : 1 / k.fps);
+    if(c.t >= step){
+      c.t -= step; c.i++;
+      if(c.i >= k.n){
+        if(k.loop) c.i = 0; else { c.i = k.n - 1; c.hold = 0.8; }
+      }
+      draw(c);
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+// ---- ページを組む ----
+const HUMAN_DIRS = [["", "前"], ["b", "後ろ"], ["s", "横(右向き)"]];
+const WOLF_DIRS = [["e", "東(横)"], ["ne", "北東"], ["n", "北(奥)"], ["se", "南東"], ["s", "南(手前)"]];
+const NAMES = {
+  hero: ["勇者", "剣。18×26。前・後ろ・横。左は右の反転"], mage: ["魔法使い", "杖と魔法。18×28。cast は前と横だけ"],
+  slime: ["影スライム", "20×16。遅くて多い。光の中では速さ半分"], bat: ["コウモリ", "24×20。ジグザグに飛ぶ。idle はぶら下がり"],
+  goblin: ["盾ゴブリン", "24×28。前からの剣は盾で防ぐ"], spirit: ["水の精", "24×32。浮遊。攻撃は cast(水を浴びせる)"],
+  troll: ["トロル", "56×64。5 晩目のボス。attack は予備動作 1.2 秒 → 4 コマ目で叩きつけ。背中の黄色い苔が弱点"],
+  wolf: ["狼", "斜め視点 5 方向(西は東の反転)。光の縁で止まって唸る"], wolf_black: ["黒狼", "速い。HP 2"], wolf_alpha: ["群れの長", "大きい(56×54)。HP 8。遠吠えで群れを呼ぶ"],
+};
+const GROUPS = [
+  ["party", "パーティ", ["hero", "mage"], "勇者と魔法使い。Q で操作を切り替える。向きは 前 / 後ろ / 横。"],
+  ["monsters", "モンスター", ["slime", "bat", "goblin", "spirit", "troll"], "右向き 1 方向だけ(左右は反転)。"],
+  ["wolves", "狼(斜め視点)", ["wolf", "wolf_black", "wolf_alpha"], "アオーンのあとに群れが来る。5 方向 × 7 つの動き。"],
+];
+const main = $("#main"), nav = $("#nav");
+
+function section(id, title, desc){
+  const s = document.createElement("section"); s.id = id;
+  s.innerHTML = `<h2>${title}</h2><p>${desc}</p>`;
+  main.append(s);
+  const a = document.createElement("a"); a.href = "#" + id; a.textContent = title; nav.append(a);
+  return s;
+}
+
+function charCard(ch){
+  const list = DATA.chars[ch];
+  const isWolf = ch.startsWith("wolf"), isHuman = ch === "hero" || ch === "mage";
+  const dirs = isWolf ? WOLF_DIRS : isHuman ? HUMAN_DIRS : [["", ""]];
+  const order = ["idle", "move", "walk", "prowl", "run", "attack", "pounce", "cast", "howl", "hurt", "die", "ko"];
+  const anims = [...new Set(list.map(x => x.anim))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  const card = document.createElement("div"); card.className = "card"; card.dataset.ch = ch;
+  const [nm, ds] = NAMES[ch];
+  card.innerHTML = `<h3>${nm}<small>${ch}・${ds}</small></h3>`;
+  const tb = document.createElement("table");
+  if(dirs.length === 1 && !dirs[0][1]){
+    // 向きが 1 つだけ(モンスター): 動きを横に並べる
+    const h = document.createElement("tr"), r = document.createElement("tr");
+    for(const an of anims){
+      const th = document.createElement("th"); th.textContent = an; h.append(th);
+      const c = list.find(x => x.anim === an), td = document.createElement("td");
+      td.append(makeCell(c, c.n > 1 ? `${c.n}コマ ${c.fps}fps` : "1コマ")); r.append(td);
+    }
+    h.dataset.q = r.dataset.q = `${ch} ${nm}`;
+    tb.append(h, r); card.append(tb);
+    return card;
+  }
+  if(dirs.length > 1 || dirs[0][1]){
+    const tr = document.createElement("tr"); tr.append(document.createElement("th"));
+    for(const [, l] of dirs){ const th = document.createElement("th"); th.textContent = l; tr.append(th); }
+    tb.append(tr);
+  }
+  for(const an of anims){
+    const tr = document.createElement("tr");
+    const th = document.createElement("th"); th.className = "row"; th.textContent = an; tr.append(th);
+    for(const [d] of dirs){
+      const td = document.createElement("td");
+      const c = list.find(x => x.anim === an && x.dir === d);
+      if(c) td.append(makeCell(c, c.n > 1 ? `${c.n}コマ ${c.fps}fps` : "1コマ"));
+      else { const e = document.createElement("span"); e.className = "empty"; e.textContent = "—"; td.append(e); }
+      tr.append(td);
+    }
+    tr.dataset.q = `${ch} ${nm} ${an}`;
+    tb.append(tr);
+  }
+  card.append(tb);
+  return card;
+}
+
+function flat(id, title, desc, arr){
+  const s = section(id, title, desc);
+  const g = document.createElement("div"); g.className = "grid"; s.append(g);
+  for(const c of arr){
+    const w = makeCell(c, c.name); w.dataset.q = c.name; g.append(w);
+  }
+}
+
+for(const [id, title, chs, desc] of GROUPS){
+  const s = section(id, title, desc);
+  for(const ch of chs) if(DATA.chars[ch]) s.append(charCard(ch));
+}
+flat("world", "世界(地面・木・野営地)", "16×16 の地面タイル、木・岩・茂み、焚き火の台、テント、杭のたいまつ。", DATA.world);
+flat("items", "薪と罠", "薪(地面・抱える・光る木)、罠 3 種(棘は出入り 4 コマ・火の台・結界石)。", DATA.items);
+flat("ui", "HUD の小さな絵", "火・薪・剣・魔法 3 種・ハート・レベルの星・パーティの顔・入れ替え。", DATA.ui);
+flat("fx", "エフェクト(ゲームで使う分)", "asset1204 の fx から、このゲームの当たり・斬撃・焚き火に使うものをコピーした。", DATA.fx);
+
+// ---- 操作 ----
+function relayout(){ cells.forEach(c => c.fit && c.fit()); }
+$("#scale").oninput = e => { state.scale = +e.target.value; $("#scaleV").textContent = "×" + state.scale; relayout(); };
+$("#speed").oninput = e => { state.speed = +e.target.value; $("#speedV").textContent = "×" + state.speed; };
+$("#bg").onchange = e => { document.body.className = "bg-" + e.target.value; };
+$("#foot").onchange = e => { state.foot = e.target.checked; cells.forEach(draw); };
+$("#pause").onchange = e => { state.pause = e.target.checked; };
+$("#q").oninput = e => {
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll("tr[data-q]").forEach(r => r.style.display = !q || r.dataset.q.toLowerCase().includes(q) ? "" : "none");
+  document.querySelectorAll("[data-q].cell").forEach(r => r.style.display = !q || r.dataset.q.toLowerCase().includes(q) ? "" : "none");
+};
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

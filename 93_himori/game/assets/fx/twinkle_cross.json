@@ -1,0 +1,8 @@
+{
+ "name": "twinkle_cross",
+ "frame_w": 16,
+ "frame_h": 32,
+ "frames": 5,
+ "fps": 12,
+ "loop": true
+}

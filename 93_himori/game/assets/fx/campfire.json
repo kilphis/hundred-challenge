@@ -1,0 +1,8 @@
+{
+ "name": "campfire",
+ "frame_w": 40,
+ "frame_h": 40,
+ "frames": 6,
+ "fps": 12,
+ "loop": true
+}

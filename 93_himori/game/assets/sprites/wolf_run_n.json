@@ -1,0 +1,14 @@
+{
+ "name": "wolf_run_n",
+ "frame_w": 42,
+ "frame_h": 41,
+ "frames": 6,
+ "fps": 14,
+ "loop": true,
+ "dir": "n",
+ "heading_deg": -90,
+ "origin_x": 21,
+ "origin_y": 27,
+ "elevation_deg": 40,
+ "mirror_for_west": false
+}

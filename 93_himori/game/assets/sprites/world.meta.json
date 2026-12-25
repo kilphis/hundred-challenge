@@ -1,0 +1,232 @@
+{
+ "_note": "foot_y = 足元の線の y(上から数える。h-3)。collide = 円(中心 x,y と半径 r。画像の左上が原点)。anchor = 重ねる fx の置き方",
+ "ground_grass_1": {
+  "w": 16,
+  "h": 16,
+  "tile": true
+ },
+ "ground_grass_2": {
+  "w": 16,
+  "h": 16,
+  "tile": true
+ },
+ "ground_grass_3": {
+  "w": 16,
+  "h": 16,
+  "tile": true
+ },
+ "ground_dirt": {
+  "w": 16,
+  "h": 16,
+  "tile": true
+ },
+ "ground_path": {
+  "w": 16,
+  "h": 16,
+  "tile": true
+ },
+ "ground_flower": {
+  "w": 16,
+  "h": 16,
+  "tile": true
+ },
+ "ground_mushroom": {
+  "w": 16,
+  "h": 16,
+  "tile": true
+ },
+ "tree_a": {
+  "w": 32,
+  "h": 48,
+  "foot_y": 45,
+  "foot_from_bottom": 3,
+  "collide": [
+   {
+    "x": 16,
+    "y": 44,
+    "r": 3
+   }
+  ]
+ },
+ "tree_b": {
+  "w": 32,
+  "h": 48,
+  "foot_y": 45,
+  "foot_from_bottom": 3,
+  "collide": [
+   {
+    "x": 16,
+    "y": 44,
+    "r": 3
+   }
+  ]
+ },
+ "tree_dead": {
+  "w": 32,
+  "h": 44,
+  "foot_y": 41,
+  "foot_from_bottom": 3,
+  "collide": [
+   {
+    "x": 16,
+    "y": 40,
+    "r": 3
+   }
+  ]
+ },
+ "stump": {
+  "w": 16,
+  "h": 12,
+  "foot_y": 9,
+  "foot_from_bottom": 3,
+  "collide": [
+   {
+    "x": 8,
+    "y": 8,
+    "r": 5
+   }
+  ]
+ },
+ "bush": {
+  "w": 20,
+  "h": 14,
+  "foot_y": 11,
+  "foot_from_bottom": 3,
+  "collide": [
+   {
+    "x": 10,
+    "y": 8,
+    "r": 6
+   }
+  ]
+ },
+ "rock_s": {
+  "w": 12,
+  "h": 10,
+  "foot_y": 7,
+  "foot_from_bottom": 3,
+  "collide": [
+   {
+    "x": 6,
+    "y": 5,
+    "r": 5
+   }
+  ]
+ },
+ "rock_l": {
+  "w": 24,
+  "h": 18,
+  "foot_y": 15,
+  "foot_from_bottom": 3,
+  "collide": [
+   {
+    "x": 12,
+    "y": 9,
+    "r": 10
+   }
+  ]
+ },
+ "campbase_unlit": {
+  "w": 32,
+  "h": 20,
+  "foot_y": 17,
+  "foot_from_bottom": 3,
+  "collide": [
+   {
+    "x": 16,
+    "y": 11,
+    "r": 11
+   }
+  ],
+  "anchor": {
+   "fx": "fx/fire/campfire",
+   "fx_frame": [
+    40,
+    40
+   ],
+   "fx_bottom_center": [
+    20,
+    36
+   ],
+   "place_at": [
+    16,
+    12
+   ]
+  }
+ },
+ "campbase_embers": {
+  "w": 32,
+  "h": 20,
+  "foot_y": 17,
+  "foot_from_bottom": 3,
+  "collide": [
+   {
+    "x": 16,
+    "y": 11,
+    "r": 11
+   }
+  ],
+  "anchor": {
+   "fx": "fx/fire/ember_rise",
+   "place_at": [
+    16,
+    9
+   ]
+  }
+ },
+ "torchpost": {
+  "w": 8,
+  "h": 24,
+  "foot_y": 21,
+  "foot_from_bottom": 3,
+  "collide": [
+   {
+    "x": 4,
+    "y": 19,
+    "r": 2
+   }
+  ],
+  "anchor": {
+   "fx": "fx/fire/torch",
+   "fx_frame": [
+    24,
+    40
+   ],
+   "fx_bottom_center": [
+    12,
+    39
+   ],
+   "place_at": [
+    4,
+    6
+   ]
+  }
+ },
+ "tent": {
+  "w": 48,
+  "h": 40,
+  "foot_y": 37,
+  "foot_from_bottom": 3,
+  "collide": [
+   {
+    "x": 14,
+    "y": 32,
+    "r": 8
+   },
+   {
+    "x": 24,
+    "y": 28,
+    "r": 9
+   },
+   {
+    "x": 34,
+    "y": 32,
+    "r": 8
+   }
+  ],
+  "door": {
+   "x": 24,
+   "y": 35
+  }
+ }
+}

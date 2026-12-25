@@ -1,0 +1,52 @@
+# 考える 4 コマ(右向き斜め、34×96)。片手を顎に当て、首を少しかしげ、ゆっくり 1px だけ体が揺れるループ。
+# 姿勢: 画像右の腕を肘で折り(肘は胴の右の外、前腕が胴の前を斜めに上がる)、拳を顎の下に当てる。左の腕はそのまま垂らす(両手が見える)
+#   腕・手は部位 S/N のまま upper に入れ、体と一緒に動かす(手が顎から離れない)。髪先と左手だけ体に 1 コマ遅れる(記事: 先端は遅れて 1px)
+# 首のかしげ: 目(e)を全コマで右へ 1px ずらし、頭が手のほうへ傾いたと読ませる(記事: 1px の積み重ね)。顔の形は変えない
+# 揺れ: 基準 → 1px 上 → 基準(2 倍の長さ)→ 1px 下。足と靴は地面に置いたまま
+# 腕・手・消す絵は think_gen.py(pix/ 直下)が作る。検査は外していない
+fps = 4
+guides = { eye = 13, waist = 56 }
+
+# 1
+[[frame]]
+hold = 1
+ops = [
+  { patch = "think_clear", x = 0, y = 0 },
+  { patch = "think_arm", x = 0, y = 0, region = "S" },
+  { patch = "think_hand", x = 0, y = 0, region = "N" },
+  { move = "e", dx = 1 }
+]
+
+# 2
+[[frame]]
+hold = 1
+ops = [
+  { patch = "think_clear", x = 0, y = 0 },
+  { patch = "think_arm", x = 0, y = 0, region = "S" },
+  { patch = "think_hand", x = 0, y = 0, region = "N" },
+  { move = "upper", dy = -1 },
+  { move = "tTn", dy = 1 },
+  { move = "e", dx = 1 }
+]
+
+# 3
+[[frame]]
+hold = 2
+ops = [
+  { patch = "think_clear", x = 0, y = 0 },
+  { patch = "think_arm", x = 0, y = 0, region = "S" },
+  { patch = "think_hand", x = 0, y = 0, region = "N" },
+  { move = "e", dx = 1 }
+]
+
+# 4
+[[frame]]
+hold = 1
+ops = [
+  { patch = "think_clear", x = 0, y = 0 },
+  { patch = "think_arm", x = 0, y = 0, region = "S" },
+  { patch = "think_hand", x = 0, y = 0, region = "N" },
+  { move = "upper", dy = 1 },
+  { move = "tTn", dy = -1 },
+  { move = "e", dx = 1 }
+]

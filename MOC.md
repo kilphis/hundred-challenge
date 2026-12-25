@@ -100,8 +100,8 @@ tags: [100日チャレンジ]
 > - [x] Day 88 [[70_hundred_challenge/88_shogi_host/okimochi|88_shogi_host]] — 将棋ホスト(自分がホストになって友人と将棋を指す。Rust + axum + WebSocket)
 > - [ ] Day 89 [[70_hundred_challenge/89_futari_haori/okimochi|89_futari_haori]] — 二人羽織の作文(AI と交互に物語を書く。案は3つ出て、自分の文を挟まないと次が出ない。Python + Textual + Ollama)
 > - [x] Day 90 [[70_hundred_challenge/90_tournament/okimochi|90_tournament]] — トーナメント表(自分がホストになって友人とトーナメントを開く。じゃんけん・メイクテン・単語クイズ。Gleam + WebSocket)
-> - [ ] Day 91 [[70_hundred_challenge/91/okimochi|91]] — 91
-> - [ ] Day 92 [[70_hundred_challenge/92/okimochi|92]] — 92
-> - [ ] Day 93 [[70_hundred_challenge/93/okimochi|93]] — 93
-> - [ ] Day 94 [[70_hundred_challenge/94/okimochi|94]] — 94
-> - [ ] Day 95 [[70_hundred_challenge/95/okimochi|95]] — 95
+> - [ ] Day 91 [[70_hundred_challenge/91_bookshelf_sql/okimochi|91_bookshelf_sql]] — 本棚(借りている本を SQL で問う。SQLite を WASM でブラウザ内で動かす)
+> - [ ] Day 92 [[70_hundred_challenge/92_kissaten/okimochi|92_kissaten]] — 喫茶店(バリスタになって客の注文を作って出す。Odin + raylib)
+> - [ ] Day 93 [[70_hundred_challenge/93_himori/okimochi|93_himori]] — 火守(焚き火をモンスターから守るアクション。Dart + Flame)
+> - [ ] Day 94 [[70_hundred_challenge/94_shadow_guess/okimochi|94_shadow_guess]] — 影当てクイズ(3D モデルの影を見て、何かを4択で当てる)
+> - [ ] Day 95 [[70_hundred_challenge/95_ball_oni/okimochi|95_ball_oni]] — ボール当ておに バトルロワイヤル(ボールを蹴って当てる。ライフ3、最後の1人が勝ち。PlayCanvas + Cloudflare Workers)

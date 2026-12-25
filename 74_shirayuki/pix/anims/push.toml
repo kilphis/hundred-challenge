@@ -1,0 +1,99 @@
+# 押す 6 コマ(右向き)。右へ大きな箱を押し続けるループ。箱は描かない(ゲーム側で出す)
+# 姿勢: 腰から上を右へ傾ける(胴 +2、頭は +3)。両腕は前(右)へ伸ばし、手は箱の面に置いたまま動かさない
+#   足は大きく進まず、1 コマ 1 ドットずつ、後ろへ引く(接地)→ 前へずるずる出す(足の裏は地面の行のまま)
+#   右の脚(前)は膝を少し前へ、左の脚(後ろ)は斜めに伸ばす。2 本は半周(3 コマ)ずれる
+# 体の上下は 1px まで: 足が着くコマ(1・4)で 1px 沈む。髪先・手は体と一緒に動かす(重い物を押しているので揺らさない)
+# 腕・脚・消す絵は push_gen.py(pix/ 直下)が作る。検査は外していない
+grow = [0, 0, 8, 0]    # 腕が右へ出るので右に 8px
+fps = 7
+guides = { eye = 13, waist = 56 }
+
+# 1
+[[frame]]
+hold = 1
+ops = [
+  { patch = "push_clear", x = 0, y = 0 },
+  { move = "upper", dx = 2, dy = 1 },
+  { move = "hteTfp", dx = 1 },
+  { patch = "push_leg_1", x = 0, y = 68, region = "j" },
+  { patch = "push_shoe_1", x = 0, y = 68, region = "o" },
+  { patch = "push_armF", x = 0, y = 1, region = "s" },
+  { patch = "push_handF", x = 0, y = 1, region = "n" },
+  { patch = "push_armN", x = 0, y = 1, region = "S" },
+  { patch = "push_handN", x = 0, y = 1, region = "N" }
+]
+
+# 2
+[[frame]]
+hold = 1
+ops = [
+  { patch = "push_clear", x = 0, y = 0 },
+  { move = "upper", dx = 2, dy = 0 },
+  { move = "hteTfp", dx = 1 },
+  { patch = "push_leg_2", x = 0, y = 68, region = "j" },
+  { patch = "push_shoe_2", x = 0, y = 68, region = "o" },
+  { patch = "push_armF", x = 0, y = 0, region = "s" },
+  { patch = "push_handF", x = 0, y = 0, region = "n" },
+  { patch = "push_armN", x = 0, y = 0, region = "S" },
+  { patch = "push_handN", x = 0, y = 0, region = "N" }
+]
+
+# 3
+[[frame]]
+hold = 1
+ops = [
+  { patch = "push_clear", x = 0, y = 0 },
+  { move = "upper", dx = 2, dy = 0 },
+  { move = "hteTfp", dx = 1 },
+  { patch = "push_leg_3", x = 0, y = 68, region = "j" },
+  { patch = "push_shoe_3", x = 0, y = 68, region = "o" },
+  { patch = "push_armF", x = 0, y = 0, region = "s" },
+  { patch = "push_handF", x = 0, y = 0, region = "n" },
+  { patch = "push_armN", x = 0, y = 0, region = "S" },
+  { patch = "push_handN", x = 0, y = 0, region = "N" }
+]
+
+# 4
+[[frame]]
+hold = 1
+ops = [
+  { patch = "push_clear", x = 0, y = 0 },
+  { move = "upper", dx = 2, dy = 1 },
+  { move = "hteTfp", dx = 1 },
+  { patch = "push_leg_4", x = 0, y = 68, region = "j" },
+  { patch = "push_shoe_4", x = 0, y = 68, region = "o" },
+  { patch = "push_armF", x = 0, y = 1, region = "s" },
+  { patch = "push_handF", x = 0, y = 1, region = "n" },
+  { patch = "push_armN", x = 0, y = 1, region = "S" },
+  { patch = "push_handN", x = 0, y = 1, region = "N" }
+]
+
+# 5
+[[frame]]
+hold = 1
+ops = [
+  { patch = "push_clear", x = 0, y = 0 },
+  { move = "upper", dx = 2, dy = 0 },
+  { move = "hteTfp", dx = 1 },
+  { patch = "push_leg_5", x = 0, y = 68, region = "j" },
+  { patch = "push_shoe_5", x = 0, y = 68, region = "o" },
+  { patch = "push_armF", x = 0, y = 0, region = "s" },
+  { patch = "push_handF", x = 0, y = 0, region = "n" },
+  { patch = "push_armN", x = 0, y = 0, region = "S" },
+  { patch = "push_handN", x = 0, y = 0, region = "N" }
+]
+
+# 6
+[[frame]]
+hold = 1
+ops = [
+  { patch = "push_clear", x = 0, y = 0 },
+  { move = "upper", dx = 2, dy = 0 },
+  { move = "hteTfp", dx = 1 },
+  { patch = "push_leg_6", x = 0, y = 68, region = "j" },
+  { patch = "push_shoe_6", x = 0, y = 68, region = "o" },
+  { patch = "push_armF", x = 0, y = 0, region = "s" },
+  { patch = "push_handF", x = 0, y = 0, region = "n" },
+  { patch = "push_armN", x = 0, y = 0, region = "S" },
+  { patch = "push_handN", x = 0, y = 0, region = "N" }
+]

@@ -1,0 +1,14 @@
+{
+ "name": "wolf_alpha_die_s",
+ "frame_w": 56,
+ "frame_h": 54,
+ "frames": 4,
+ "fps": 7,
+ "loop": false,
+ "dir": "s",
+ "heading_deg": 90,
+ "origin_x": 28,
+ "origin_y": 36,
+ "elevation_deg": 40,
+ "mirror_for_west": false
+}

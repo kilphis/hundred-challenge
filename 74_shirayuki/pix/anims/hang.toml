@@ -1,0 +1,70 @@
+# 棒にぶら下がる 4 コマ(往復)。頭の上の棒を両手で握り、体がゆっくり左右に揺れる。棒は描かない(拳の真ん中の高さが棒)
+# 姿勢: 両腕をまっすぐ頭上へ。拳は全コマ同じ位置(棒に固定)。体は 0 → +1 → 0 → -1(px、左右)。肩だけ体について行き、腕は拳から肩へ斜めに寄る
+#   脚はだらんと垂れる。腰は体と同じ、足先は体の 1 コマ前と逆へ 1px(振り子): 足先 +1 → 0 → -1 → 0。足先の絶対位置は 1 コマ 1px しか動かない
+#   顔は体と一緒に動くだけで形を変えない(目・シャツの裾の「止める」検査は生かしてある)。髪先も体と一緒(重さが腕に掛かっていて揺らさない)
+# 全コマ air = true: 足は地面に着かない。足の裏の行は(元の絵のまま)絵の一番下に残してあるので、json の feet から棒の高さが測れる
+# 腕・脚・消す絵は hang_gen.py(pix/ 直下)が作る。検査は外していない
+grow = [2, 10, 2, 0]     # 腕が頭の上へ出るので上に 10px、腕が頭の横を通るので左右に 2px
+fps = 3
+guides = { eye = 23, waist = 66 }
+
+# 1 基準(体 0、足先 +1)
+[[frame]]
+hold = 1
+air = true
+ops = [
+  { patch = "hang_clear", x = 0, y = 0 },
+  { patch = "hang_leg_1", x = 0, y = 0, region = "j" },
+  { patch = "hang_shoe_1", x = 0, y = 0, region = "o" },
+  { move = "hteTfpcksSnNw", dx = 0 },
+  { patch = "hang_armL_1", x = 0, y = 0, region = "s" },
+  { patch = "hang_handL_1", x = 0, y = 0, region = "n" },
+  { patch = "hang_armR_1", x = 0, y = 0, region = "S" },
+  { patch = "hang_handR_1", x = 0, y = 0, region = "N" }
+]
+
+# 2 体 +1(右へ)、足先 0(遅れて残る)
+[[frame]]
+hold = 1
+air = true
+ops = [
+  { patch = "hang_clear", x = 0, y = 0 },
+  { patch = "hang_leg_2", x = 0, y = 0, region = "j" },
+  { patch = "hang_shoe_2", x = 0, y = 0, region = "o" },
+  { move = "hteTfpcksSnNw", dx = 1 },
+  { patch = "hang_armL_2", x = 0, y = 0, region = "s" },
+  { patch = "hang_handL_2", x = 0, y = 0, region = "n" },
+  { patch = "hang_armR_2", x = 0, y = 0, region = "S" },
+  { patch = "hang_handR_2", x = 0, y = 0, region = "N" }
+]
+
+# 3 体 0、足先 -1(左へ振れる)
+[[frame]]
+hold = 1
+air = true
+ops = [
+  { patch = "hang_clear", x = 0, y = 0 },
+  { patch = "hang_leg_3", x = 0, y = 0, region = "j" },
+  { patch = "hang_shoe_3", x = 0, y = 0, region = "o" },
+  { move = "hteTfpcksSnNw", dx = 0 },
+  { patch = "hang_armL_3", x = 0, y = 0, region = "s" },
+  { patch = "hang_handL_3", x = 0, y = 0, region = "n" },
+  { patch = "hang_armR_3", x = 0, y = 0, region = "S" },
+  { patch = "hang_handR_3", x = 0, y = 0, region = "N" }
+]
+
+# 4 体 -1(左へ)、足先 0
+[[frame]]
+hold = 1
+air = true
+ops = [
+  { patch = "hang_clear", x = 0, y = 0 },
+  { patch = "hang_leg_4", x = 0, y = 0, region = "j" },
+  { patch = "hang_shoe_4", x = 0, y = 0, region = "o" },
+  { move = "hteTfpcksSnNw", dx = -1 },
+  { put = [[25, 65, "b"]], region = "w" },   # 右端の裾の 1 ドットが、ジーンズの輪郭の引き伸ばしで消えるので戻す
+  { patch = "hang_armL_4", x = 0, y = 0, region = "s" },
+  { patch = "hang_handL_4", x = 0, y = 0, region = "n" },
+  { patch = "hang_armR_4", x = 0, y = 0, region = "S" },
+  { patch = "hang_handR_4", x = 0, y = 0, region = "N" }
+]

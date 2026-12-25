@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>day93 背景の案 4つ</title>
+<style>
+body{margin:0;background:#161b2f;color:#f1f1f4;font-family:"Hiragino Sans",sans-serif;padding:24px;max-width:1400px}
+h1{font-size:20px;margin:0 0 4px} p.n{color:#a6aac8;margin:0 0 20px;font-size:13px;line-height:1.7}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.card{border:1px solid #303a5e;border-radius:10px;overflow:hidden;background:#0f1324}
+.card img{display:block;width:100%;image-rendering:pixelated}
+.info{padding:12px 14px;border-top:1px solid #303a5e;font-size:13px;line-height:1.7}
+.info b{font-size:16px;color:#ffe9a0}
+.now{opacity:.85}
+</style></head><body>
+<h1>背景の案 — 薄暗い中に草と木</h1>
+<p class="n">ゲームの画面(320×180)と同じ構図・同じ暗がりで、焚き火と2人を置いた静止画です(いまの絵のまま背景だけ差し替えた想定)。左上が<b>いまの見た目</b>。1つ選ぶか、混ぜ方を書いてください(例:「Aの配置にDの苔」「Bの奥の幹だけ足す」)。</p>
+<div class="row">
+ <div class="card now"><img src="bg/now.png"><div class="info"><b>いま</b><br>16×16 の草タイルを敷いただけ。草の模様が均一で、土のタイルが四角く浮く。奥行きも、木も、地面の起伏もない。</div></div>
+ <div class="card"><img src="bg/A.png"><div class="info"><b>A 森の縁(スケッチどおり)</b><br>上の縁に太い幹が並び、樹冠は見えず暗い影になって落ちる。まわりに丸い茂み、中央は踏み固めた土の輪。草の濃淡の斑で地面に起伏。いちばんスケッチに近く、素材も少なくて済む。</div></div>
+ <div class="card"><img src="bg/B.png"><div class="info"><b>B 深い森</b><br>幹が前後2層(奥は青く細い)で、左右の端にも大木。石で縁取った広場、落ち葉、倒木。囲まれている感じが強く、画面端が暗くなる分、敵が闇から出てくる演出に向く。</div></div>
+ <div class="card"><img src="bg/C.png"><div class="info"><b>C 草むら</b><br>背の高い草が一面に生え、焚き火のまわりだけ短い。木は両すみに少し。青い月明かりとほたる。「草の中を歩く」感じで、敵が草陰に隠れる遊びも足せる。木は一番少ない。</div></div>
+ <div class="card"><img src="bg/D.png"><div class="info"><b>D 苔と根の林床</b><br>青緑の苔の地面にうねる木の根、シダ、きのこの輪(きのこの輪が焚き火の境界)。いちばん幻想的で不思議な色。根の絵は描き込みが多く、ゲームの当たり判定にも気を使う。</div></div>
+</div>
+</body></html>

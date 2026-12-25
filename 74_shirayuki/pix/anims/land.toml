@@ -1,0 +1,78 @@
+# 着地 5 コマ(右向き、1 回きり。ループしない)。接地 → 沈み始め → いちばん沈む → 戻り始め → 立ち姿
+# 体(腰から上 = upper)の上下(+ が下): 0 → 1 → 2 → 1 → 0。沈みは 2px、隣のコマとの差は 1px ずつ。止める時間 1:1:2:1:2(いちばん沈むを長く = 重さ)
+#   足の裏は全コマで地面の行(foot = 0)。脛は land_gen.py の pose で伸び縮みさせ、膝を前へ(1 → 3 → 1px)出す
+# 髪先(t,T)とヘッドホン(p)は体に 1 コマ遅れる: 体が下がる間は上に残り(-1)、戻るときは下に残る(+1)。コマごとの変化は 1px まで(-1,-1,-1,0,+1)
+# 腕: 接地で横へ(ジャンプ最後の姿勢の続き)→ 下がりながら体の横へ → 元の腕。手は肩から手へまっすぐ描く
+# 検査(外したもの):
+#   [先端] を外した: 腕を横から体の横へ下ろすあいだ、手(n,N)が 1 コマに 7〜8px 動くため(腕を下げる動きそのもの)。
+#          代わりに land_gen.py が髪先(t,T)だけを体に対して 1px 以内かを自分で確かめる
+#   [体] [止める] [地面] [色] [部位] は外していない(足の裏は全コマ地面の行)
+# パッチは land_gen.py(pix/ 直下)が作る。toml もそこから書き出すので、直すときは land_gen.py の FRAMES を直す
+skip = ["先端"]
+grow = [3, 0, 3, 0]    # 腕が横へ出るので左右に 3px(上へは足さない)
+fps = 8
+guides = { eye = 13, waist = 56 }
+
+# 1: 接地(足を伸ばす・腕は横)
+[[frame]]
+hold = 1
+ops = [
+  { move = "upper", dy = 0, fill = "clear" },
+  { move = "tTp", dy = -1 },
+  { patch = "land_clear_1", x = 0, y = 0 },
+  { patch = "land_armL_1", x = 0, y = 0, region = "s" },
+  { patch = "land_handL_1", x = 0, y = 0, region = "n" },
+  { patch = "land_armR_1", x = 0, y = 0, region = "S" },
+  { patch = "land_handR_1", x = 0, y = 0, region = "N" },
+  { patch = "land_leg_1", x = 0, y = 0, region = "j" },
+  { patch = "land_shoe_1", x = 0, y = 0, region = "o" }
+]
+
+# 2: 沈み始め(膝が前へ・腕が下がる)
+[[frame]]
+hold = 1
+ops = [
+  { move = "upper", dy = 1, fill = "clear" },
+  { move = "tTp", dy = -1 },
+  { patch = "land_clear_2", x = 0, y = 0 },
+  { patch = "land_armL_2", x = 0, y = 0, region = "s" },
+  { patch = "land_handL_2", x = 0, y = 0, region = "n" },
+  { patch = "land_armR_2", x = 0, y = 0, region = "S" },
+  { patch = "land_handR_2", x = 0, y = 0, region = "N" },
+  { patch = "land_leg_2", x = 0, y = 0, region = "j" },
+  { patch = "land_shoe_2", x = 0, y = 0, region = "o" }
+]
+
+# 3: いちばん沈む(膝を曲げる)
+[[frame]]
+hold = 2
+ops = [
+  { move = "upper", dy = 2, fill = "clear" },
+  { move = "tTp", dy = -1 },
+  { patch = "land_clear_3", x = 0, y = 0 },
+  { patch = "land_armL_3", x = 0, y = 0, region = "s" },
+  { patch = "land_handL_3", x = 0, y = 0, region = "n" },
+  { patch = "land_armR_3", x = 0, y = 0, region = "S" },
+  { patch = "land_handR_3", x = 0, y = 0, region = "N" },
+  { patch = "land_leg_3", x = 0, y = 0, region = "j" },
+  { patch = "land_shoe_3", x = 0, y = 0, region = "o" }
+]
+
+# 4: 戻り始め
+[[frame]]
+hold = 1
+ops = [
+  { move = "upper", dy = 1, fill = "clear" },
+  { patch = "land_leg_4", x = 0, y = 0, region = "j" },
+  { patch = "land_shoe_4", x = 0, y = 0, region = "o" }
+]
+
+# 5: 立ち姿に戻る
+[[frame]]
+hold = 2
+ops = [
+  { move = "upper", dy = 0, fill = "clear" },
+  { move = "tTp", dy = 1 },
+  { patch = "land_leg_5", x = 0, y = 0, region = "j" },
+  { patch = "land_shoe_5", x = 0, y = 0, region = "o" }
+]

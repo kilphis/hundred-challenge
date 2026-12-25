@@ -1,0 +1,119 @@
+# お辞儀 6 コマ(右向き・1 回きり)。上体を腰から右へ折って止め、戻る
+# 傾き(首の右ずれ): 4 → 10 → 16(止める・3 コマぶん) → 11 → 5 → 0(元の絵)。1 コマにつき 5〜7 ドット
+#   頭は塊のまま動かす(目は止める)。胴は腰から上を 1 行ずつずらし、数行を抜いて縮める。腕は肩から垂らす
+#   髪先は頭が下がっている間 1 ドット長く垂れ、戻るコマでも 1 コマ長いまま(遅れて垂れる)。足は動かさない
+# 検査: 傾きは 1 コマ数ドットなので、体(1px)・先端(1px)・止める(目はずれるが塊のまま)は外す。
+#   代わりに [動き] の行で「頭が 1 塊で動き、足は止まっている」ことを確かめた。地面・色・部位は外していない
+# 絵は bow_gen.py(pix/ 直下)が作る。このファイルも同じスクリプトが書く
+grow = [0, 0, 22, 0]
+fps = 8
+guides = { eye = 13, waist = 56 }
+skip = ["体", "先端", "止める"]
+[check]
+max_body = 16
+max_tip = 16
+
+# 1
+[[frame]]
+hold = 1
+ops = [
+  { patch = "bow_clear", x = 0, y = 0 },
+  { patch = "bow_hair_1", x = 11, y = 1, region = "h" },
+  { patch = "bow_tipL_1", x = 10, y = 16, region = "t" },
+  { patch = "bow_tipR_1", x = 30, y = 16, region = "T" },
+  { patch = "bow_face_1", x = 17, y = 12, region = "f" },
+  { patch = "bow_eye_1", x = 18, y = 13, region = "e" },
+  { patch = "bow_phones_1", x = 13, y = 23, region = "p" },
+  { patch = "bow_body_1", x = 9, y = 23, region = "c" },
+  { patch = "bow_sleeveL_1", x = 4, y = 25, region = "s" },
+  { patch = "bow_sleeveR_1", x = 28, y = 29, region = "S" },
+  { patch = "bow_hem_1", x = 4, y = 51, region = "k" },
+  { patch = "bow_handL_1", x = 5, y = 56, region = "n" },
+  { patch = "bow_handR_1", x = 29, y = 56, region = "N" },
+  { patch = "bow_shirt_1", x = 9, y = 55, region = "w" }
+]
+
+# 2
+[[frame]]
+hold = 1
+ops = [
+  { patch = "bow_clear", x = 0, y = 0 },
+  { patch = "bow_hair_2", x = 18, y = 4, region = "h" },
+  { patch = "bow_tipL_2", x = 17, y = 19, region = "t" },
+  { patch = "bow_tipR_2", x = 37, y = 19, region = "T" },
+  { patch = "bow_face_2", x = 24, y = 15, region = "f" },
+  { patch = "bow_eye_2", x = 25, y = 16, region = "e" },
+  { patch = "bow_phones_2", x = 19, y = 26, region = "p" },
+  { patch = "bow_body_2", x = 10, y = 26, region = "c" },
+  { patch = "bow_sleeveL_2", x = 7, y = 28, region = "s" },
+  { patch = "bow_sleeveR_2", x = 31, y = 32, region = "S" },
+  { patch = "bow_hem_2", x = 7, y = 51, region = "k" },
+  { patch = "bow_handL_2", x = 8, y = 59, region = "n" },
+  { patch = "bow_handR_2", x = 32, y = 59, region = "N" },
+  { patch = "bow_shirt_2", x = 9, y = 55, region = "w" }
+]
+
+# 3
+[[frame]]
+hold = 3
+ops = [
+  { patch = "bow_clear", x = 0, y = 0 },
+  { patch = "bow_hair_3", x = 26, y = 8, region = "h" },
+  { patch = "bow_tipL_3", x = 25, y = 23, region = "t" },
+  { patch = "bow_tipR_3", x = 45, y = 23, region = "T" },
+  { patch = "bow_face_3", x = 31, y = 19, region = "f" },
+  { patch = "bow_eye_3", x = 33, y = 20, region = "e" },
+  { patch = "bow_phones_3", x = 24, y = 30, region = "p" },
+  { patch = "bow_body_3", x = 11, y = 30, region = "c" },
+  { patch = "bow_sleeveL_3", x = 11, y = 32, region = "s" },
+  { patch = "bow_sleeveR_3", x = 35, y = 36, region = "S" },
+  { patch = "bow_hem_3", x = 9, y = 51, region = "k" },
+  { patch = "bow_handL_3", x = 11, y = 63, region = "n" },
+  { patch = "bow_handR_3", x = 35, y = 63, region = "N" },
+  { patch = "bow_shirt_3", x = 9, y = 55, region = "w" }
+]
+
+# 4
+[[frame]]
+hold = 1
+ops = [
+  { patch = "bow_clear", x = 0, y = 0 },
+  { patch = "bow_hair_4", x = 20, y = 5, region = "h" },
+  { patch = "bow_tipL_4", x = 19, y = 20, region = "t" },
+  { patch = "bow_tipR_4", x = 39, y = 20, region = "T" },
+  { patch = "bow_face_4", x = 26, y = 16, region = "f" },
+  { patch = "bow_eye_4", x = 27, y = 17, region = "e" },
+  { patch = "bow_phones_4", x = 19, y = 27, region = "p" },
+  { patch = "bow_body_4", x = 10, y = 27, region = "c" },
+  { patch = "bow_sleeveL_4", x = 8, y = 29, region = "s" },
+  { patch = "bow_sleeveR_4", x = 32, y = 33, region = "S" },
+  { patch = "bow_hem_4", x = 8, y = 51, region = "k" },
+  { patch = "bow_handL_4", x = 9, y = 60, region = "n" },
+  { patch = "bow_handR_4", x = 33, y = 60, region = "N" },
+  { patch = "bow_shirt_4", x = 9, y = 55, region = "w" }
+]
+
+# 5
+[[frame]]
+hold = 1
+ops = [
+  { patch = "bow_clear", x = 0, y = 0 },
+  { patch = "bow_hair_5", x = 12, y = 2, region = "h" },
+  { patch = "bow_tipL_5", x = 11, y = 17, region = "t" },
+  { patch = "bow_tipR_5", x = 31, y = 17, region = "T" },
+  { patch = "bow_face_5", x = 18, y = 13, region = "f" },
+  { patch = "bow_eye_5", x = 19, y = 14, region = "e" },
+  { patch = "bow_phones_5", x = 14, y = 24, region = "p" },
+  { patch = "bow_body_5", x = 9, y = 24, region = "c" },
+  { patch = "bow_sleeveL_5", x = 5, y = 26, region = "s" },
+  { patch = "bow_sleeveR_5", x = 29, y = 30, region = "S" },
+  { patch = "bow_hem_5", x = 5, y = 51, region = "k" },
+  { patch = "bow_handL_5", x = 6, y = 57, region = "n" },
+  { patch = "bow_handR_5", x = 30, y = 57, region = "N" },
+  { patch = "bow_shirt_5", x = 9, y = 55, region = "w" }
+]
+
+# 6 元の絵
+[[frame]]
+hold = 1
+ops = []
